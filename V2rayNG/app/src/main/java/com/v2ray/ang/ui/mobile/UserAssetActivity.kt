@@ -219,7 +219,7 @@ internal fun UserAssetScreen(
     onEditAsset: (String) -> Unit,
     onRemoveAsset: (String, String) -> Unit
 ) {
-    var showAddMenu by remember { mutableStateOf(false) }
+    var showAddMenu by rememberSaveable { mutableStateOf(false) }
     var deleteTarget by rememberSaveable(stateSaver = AssetDeleteTarget.Saver) { mutableStateOf<AssetDeleteTarget?>(null) }
     val listState = rememberLazyListState()
 
