@@ -1,7 +1,6 @@
-package com.v2ray.ang.ui.settings
+package com.v2ray.ang.ui.tv.settings
 
 import android.os.Build
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,33 +22,8 @@ import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.vm.SettingsViewModel
 
-/** The shared form supplies the setting and its handler; each screen supplies the controls. */
-internal interface SettingsRows {
-    @Composable
-    fun CollapsiblePreferenceGroupHeader(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit)
-
-    @Composable
-    fun SettingsSwitchItem(title: String, summary: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true)
-
-    @Composable
-    fun SettingsEditItem(
-        title: String, value: String, onValueChanged: (String) -> Unit, enabled: Boolean = true,
-        isPassword: Boolean = false, keyboardNumber: Boolean = false
-    )
-
-    @Composable
-    fun SettingsListItem(
-        @StringRes titleRes: Int, entries: List<String>, values: List<String>, selectedValue: String,
-        onSelected: (String) -> Unit, enabled: Boolean = true
-    )
-
-    @Composable
-    fun SettingsMenuItem(title: String, onClick: () -> Unit, subtitle: String? = null)
-}
-
-/** One set of preference definitions, defaults, and handlers; the hosts own their presentation. */
 @Composable
-internal fun SettingsRows.SettingsForm(
+internal fun TvSettingsRows.TvSettingsForm(
     viewModel: SettingsViewModel,
     systemVpnSettingsAvailable: Boolean,
     onModeHelpClicked: () -> Unit,
@@ -172,25 +146,25 @@ internal fun SettingsRows.SettingsForm(
     val modeEntries = stringArrayResource(R.array.mode_entries).toList()
     val modeValues = stringArrayResource(R.array.mode_value).toList()
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_ui_settings),
         expanded = uiSettingsExpanded,
         onExpandedChange = { uiSettingsExpanded = it }
     )
     if (uiSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_speed_enabled),
             summary = stringResource(R.string.summary_pref_speed_enabled),
             checked = speedEnabled,
             onCheckedChange = { speedEnabled = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_confirm_remove),
             summary = stringResource(R.string.summary_pref_confirm_remove),
             checked = confirmRemove,
             onCheckedChange = { confirmRemove = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_double_column_display),
             summary = stringResource(R.string.summary_pref_double_column_display),
             checked = doubleColumnDisplay,
@@ -199,7 +173,7 @@ internal fun SettingsRows.SettingsForm(
                 SettingsChangeManager.makeSetupGroupTab()
             }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_group_all_display),
             summary = stringResource(R.string.summary_pref_group_all_display),
             checked = groupAllDisplay,
@@ -208,7 +182,7 @@ internal fun SettingsRows.SettingsForm(
                 SettingsChangeManager.makeSetupGroupTab()
             }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_dynamic_color),
             summary = stringResource(R.string.summary_pref_dynamic_color),
             checked = dynamicColor,
@@ -218,7 +192,7 @@ internal fun SettingsRows.SettingsForm(
                 ThemeManager.setDynamicColorEnabled(it)
             }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_language,
             entries = languageEntries,
             values = languageValues,
@@ -228,7 +202,7 @@ internal fun SettingsRows.SettingsForm(
                 AppLocaleManager.setApplicationLanguage(it)
             }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_ui_mode_night,
             entries = uiModeNightEntries,
             values = uiModeNightValues,
@@ -240,52 +214,52 @@ internal fun SettingsRows.SettingsForm(
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_vpn_settings),
         expanded = vpnSettingsExpanded,
         onExpandedChange = { vpnSettingsExpanded = it }
     )
     if (vpnSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_ipv6_enabled),
             summary = stringResource(R.string.summary_pref_ipv6_enabled),
             checked = ipv6Enabled,
             onCheckedChange = { ipv6Enabled = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_prefer_ipv6),
             summary = stringResource(R.string.summary_pref_prefer_ipv6),
             checked = preferIpv6,
             onCheckedChange = { preferIpv6 = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_local_dns_enabled),
             summary = stringResource(R.string.summary_pref_local_dns_enabled),
             checked = localDns,
             enabled = isVpn,
             onCheckedChange = { localDns = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_fake_dns_enabled),
             summary = stringResource(R.string.summary_pref_fake_dns_enabled),
             checked = fakeDns,
             enabled = isVpn && localDns,
             onCheckedChange = { fakeDns = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_vpn_dns),
             value = vpnDns,
             enabled = isVpn && !localDns,
             onValueChanged = { vpnDns = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_append_http_proxy),
             summary = stringResource(R.string.summary_pref_append_http_proxy),
             checked = appendHttpProxy,
             enabled = effectiveLocalProxy,
             onCheckedChange = { appendHttpProxy = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_vpn_bypass_lan,
             entries = bypassLanEntries,
             values = bypassLanValues,
@@ -293,7 +267,7 @@ internal fun SettingsRows.SettingsForm(
             enabled = isVpn,
             onSelected = { vpnBypassLan = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_vpn_interface_address,
             entries = interfaceAddrEntries,
             values = interfaceAddrValues,
@@ -301,14 +275,14 @@ internal fun SettingsRows.SettingsForm(
             enabled = isVpn,
             onSelected = { vpnInterfaceAddress = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_vpn_mtu),
             value = vpnMtu,
             enabled = isVpn,
             keyboardNumber = true,
             onValueChanged = { vpnMtu = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_use_hev_tunnel),
             summary = stringResource(R.string.summary_pref_use_hev_tunnel),
             checked = useHevTun,
@@ -320,7 +294,7 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_hev_tunnel_loglevel,
             entries = hevLogEntries,
             values = hevLogValues,
@@ -328,7 +302,7 @@ internal fun SettingsRows.SettingsForm(
             enabled = hevTunEnabled,
             onSelected = { hevTunLogLevel = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_hev_tunnel_rw_timeout),
             value = hevTunRwTimeout,
             enabled = hevTunEnabled,
@@ -337,25 +311,25 @@ internal fun SettingsRows.SettingsForm(
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_core_settings),
         expanded = coreSettingsExpanded,
         onExpandedChange = { coreSettingsExpanded = it }
     )
     if (coreSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_sniffing_enabled),
             summary = stringResource(R.string.summary_pref_sniffing_enabled),
             checked = sniffingEnabled,
             onCheckedChange = { sniffingEnabled = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_route_only_enabled),
             summary = stringResource(R.string.summary_pref_route_only_enabled),
             checked = routeOnlyEnabled,
             onCheckedChange = { routeOnlyEnabled = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_enable_local_proxy),
             summary = stringResource(R.string.summary_pref_enable_local_proxy),
             checked = enableLocalProxy,
@@ -369,128 +343,128 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_proxy_sharing_enabled),
             summary = stringResource(R.string.summary_pref_proxy_sharing_enabled),
             checked = proxySharing,
             enabled = effectiveLocalProxy,
             onCheckedChange = { proxySharing = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_dynamic_socks_port),
             summary = stringResource(R.string.summary_pref_dynamic_socks_port),
             checked = dynamicSocksPort,
             enabled = effectiveLocalProxy,
             onCheckedChange = { dynamicSocksPort = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_socks_port),
             value = socksPort,
             enabled = effectiveLocalProxy && !dynamicSocksPort,
             keyboardNumber = true,
             onValueChanged = { socksPort = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_socks_username),
             value = socksUsername,
             enabled = effectiveLocalProxy,
             onValueChanged = { socksUsername = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_socks_password),
             value = socksPassword,
             enabled = effectiveLocalProxy,
             isPassword = true,
             onValueChanged = { socksPassword = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_socks_enable_udp),
             summary = stringResource(R.string.summary_pref_socks_enable_udp),
             checked = socksEnableUdp,
             enabled = effectiveLocalProxy,
             onCheckedChange = { socksEnableUdp = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_remote_dns),
             value = remoteDns,
             onValueChanged = { remoteDns = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_domestic_dns),
             value = domesticDns,
             onValueChanged = { domesticDns = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_dns_parallel_query),
             summary = stringResource(R.string.summary_dns_parallel_query),
             checked = dnsParallelQuery,
             onCheckedChange = { dnsParallelQuery = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_dns_serve_stale),
             summary = stringResource(R.string.summary_dns_serve_stale),
             checked = dnsServeStale,
             onCheckedChange = { dnsServeStale = it }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_dns_validate_region),
             summary = stringResource(R.string.summary_pref_dns_validate_region),
             checked = validateRegion,
             onCheckedChange = { validateRegion = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_dns_hosts),
             value = dnsHosts,
             onValueChanged = { dnsHosts = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_core_loglevel,
             entries = coreLogLevelEntries,
             values = coreLogLevelValues,
             selectedValue = coreLogLevel,
             onSelected = { coreLogLevel = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_outbound_domain_resolve_method,
             entries = outboundResolveEntries,
             values = outboundResolveValues,
             selectedValue = outboundResolveMethod,
             onSelected = { outboundResolveMethod = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_hysteria_port_hopping_interval),
             value = hysteriaPortHoppingInterval,
             onValueChanged = { hysteriaPortHoppingInterval = it }
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_mux_settings),
         expanded = muxSettingsExpanded,
         onExpandedChange = { muxSettingsExpanded = it }
     )
     if (muxSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_mux_enabled),
             summary = stringResource(R.string.summary_pref_mux_enabled),
             checked = mux,
             onCheckedChange = { mux = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_mux_concurrency),
             value = muxConcurrency,
             enabled = mux,
             keyboardNumber = true,
             onValueChanged = { muxConcurrency = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_mux_xudp_concurrency),
             value = muxXudpConcurrency,
             enabled = mux,
             keyboardNumber = true,
             onValueChanged = { muxXudpConcurrency = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_mux_xudp_quic,
             entries = xudpQuicEntries,
             values = xudpQuicValues,
@@ -500,18 +474,18 @@ internal fun SettingsRows.SettingsForm(
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_fragment_settings),
         expanded = fragmentSettingsExpanded,
         onExpandedChange = { fragmentSettingsExpanded = it }
     )
     if (fragmentSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_fragment_enabled),
             checked = fragment,
             onCheckedChange = { fragment = it }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_fragment_packets,
             entries = fragmentPacketsEntries,
             values = fragmentPacketsValues,
@@ -519,19 +493,19 @@ internal fun SettingsRows.SettingsForm(
             enabled = fragment,
             onSelected = { fragmentPackets = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_fragment_length),
             value = fragmentLength,
             enabled = fragment,
             onValueChanged = { fragmentLength = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_fragment_interval),
             value = fragmentInterval,
             enabled = fragment,
             onValueChanged = { fragmentInterval = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_fragment_maxsplit),
             value = fragmentMaxSplit,
             enabled = fragment,
@@ -540,13 +514,13 @@ internal fun SettingsRows.SettingsForm(
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_observatory_settings),
         expanded = observatorySettingsExpanded,
         onExpandedChange = { observatorySettingsExpanded = it }
     )
     if (observatorySettingsExpanded) {
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_observatory_least_ping_interval),
             value = observatoryLeastPingInterval,
             onValueChanged = {
@@ -555,7 +529,7 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_observatory_least_load_interval),
             value = observatoryLeastLoadInterval,
             onValueChanged = {
@@ -564,14 +538,14 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_pref_observatory_least_load_method,
             entries = observatoryLeastLoadMethodEntries,
             values = observatoryLeastLoadMethodValues,
             selectedValue = observatoryLeastLoadMethod,
             onSelected = { observatoryLeastLoadMethod = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_observatory_least_load_sampling),
             value = observatoryLeastLoadSampling,
             keyboardNumber = true,
@@ -581,7 +555,7 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_observatory_least_load_timeout),
             value = observatoryLeastLoadTimeout,
             onValueChanged = {
@@ -592,61 +566,61 @@ internal fun SettingsRows.SettingsForm(
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_advanced),
         expanded = advancedSettingsExpanded,
         onExpandedChange = { advancedSettingsExpanded = it }
     )
     if (advancedSettingsExpanded) {
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_pref_is_booted),
             summary = stringResource(R.string.summary_pref_is_booted),
             checked = isBooted,
             onCheckedChange = { isBooted = it }
         )
         if (systemVpnSettingsAvailable) {
-            SettingsMenuItem(
+            MenuRow(
                 title = stringResource(R.string.title_system_vpn_settings),
                 subtitle = stringResource(R.string.summary_system_vpn_settings),
                 onClick = onSystemVpnSettingsClicked
             )
         }
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_delay_test_url),
             value = delayTestUrl,
             onValueChanged = { delayTestUrl = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_real_ping_concurrency),
             value = realPingConcurrency,
             keyboardNumber = true,
             onValueChanged = { realPingConcurrency = it }
         )
-        SettingsEditItem(
+        EditRow(
             title = stringResource(R.string.title_pref_ip_api_url),
             value = ipApiUrl,
             onValueChanged = { ipApiUrl = it }
         )
     }
 
-    CollapsiblePreferenceGroupHeader(
+    GroupHeader(
         title = stringResource(R.string.title_mode_settings),
         expanded = modeSettingsExpanded,
         onExpandedChange = { modeSettingsExpanded = it }
     )
     if (modeSettingsExpanded) {
-        SettingsListItem(
+        ListRow(
             titleRes = R.string.title_mode,
             entries = modeEntries,
             values = modeValues,
             selectedValue = mode,
             onSelected = { mode = it }
         )
-        SettingsMenuItem(
+        MenuRow(
             title = stringResource(R.string.title_mode_help),
             onClick = onModeHelpClicked
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_root_mode_enabled),
             summary = stringResource(R.string.summary_root_mode_enabled),
             checked = enableRootMode,
@@ -660,7 +634,7 @@ internal fun SettingsRows.SettingsForm(
                 }
             }
         )
-        SettingsSwitchItem(
+        SwitchRow(
             title = stringResource(R.string.title_root_lan_sharing),
             summary = stringResource(R.string.summary_root_lan_sharing),
             checked = lanSharing,

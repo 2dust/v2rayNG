@@ -37,7 +37,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
-import com.v2ray.ang.ui.settings.SettingsForm
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.vm.SettingsViewModel
@@ -83,7 +82,7 @@ class TvSettingsActivity : BaseComponentActivity() {
         ) { innerPadding ->
             Column(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
                 .padding(horizontal = 48.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-                rows.SettingsForm(
+                rows.TvSettingsForm(
                     viewModel, systemVpnSettingsAvailable,
                     onModeHelpClicked = { viewModel.openModeHelp(this@TvSettingsActivity) },
                     onSystemVpnSettingsClicked = { viewModel.openSystemVpnSettings(this@TvSettingsActivity) }

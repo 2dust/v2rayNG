@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.tv.settings
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,11 +33,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.settings.SettingsRows
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 
-internal class TvSettingsRows(private val back: FocusRequester, private val onRowFocused: (Int?) -> Unit) : SettingsRows {
+internal class TvSettingsRows(private val back: FocusRequester, private val onRowFocused: (Int?) -> Unit) {
     private val restorableRows = mutableMapOf<Int, FocusRequester>()
 
     fun focusTarget(key: Int?): FocusRequester? = restorableRows[key]
@@ -47,7 +47,7 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
             .focusProperties { start = back }.dpadFocusOutline(focusRequester = origin)
 
     @Composable
-    override fun CollapsiblePreferenceGroupHeader(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
+    fun GroupHeader(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
         SettingsRow(title, null, true, rowFocus().clickable(role = Role.Button) { onExpandedChange(!expanded) }) {
             Icon(
                 painterResource(R.drawable.ic_expand_more_24dp), contentDescription = null,
@@ -58,14 +58,17 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
     }
 
     @Composable
-    override fun SettingsSwitchItem(title: String, summary: String?, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean) {
+    fun SwitchRow(title: String, summary: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
         SettingsRow(title, summary, enabled, rowFocus().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)) {
             Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.scale(0.8f).clearAndSetSemantics {})
         }
     }
 
     @Composable
-    override fun SettingsEditItem(title: String, value: String, onValueChanged: (String) -> Unit, enabled: Boolean, isPassword: Boolean, keyboardNumber: Boolean) {
+    fun EditRow(
+        title: String, value: String, onValueChanged: (String) -> Unit, enabled: Boolean = true,
+        isPassword: Boolean = false, keyboardNumber: Boolean = false
+    ) {
         val summary = if (isPassword && value.isNotEmpty()) "••••••" else value
         DialogRow(title, summary, enabled) { close ->
             TvSettingsEditDialog(title, value, isPassword, keyboardNumber, close) {
@@ -76,9 +79,9 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
     }
 
     @Composable
-    override fun SettingsListItem(
-        titleRes: Int, entries: List<String>, values: List<String>, selectedValue: String,
-        onSelected: (String) -> Unit, enabled: Boolean
+    fun ListRow(
+        @StringRes titleRes: Int, entries: List<String>, values: List<String>, selectedValue: String,
+        onSelected: (String) -> Unit, enabled: Boolean = true
     ) {
         val title = stringResource(titleRes)
         // These two choices can recreate the activity.
@@ -94,7 +97,7 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
     }
 
     @Composable
-    override fun SettingsMenuItem(title: String, onClick: () -> Unit, subtitle: String?) {
+    fun MenuRow(title: String, onClick: () -> Unit, subtitle: String? = null) {
         SettingsRow(title, subtitle, true, rowFocus().clickable(role = Role.Button, onClick = onClick))
     }
 
