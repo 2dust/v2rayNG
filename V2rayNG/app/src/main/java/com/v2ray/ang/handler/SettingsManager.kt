@@ -35,8 +35,44 @@ import kotlin.random.Random
 
 object SettingsManager {
 
+    private const val DYNAMIC_SOCKS_PORT_MIN = 10000
+    private const val DYNAMIC_SOCKS_PORT_MAX_EXCLUSIVE = 65535
+
+    internal interface SocksPortStore {
+        fun isDynamicSocksPort(): Boolean
+        fun getStaticSocksPortRaw(): String?
+        fun getRuntimeSocksPort(): Int
+        fun setRuntimeSocksPort(port: Int)
+        fun clearRuntimeSocksPort()
+        fun isXray(): Boolean = Utils.isXray()
+        fun nextRandomSocksPort(): Int = Random.nextInt(DYNAMIC_SOCKS_PORT_MIN, DYNAMIC_SOCKS_PORT_MAX_EXCLUSIVE)
+    }
+
+    private object MmkvSocksPortStore : SocksPortStore {
+        override fun isDynamicSocksPort(): Boolean =
+            MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_SOCKS_PORT, false)
+
+        override fun getStaticSocksPortRaw(): String? =
+            MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT)
+
+        override fun getRuntimeSocksPort(): Int =
+            MmkvManager.decodeSettingsInt(AppConfig.PREF_RUNTIME_SOCKS_PORT, 0)
+
+        override fun setRuntimeSocksPort(port: Int) {
+            MmkvManager.encodeSettings(AppConfig.PREF_RUNTIME_SOCKS_PORT, port)
+        }
+
+        override fun clearRuntimeSocksPort() {
+            MmkvManager.removeSettings(AppConfig.PREF_RUNTIME_SOCKS_PORT)
+        }
+    }
+
     @Volatile
-    private var runtimeSocksPort: Int? = null
+    internal var socksPortStore: SocksPortStore = MmkvSocksPortStore
+
+    internal fun resetSocksPortStore() {
+        socksPortStore = MmkvSocksPortStore
+    }
 
     fun initApp(context: Context) {
         ensureDefaultSettings()
@@ -260,21 +296,42 @@ object SettingsManager {
      * @return The SOCKS port.
      */
     fun getSocksPort(): Int {
-        val port =
-            if (IsDynamicSocksPort()) {
-                runtimeSocksPort ?: refreshRuntimeSocksPort()
-            } else {
-                Utils.parseInt(MmkvManager.decodeSettingsString(AppConfig.PREF_SOCKS_PORT), AppConfig.PORT_SOCKS.toInt())
+        if (IsDynamicSocksPort()) {
+            val persistedPort = socksPortStore.getRuntimeSocksPort()
+            if (isValidDynamicSocksPort(persistedPort)) {
+                return persistedPort
             }
-        return port ?: AppConfig.PORT_SOCKS.toInt()
+            return getOrCreateRuntimeSocksPort() ?: AppConfig.PORT_SOCKS.toInt()
+        }
+        return Utils.parseInt(
+            socksPortStore.getStaticSocksPortRaw(),
+            AppConfig.PORT_SOCKS.toInt()
+        )
+    }
+
+    @Synchronized
+    private fun getOrCreateRuntimeSocksPort(): Int? {
+        if (!IsDynamicSocksPort()) {
+            socksPortStore.clearRuntimeSocksPort()
+            return null
+        }
+        val persistedPort = socksPortStore.getRuntimeSocksPort()
+        if (isValidDynamicSocksPort(persistedPort)) {
+            return persistedPort
+        }
+        val generatedPort = generateRandomSocksPort()
+        socksPortStore.setRuntimeSocksPort(generatedPort)
+        return generatedPort
     }
 
     @Synchronized
     fun refreshRuntimeSocksPort(): Int? {
         if (IsDynamicSocksPort()) {
-            runtimeSocksPort = generateRandomSocksPort()
-            return runtimeSocksPort
+            val generatedPort = generateRandomSocksPort()
+            socksPortStore.setRuntimeSocksPort(generatedPort)
+            return generatedPort
         }
+        socksPortStore.clearRuntimeSocksPort()
         return null
     }
 
@@ -291,15 +348,19 @@ object SettingsManager {
      * @return The HTTP port.
      */
     fun getHttpPort(): Int {
-        return getSocksPort() + if (Utils.isXray()) 0 else 1
+        return getSocksPort() + if (socksPortStore.isXray()) 0 else 1
     }
 
     private fun IsDynamicSocksPort(): Boolean {
-        return MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_SOCKS_PORT, false)
+        return socksPortStore.isDynamicSocksPort()
+    }
+
+    private fun isValidDynamicSocksPort(port: Int): Boolean {
+        return port in DYNAMIC_SOCKS_PORT_MIN until DYNAMIC_SOCKS_PORT_MAX_EXCLUSIVE
     }
 
     private fun generateRandomSocksPort(): Int {
-        return Random.nextInt(10000, 65535)
+        return socksPortStore.nextRandomSocksPort()
     }
 
     /**

@@ -969,6 +969,15 @@ object MmkvManager {
         return settingsStorage.decodeStringSet(key)
     }
 
+    /**
+     * Removes a setting entry from storage.
+     *
+     * @param key The settings key.
+     */
+    fun removeSettings(key: String) {
+        settingsStorage.remove(key)
+    }
+
 
     /**
      * Encodes the start on boot setting.
