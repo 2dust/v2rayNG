@@ -34,6 +34,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,7 +78,14 @@ private enum class AddAssetMenuAction(@StringRes val labelRes: Int) {
     QRCode(R.string.menu_item_scan_qrcode)
 }
 
-private data class AssetDeleteTarget(val guid: String, val name: String)
+private data class AssetDeleteTarget(val guid: String, val name: String) {
+    companion object {
+        val Saver = listSaver<AssetDeleteTarget?, String>(
+            save = { target -> target?.let { listOf(it.guid, it.name) }.orEmpty() },
+            restore = { AssetDeleteTarget(it[0], it[1]) },
+        )
+    }
+}
 
 class UserAssetActivity : HelperBaseComponentActivity() {
 
@@ -210,8 +219,8 @@ internal fun UserAssetScreen(
     onEditAsset: (String) -> Unit,
     onRemoveAsset: (String, String) -> Unit
 ) {
-    var showAddMenu by remember { mutableStateOf(false) }
-    var deleteTarget by remember { mutableStateOf<AssetDeleteTarget?>(null) }
+    var showAddMenu by rememberSaveable { mutableStateOf(false) }
+    var deleteTarget by rememberSaveable(stateSaver = AssetDeleteTarget.Saver) { mutableStateOf<AssetDeleteTarget?>(null) }
     val listState = rememberLazyListState()
 
     Scaffold(
