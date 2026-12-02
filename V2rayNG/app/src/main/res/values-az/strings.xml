@@ -353,6 +353,9 @@
     <string name="title_del_invalid_config">Yararsız konfiqurasiyaları sil</string>
     <string name="title_export_all">Konfiqurasiyaları mübadilə buferinə ixrac et</string>
     <string name="title_sub_setting">Abunəliklər</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
