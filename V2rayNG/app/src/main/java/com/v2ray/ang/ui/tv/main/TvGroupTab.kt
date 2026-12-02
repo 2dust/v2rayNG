@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -95,8 +96,9 @@ private fun TvGroupTabItem(
     Box(Modifier.widthIn(min = 56.dp).drawWithContent {
         drawContent()
         val thickness = 3.dp.toPx()
-        drawRoundRect(indicatorColor, Offset(0f, size.height - thickness), Size(size.width, thickness), CornerRadius(thickness))
-    }, propagateMinConstraints = true) {
+        val inset = 4.dp.toPx()
+        drawRoundRect(indicatorColor, Offset(inset, size.height - thickness), Size(size.width - 2 * inset, thickness), CornerRadius(thickness))
+    }.padding(bottom = 6.dp), propagateMinConstraints = true) {
         Tab(
             selected = selected,
             onClick = onClick,
