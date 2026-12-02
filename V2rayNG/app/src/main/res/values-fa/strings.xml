@@ -560,6 +560,7 @@
     <string name="acc_stop">توقف سرویس</string>
     <string name="acc_back">بازگشت</string>
     <string name="acc_search">جستجو</string>
+    <string name="acc_invalid_field_value">مقدار نامعتبر</string>
     <string name="acc_add">افزودن کانفیگ</string>
     <string name="acc_more">گزینه‌های بیشتر</string>
     <string name="acc_selected_server">انتخاب شده</string>

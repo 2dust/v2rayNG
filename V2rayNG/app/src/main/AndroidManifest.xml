@@ -168,6 +168,10 @@
             android:name=".ui.tv.subscription.TvSubSettingActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.subscription.TvSubEditActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.UserAssetActivity"
             android:exported="false" />
         <activity
