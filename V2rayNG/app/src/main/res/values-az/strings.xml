@@ -560,6 +560,7 @@
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>

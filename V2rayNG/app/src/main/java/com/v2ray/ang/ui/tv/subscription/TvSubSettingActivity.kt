@@ -1,9 +1,7 @@
 package com.v2ray.ang.ui.tv.subscription
 
-import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import com.v2ray.ang.ui.mobile.SubEditActivity
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.vm.SubscriptionUpdateViewModel
 import com.v2ray.ang.vm.SubscriptionsViewModel
@@ -23,8 +21,7 @@ class TvSubSettingActivity : BaseComponentActivity() {
         TvSubscriptionList(subscriptions, updates, ::finish, ::openEditor)
     }
 
-    // The dedicated list remains useful on its own until the TV editor is available.
     private fun openEditor(subId: String?) {
-        startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
+        startActivity(TvSubEditActivity.createIntent(this, subId))
     }
 }
