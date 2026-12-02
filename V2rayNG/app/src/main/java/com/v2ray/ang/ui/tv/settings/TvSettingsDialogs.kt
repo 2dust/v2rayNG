@@ -58,6 +58,7 @@ internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Bool
     val cancel = remember { FocusRequester() }
     val confirm = remember { FocusRequester() }
     var overlayPadding by remember { mutableStateOf(0.dp) }
+    var activeField by remember { mutableStateOf(field) }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.navigationBarsPadding().imePadding().padding(bottom = overlayPadding),
@@ -69,8 +70,10 @@ internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Bool
             // Android 11 TV overlay IMEs can be visible with a zero inset. Drop this clearance
             // once supported TV keyboards consistently report their occupied window bounds.
             val clearance = tvSettingsImeClearance(focus.imeWasVisible, imeBottom)
-            SideEffect { overlayPadding = clearance }
-            val activeField = if (focus.isEditing) focus.editorFocusRequester else field
+            SideEffect {
+                overlayPadding = clearance
+                activeField = if (focus.isEditing) focus.editorFocusRequester else field
+            }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 if (focus.isEditing) {
                     OutlinedTextField(
@@ -93,9 +96,10 @@ internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Bool
                 }
             }
             LaunchedEffect(Unit) { requestFocusWhenReady(field) }
+        },
+        confirmButton = {
             TvSettingsEditActions(activeField, cancel, confirm, onDismiss) { onConfirm(draft.text.toString()) }
         },
-        confirmButton = {},
         containerColor = MaterialTheme.colorScheme.surface
     )
 }
