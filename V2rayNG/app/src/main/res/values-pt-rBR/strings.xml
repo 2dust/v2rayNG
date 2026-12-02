@@ -114,6 +114,10 @@
     <string name="server_lab_remote_dns_hint">Se vazio, o padrão é %1$s. Endereços IPv6 são usados apenas quando o IPv6 está ativado.</string>
     <string name="server_lab_kcp_mtu">MTU do mKCP (opcional, padrão 1350)</string>
     <string name="server_lab_kcp_tti">TTI do mKCP (opcional, padrão 50 ms)</string>
+    <string name="server_lab_xdrive_service">Serviço do xdrive</string>
+    <string name="server_lab_xdrive_remote_folder">Pasta remota do xdrive</string>
+    <string name="server_lab_xdrive_secrets">Credenciais do xdrive separadas por vírgulas (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">JSON bruto adicional do xdrive, no formato { XDriveObject } (s3, template, xmux…)</string>
     <string name="toast_success">Sucesso</string>
     <string name="toast_failure">Falha</string>
     <string name="toast_none_data">Nenhum dado disponível</string>
@@ -251,6 +255,12 @@
     <string name="title_pref_dns_hosts">Mapeamentos de host DNS (formato: domínio:endereço,…)</string>
     <string name="summary_pref_dns_hosts">domínio:endereço,…</string>
 
+    <string name="title_pref_dns_validate_region">Validar região</string>
+    <string name="summary_pref_dns_validate_region">Verifica a região dos resultados do DNS local e usa o DNS remoto se a região for diferente.</string>
+    <string name="title_dns_parallel_query">Consultas DNS em paralelo</string>
+    <string name="summary_dns_parallel_query">Consulta vários servidores DNS em paralelo e usa a resposta mais rápida.</string>
+    <string name="title_dns_serve_stale">Usar respostas DNS expiradas</string>
+    <string name="summary_dns_serve_stale">Reduz a espera nas consultas DNS usando respostas expiradas enquanto busca uma resposta atualizada.</string>
     <string name="title_pref_delay_test_url">URL do teste de latência real</string>
     <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">Testes de latência real simultâneos</string>
@@ -417,6 +427,7 @@
     <string name="connection_test_fail">Internet indisponível</string>
     <string name="connection_test_error_status_code">Código de erro: #%d</string>
     <string name="connection_connected">Conectado. Toque para verificar a conexão.</string>
+    <string name="connection_connected_tv">Conectado</string>
     <string name="connection_not_connected">Não conectado</string>
     <string name="connection_running_task_left">Testes em execução: %s</string>
 
@@ -576,4 +587,9 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Ilimitado</string>
 
+    <string name="title_pref_hysteria_port_hopping_interval">Intervalo de troca de portas (segundos ou mín-máx)</string>
+    <string name="action_exit">Sair</string>
+    <string name="action_back">Voltar</string>
+    <string name="action_more">Mais</string>
+    <string name="action_clear">Limpar</string>
 </resources>
