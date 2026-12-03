@@ -26,9 +26,7 @@ internal enum class SubscriptionUpdateOption(val setting: String) {
     Update(AppConfig.PREF_UPDATE_SUBSCRIPTION),
     Test(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION),
     RemoveInvalid(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST),
-    Sort(AppConfig.PREF_AUTO_SORT_AFTER_TEST);
-
-    fun isAvailable(options: Set<SubscriptionUpdateOption>) = this == Update || this == Test || Test in options
+    Sort(AppConfig.PREF_AUTO_SORT_AFTER_TEST)
 }
 
 class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(application) {
@@ -42,19 +40,13 @@ class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(appl
 
     internal fun setOption(option: SubscriptionUpdateOption, enabled: Boolean) = withUpdateOptions {
         val current = _options.value
-        if (option.isAvailable(current) && MmkvManager.encodeSettings(option.setting, enabled)) {
+        if (MmkvManager.encodeSettings(option.setting, enabled)) {
             _options.value = if (enabled) current + option else current - option
         }
     }
 
     internal fun updateFromOptions(subId: String?, onUpdated: () -> Unit) = withUpdateOptions {
-        // Match the existing update entry point: the Update checkbox controls the
-        // download stage of a background test job, not a direct refresh.
-        if (SubscriptionUpdateOption.Test in _options.value) {
-            updateSubscriptionsMore(subId)
-        } else withContext(Dispatchers.Main) {
-            if (!isLoading.value) updateSubscriptionsOnly(subId, onUpdated = onUpdated)
-        }
+        if (!isLoading.value) updateSubscriptions(subId, onUpdated = onUpdated)
     }
 
     private fun withUpdateOptions(block: suspend () -> Unit) = viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {

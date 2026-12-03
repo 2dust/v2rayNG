@@ -15,7 +15,6 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -35,11 +34,6 @@ internal fun SubscriptionItem.withSubscriptionMetadata(current: SubscriptionItem
 class SubEditViewModel(application: Application) : BaseViewModel(application) {
     private val _initial = MutableStateFlow<SubscriptionItem?>(null)
     internal val initial = _initial.asStateFlow()
-    private val _validation = MutableStateFlow<SubscriptionEditError?>(null)
-    internal val validation = _validation.asStateFlow()
-    private val _profiles = MutableStateFlow<List<String>?>(null)
-    internal val profiles = _profiles.asStateFlow()
-    private var profileLoad: Job? = null
 
     sealed interface SubEditViewModelEvent : ViewModelEvent {
         object SaveSuccess : SubEditViewModelEvent
@@ -63,7 +57,10 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
 
     fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
         if (TextUtils.isEmpty(subItem.remarks) || subItem.invalidSettings() != null) return
-        writeSubscription(editSubId, subItem)
+
+        MmkvManager.encodeSubscription(editSubId, subItem)
+        SubscriptionUpdater.syncOne(subId = editSubId)
+        SettingsChangeManager.makeSetupGroupTab()
         toastSuccess(R.string.toast_success)
         viewModelScope.launch {
             _viewModelEvent.send(SubEditViewModelEvent.SaveSuccess)
@@ -73,7 +70,8 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     fun deleteSubscription(editSubId: String) {
         if (editSubId.isNotEmpty()) {
             viewModelScope.launch(Dispatchers.IO) {
-                deleteStoredSubscription(editSubId)
+                SettingsManager.removeSubscriptionWithDefault(editSubId)
+                SettingsChangeManager.makeSetupGroupTab()
                 _viewModelEvent.send(SubEditViewModelEvent.DeleteSuccess)
             }
         }
@@ -82,61 +80,16 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     internal fun loadEditor(id: String) {
         if (_initial.value != null) return
         runEditorOperation("load", id) {
-            _initial.value = withContext(Dispatchers.IO) { loadStoredSubscription(id) }
+            _initial.value = withContext(Dispatchers.IO) { loadSubscription(id) }
         }
     }
 
-    internal fun loadEditorProfiles() {
-        if (_profiles.value != null || profileLoad?.isActive == true) return
-        profileLoad = viewModelScope.launch {
-            try {
-                _profiles.value = withContext(Dispatchers.IO) { getProfileSuggestions() }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription editor: profile suggestions failed", e)
-                _profiles.value = emptyList()
-                toastError(R.string.toast_failure)
-            }
+    internal fun saveEditor(id: String, item: SubscriptionItem) = runEditorOperation("save", id) {
+        withContext(Dispatchers.IO) {
+            // Read metadata again: a refresh can finish after this editor was opened.
+            val current = loadSubscription(id)
+            saveSubscription(id.ifEmpty { Utils.getUuid() }, item.withSubscriptionMetadata(current))
         }
-    }
-
-    internal fun saveEditor(id: String, item: SubscriptionItem): SubscriptionEditError? {
-        val invalid = if (item.remarks.isBlank()) SubscriptionEditError.Remarks else item.invalidSettings()
-        _validation.value = invalid
-        if (invalid != null) return invalid
-        runEditorOperation("save", id) {
-            withContext(Dispatchers.IO) {
-                // Read metadata again: a refresh can finish after this editor was opened.
-                val current = loadStoredSubscription(id)
-                writeSubscription(id.ifBlank { Utils.getUuid() }, item.withSubscriptionMetadata(current))
-            }
-            toastSuccess(R.string.toast_success)
-            _viewModelEvent.send(SubEditViewModelEvent.SaveSuccess)
-        }
-        return null
-    }
-
-    internal fun deleteEditor(id: String) {
-        if (id.isBlank()) return
-        runEditorOperation("delete", id) {
-            withContext(Dispatchers.IO) { deleteStoredSubscription(id) }
-            _viewModelEvent.send(SubEditViewModelEvent.DeleteSuccess)
-        }
-    }
-
-    private fun loadStoredSubscription(id: String): SubscriptionItem =
-        if (id.isBlank()) SubscriptionItem() else checkNotNull(MmkvManager.decodeSubscription(id))
-
-    private fun writeSubscription(id: String, item: SubscriptionItem) {
-        MmkvManager.encodeSubscription(id, item)
-        SubscriptionUpdater.syncOne(subId = id)
-        SettingsChangeManager.makeSetupGroupTab()
-    }
-
-    private fun deleteStoredSubscription(id: String) {
-        SettingsManager.removeSubscriptionWithDefault(id)
-        SettingsChangeManager.makeSetupGroupTab()
     }
 
     private fun runEditorOperation(operation: String, id: String, block: suspend () -> Unit) {

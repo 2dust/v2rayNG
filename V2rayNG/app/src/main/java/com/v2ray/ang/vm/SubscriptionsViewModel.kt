@@ -72,11 +72,8 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     }
 
     internal fun removeInBackground(subId: String) = editStoredList("remove", subId) {
-        if (subscriptions.any { it.guid == subId }) {
-            removeFromStorage(subId)
-            // Deleting the last group can create a replacement Default group.
-            reload()
-        }
+        // Deleting the last group can create a replacement Default group.
+        if (remove(subId)) reload()
     }
 
     private fun editStoredList(operation: String, id: String? = null, edit: () -> Unit) =
@@ -102,14 +99,12 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
 
     fun remove(subId: String): Boolean {
         val changed = subscriptions.removeAll { it.guid == subId }
-        if (changed) removeFromStorage(subId)
+        if (changed) {
+            SettingsManager.removeSubscriptionWithDefault(subId)
+            SettingsChangeManager.makeSetupGroupTab()
+        }
         _subsFlow.value = subscriptions.toList()
         return changed
-    }
-
-    private fun removeFromStorage(subId: String) {
-        SettingsManager.removeSubscriptionWithDefault(subId)
-        SettingsChangeManager.makeSetupGroupTab()
     }
 
     fun update(subId: String, item: SubscriptionItem) {

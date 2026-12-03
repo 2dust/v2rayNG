@@ -39,7 +39,8 @@ internal fun TvSubscriptionUpdateDialog(
     val ok = remember { FocusRequester() }
     val rows = remember { SubscriptionUpdateOption.entries.associateWith { FocusRequester() } }
     val buttons = remember { listOf(cancel, ok) }
-    val activeRows = SubscriptionUpdateOption.entries.filter { it.isAvailable(options) }
+    val activeRows = if (SubscriptionUpdateOption.Test in options) SubscriptionUpdateOption.entries
+        else listOf(SubscriptionUpdateOption.Update, SubscriptionUpdateOption.Test)
     LaunchedEffect(cancel) { requestFocusWhenReady(cancel) }
 
     @Composable
