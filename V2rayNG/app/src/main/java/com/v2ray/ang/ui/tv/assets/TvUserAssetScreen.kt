@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -91,11 +92,14 @@ internal fun TvUserAssetScreen(
     val add = remember { FocusRequester() }
     val download = remember { FocusRequester() }
     val sourceRow = remember { FocusRequester() }
-    val toolbar = remember(back, add, download) { listOf(back, add, download) }
-    val targets = rememberDpadFocusTargets(assets.map { it.guid }, ::AssetTargets)
-    val orders = assets.map { asset ->
-        val target = targets.getValue(asset.guid)
-        listOfNotNull(target.details, target.edit.takeIf { asset.canEdit() }, target.delete)
+    val toolbar = remember { listOf(back, add, download) }
+    val ids = remember(assets) { assets.map { it.guid } }
+    val targets = rememberDpadFocusTargets(ids, ::AssetTargets)
+    val orders = remember(assets, targets) {
+        assets.map { asset ->
+            val target = targets.getValue(asset.guid)
+            listOfNotNull(target.details, target.edit.takeIf { asset.canEdit() }, target.delete)
+        }
     }
     val requestRow = rememberLazyDpadFocus(listOf(listOf(sourceRow)) + orders) { list.scrollToItem(it) }
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
@@ -104,6 +108,7 @@ internal fun TvUserAssetScreen(
     var lastAsset by rememberSaveable { mutableStateOf<String?>(null) }
     var restoring by remember { mutableStateOf(true) }
     var returnTo by remember { mutableStateOf<FocusRequester?>(null) }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
 
     fun rowTarget(asset: AssetUrlCache, control: Control): FocusRequester {
         val target = targets.getValue(asset.guid)
@@ -115,14 +120,15 @@ internal fun TvUserAssetScreen(
     }
 
     fun track(control: Control, assetId: String? = null) = Modifier.onFocusChanged {
-        if (it.isFocused && !restoring && panel == null && deleteId == null) {
+        if (it.isFocused && windowFocused && !restoring && panel == null && deleteId == null) {
             lastControl = control
             lastAsset = assetId
         }
     }
 
-    LaunchedEffect(assets, panel, deleteId, returnTo) {
-        if (panel != null || deleteId != null) return@LaunchedEffect
+    LaunchedEffect(assets, windowFocused, panel, deleteId, returnTo) {
+        if (!windowFocused || panel != null || deleteId != null) return@LaunchedEffect
+        val lastRow = assets.firstOrNull { it.guid == lastAsset }
         val target = returnTo ?: if (restoring) {
             if (lastAsset != null && assets.isEmpty()) return@LaunchedEffect
             when (lastControl) {
@@ -130,8 +136,11 @@ internal fun TvUserAssetScreen(
                 Control.Add -> add
                 Control.Download -> download
                 Control.Source -> sourceRow
-                else -> assets.firstOrNull { it.guid == lastAsset }?.let { rowTarget(it, lastControl) } ?: sourceRow
+                else -> lastRow?.let { rowTarget(it, lastControl) } ?: sourceRow
             }
+        } else if (lastAsset != null && lastRow == null) {
+            // Deleting a source in its editor removes the focused row on return.
+            sourceRow
         } else return@LaunchedEffect
         restoring = false
         if (target in toolbar) requestFocusWhenReady(target) else if (!requestRow(target)) requestRow(sourceRow)
@@ -236,6 +245,7 @@ internal fun TvUserAssetScreen(
                 val index = assets.indexOf(asset)
                 val neighbor = assets.getOrNull(index + 1) ?: assets.getOrNull(index - 1)
                 deleteId = null
+                lastAsset = null // The explicit deletion below already picks a return target.
                 scope.launch {
                     returnTo = if (onDelete(asset)) neighbor?.let { rowTarget(it, Control.Delete) } ?: sourceRow
                     else rowTarget(asset, Control.Delete)
