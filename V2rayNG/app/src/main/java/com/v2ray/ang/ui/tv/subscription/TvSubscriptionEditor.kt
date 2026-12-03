@@ -64,6 +64,7 @@ import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.tvFormImeClearance
 import com.v2ray.ang.vm.SubscriptionEditError
+import com.v2ray.ang.vm.invalidSettings
 
 private enum class Control { Back, Save, Delete, Remarks, Url, UserAgent, Headers, Filter, Enable, AutoUpdate, Interval, Insecure, Entry, EntryClear, Exit, ExitClear }
 
@@ -73,8 +74,8 @@ private val formOrder = listOf(Control.Remarks, Control.Url, Control.UserAgent, 
 
 @Composable
 internal fun TvSubscriptionEditor(
-    initial: SubscriptionItem?, isExisting: Boolean, busy: Boolean, validation: SubscriptionEditError?, profiles: List<String>?,
-    onBack: () -> Unit, onSave: (SubscriptionItem) -> SubscriptionEditError?, onDelete: () -> Unit
+    initial: SubscriptionItem?, isExisting: Boolean, busy: Boolean, profiles: List<String>?,
+    onBack: () -> Unit, onSave: (SubscriptionItem) -> Unit, onDelete: () -> Unit
 ) {
     val targets = remember { Control.entries.associateWith { FocusRequester() } }
     val back = targets.getValue(Control.Back)
@@ -84,6 +85,7 @@ internal fun TvSubscriptionEditor(
     var focused by remember { mutableStateOf(savedFocus.value) }
     var restore by remember { mutableStateOf<Control?>(savedFocus.value) }
     var dialog by rememberSaveable { mutableStateOf<Control?>(null) }
+    var validation by rememberSaveable { mutableStateOf<SubscriptionEditError?>(null) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     recordTvEditorState(focused, savedFocus, enabled = windowFocused && dialog == null && restore == null)
 
@@ -148,18 +150,20 @@ internal fun TvSubscriptionEditor(
 
     fun text(control: Control) = inputs.getValue(control).text.toString()
     fun save() {
-        val error = onSave(SubscriptionItem(
+        val item = SubscriptionItem(
             remarks = text(Control.Remarks), url = text(Control.Url), userAgent = text(Control.UserAgent),
             requestHeaders = text(Control.Headers), filter = text(Control.Filter), enabled = enabled,
             autoUpdate = autoUpdate, updateInterval = text(Control.Interval).toLongEx(),
             allowInsecureUrl = insecure, prevProfile = entry, nextProfile = exit
-        ))
-        restore = when (error) {
+        )
+        validation = if (item.remarks.isBlank()) SubscriptionEditError.Remarks else item.invalidSettings()
+        restore = when (validation) {
             SubscriptionEditError.Remarks -> Control.Remarks
             SubscriptionEditError.Url -> Control.Url
             SubscriptionEditError.Interval -> Control.Interval
             null -> null
         }
+        if (validation == null) onSave(item)
     }
 
     @Composable
