@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -40,9 +41,7 @@ import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvFormInput
 import com.v2ray.ang.ui.tv.compose.TvIconButton
-import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
-import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
@@ -113,10 +112,12 @@ internal fun TvUserAssetUrlScreen(
             }
         }
     }) { innerPadding ->
-        @Composable
-        fun navigation(target: FocusRequester, previous: FocusRequester, next: FocusRequester?) =
-            Modifier.dpadOrderedFocusNavigation(target, listOf(target), onBeforeFirst = { back.requestFocus() })
-                .dpadVerticalFocusNavigation(onMoveUp = { previous.requestFocus() }, onMoveDown = { next?.requestFocus() ?: true })
+        fun navigation(previous: FocusRequester, next: FocusRequester) = Modifier.focusProperties {
+            start = back
+            end = FocusRequester.Cancel
+            up = previous
+            down = next
+        }
 
         val overlayPadding = tvSettingsImeClearance(
             remarksEditor.imeWasVisible || urlEditor.imeWasVisible, WindowInsets.ime.getBottom(LocalDensity.current)
@@ -129,10 +130,10 @@ internal fun TvUserAssetUrlScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             TvFormInput(stringResource(R.string.sub_setting_remarks), remarks, remarksEditor, track(SourceControl.Remarks),
-                navigation(remarksTarget, back, urlTarget), singleLine = true, isError = showErrors && remarks.text.isBlank(),
+                navigation(back, urlTarget), singleLine = true, isError = showErrors && remarks.text.isBlank(),
                 errorDescription = invalid)
             TvFormInput(stringResource(R.string.title_url), url, urlEditor, track(SourceControl.Url),
-                navigation(urlTarget, remarksTarget, null), singleLine = true, isError = showErrors && url.text.isBlank(),
+                navigation(remarksTarget, FocusRequester.Cancel), singleLine = true, isError = showErrors && url.text.isBlank(),
                 announceValue = false, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri), errorDescription = invalid)
         }
     }
