@@ -23,6 +23,7 @@ jobs:
       with:
         submodules: 'recursive'
         fetch-depth: '0'
+        persist-credentials: false
 
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
