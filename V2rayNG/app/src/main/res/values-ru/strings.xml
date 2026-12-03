@@ -560,6 +560,7 @@
     <string name="acc_stop">Остановить службу</string>
     <string name="acc_back">Назад</string>
     <string name="acc_search">Поиск</string>
+    <string name="acc_invalid_field_value">Недопустимое значение</string>
     <string name="acc_add">Добавить профиль</string>
     <string name="acc_more">Дополнительные параметры</string>
     <string name="acc_selected_server">Выбран</string>

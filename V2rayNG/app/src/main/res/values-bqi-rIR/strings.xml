@@ -556,6 +556,7 @@
     <string name="acc_stop">واڌاشتن سرویس</string>
     <string name="acc_back">وورگشتن</string>
     <string name="acc_search">پیتینیڌن</string>
+    <string name="acc_invalid_field_value">مقدار نا موئتبر هڌ</string>
     <string name="acc_add">ٱووردن کانفیگ</string>
     <string name="acc_more">گۊزینه یل قلوه</string>
     <string name="acc_selected_server">پسند وابیڌه</string>

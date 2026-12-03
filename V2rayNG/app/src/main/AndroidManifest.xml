@@ -171,6 +171,10 @@
             android:name=".ui.tv.assets.TvUserAssetActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.assets.TvUserAssetUrlActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.UserAssetUrlActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
