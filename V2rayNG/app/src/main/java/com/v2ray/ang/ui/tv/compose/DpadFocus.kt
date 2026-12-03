@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.tv.compose
 
+import android.view.ViewConfiguration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -148,6 +149,57 @@ internal fun Modifier.dpadFocusOutline(
 internal fun Modifier.dpadClickable(onClick: () -> Unit): Modifier {
     val interactionSource = remember { MutableInteractionSource() }
     return clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+}
+
+/** Keep ordinary clicks and accessibility, but only activate a focused row on a short remote key press. */
+@Composable
+internal fun Modifier.dpadShortClickable(onClick: () -> Unit): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val press = remember {
+        DpadShortPress(ViewConfiguration.getLongPressTimeout().toLong(), dpadRepeatReleaseGuardMillis(ViewConfiguration.getKeyRepeatDelay()))
+    }
+    return onFocusChanged {
+        focused = it.isFocused
+        if (!focused) press.cancel()
+    }.onPreviewKeyEvent { event ->
+        if (!focused || !event.key.isDpadActivationKey()) return@onPreviewKeyEvent false
+        val key = event.nativeKeyEvent
+        when (event.type) {
+            KeyEventType.KeyDown -> press.down(event.key, key.eventTime, key.repeatCount > 0 || key.isLongPress)
+            KeyEventType.KeyUp -> if (press.up(event.key, key.eventTime, key.isCanceled)) onClick()
+            else -> return@onPreviewKeyEvent false
+        }
+        true
+    }.dpadClickable(onClick)
+}
+
+internal class DpadShortPress(private val longPressMillis: Long, private val repeatGuardMillis: Long) {
+    private var pendingKey: Key? = null
+    private var pressedAt = 0L
+    private var ignoreUntil = Long.MIN_VALUE
+
+    fun down(key: Key, time: Long, repeat: Boolean) {
+        if (repeat || time <= ignoreUntil) {
+            cancel()
+            ignoreUntil = time + repeatGuardMillis
+        } else {
+            pendingKey = key
+            pressedAt = time
+        }
+    }
+
+    fun up(key: Key, time: Long, canceled: Boolean): Boolean {
+        val held = pendingKey == key && time - pressedAt >= longPressMillis
+        val click = pendingKey == key && !held && !canceled
+        cancel()
+        // Some TV input paths send more down/up pairs after a recognized hold.
+        if (held || time <= ignoreUntil) ignoreUntil = time + repeatGuardMillis
+        return click
+    }
+
+    fun cancel() {
+        pendingKey = null
+    }
 }
 
 internal fun Key.isDpadActivationKey(): Boolean =
