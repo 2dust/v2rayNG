@@ -7,6 +7,9 @@ on:
   pull_request:
       branches: [ "master" ]
 
+permissions:
+  contents: read
+
 jobs:
   go:
     runs-on: ubuntu-latest
