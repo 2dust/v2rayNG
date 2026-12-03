@@ -60,7 +60,7 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
     @Composable
     fun SwitchRow(title: String, summary: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
         SettingsRow(title, summary, enabled, rowFocus().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)) {
-            Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.scale(0.8f).clearAndSetSemantics {})
+            Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.scale(0.65f).clearAndSetSemantics {})
         }
     }
 
