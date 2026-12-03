@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.ui.mobile.UserAssetUrlActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.UserAssetViewModel
@@ -36,7 +35,7 @@ class TvUserAssetActivity : HelperBaseComponentActivity() {
             onSetSource = { viewModel.setGeoFilesSource(it, extDir) },
             onDownload = { viewModel.downloadGeoFilesAndRefresh(extDir) },
             onAdd = ::addAsset,
-            onEdit = { startActivity(Intent(this, UserAssetUrlActivity::class.java).putExtra("assetId", it)) },
+            onEdit = { openSourceEditor(assetId = it) },
             onDelete = { asset ->
                 viewModel.removeAsset(asset.guid, asset.assetUrl.remarks, extDir).join()
                 viewModel.uiState.value.assets.none { it.guid == asset.guid }
@@ -47,15 +46,21 @@ class TvUserAssetActivity : HelperBaseComponentActivity() {
     private fun addAsset(action: TvAddAssetAction) {
         when (action) {
             TvAddAssetAction.File -> launchFileChooser { uri -> uri?.let { viewModel.importLocalAsset(it, extDir) } }
-            TvAddAssetAction.Url -> startActivity(Intent(this, UserAssetUrlActivity::class.java))
+            TvAddAssetAction.Url -> openSourceEditor()
             TvAddAssetAction.QRCode -> launchQRCodeScanner { url ->
                 if (url == null) return@launchQRCodeScanner
                 if (Utils.isValidUrl(url)) {
-                    startActivity(Intent(this, UserAssetUrlActivity::class.java).putExtra(UserAssetUrlActivity.ASSET_URL_QRCODE, url))
+                    openSourceEditor(scannedUrl = url)
                 } else {
                     toast(R.string.toast_invalid_url)
                 }
             }
         }
+    }
+
+    private fun openSourceEditor(assetId: String? = null, scannedUrl: String? = null) {
+        startActivity(Intent(this, TvUserAssetUrlActivity::class.java)
+            .putExtra(TvUserAssetUrlActivity.EXTRA_ASSET_ID, assetId)
+            .putExtra(TvUserAssetUrlActivity.EXTRA_SCANNED_URL, scannedUrl))
     }
 }
