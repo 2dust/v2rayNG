@@ -584,13 +584,13 @@
     <string name="tasker_blurb_stop">واڌاشتن %1$s</string>
     <string name="connection_test_empty_message">دووسمندی نؽ</string>
     <string name="value_unknown">نا موشخس</string>
-    <string name="sub_info_open_support">واز کردن لینگ پشتیوانی</string>
-    <string name="sub_info_open_page">واز کردن صفحه اطلاعات اشتراک</string>
-    <string name="sub_info_unlimited">بی‌حد</string>
+    <string name="sub_info_open_support">گۊشیڌن لینگ لادراری</string>
+    <string name="sub_info_open_page">گۊشیڌن بلگه دووسمندیا اشتراک</string>
+    <string name="sub_info_unlimited">بؽ هندا</string>
 
-    <string name="action_exit">خروج</string>
-    <string name="action_back">بازگشت</string>
-    <string name="action_more">بیشتر</string>
-    <string name="action_clear">پاک کردن</string>
+    <string name="action_exit">و در زیڌن</string>
+    <string name="action_back">وورگشتن</string>
+    <string name="action_more">قلوه</string>
+    <string name="action_clear">روفتن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
 </resources>
