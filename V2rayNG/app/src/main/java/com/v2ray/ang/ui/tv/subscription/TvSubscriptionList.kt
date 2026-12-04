@@ -55,7 +55,6 @@ import com.v2ray.ang.ui.tv.compose.rememberLazyDpadFocus
 import com.v2ray.ang.ui.tv.compose.rememberSyncedDpadReorderState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.verticalDpadReorderTarget
-import com.v2ray.ang.vm.SubscriptionUpdateViewModel
 import com.v2ray.ang.vm.SubscriptionsViewModel
 import kotlinx.coroutines.launch
 
@@ -72,14 +71,12 @@ private enum class SubscriptionShare(@StringRes val label: Int) {
 
 @Composable
 internal fun TvSubscriptionList(
-    subscriptions: SubscriptionsViewModel, updates: SubscriptionUpdateViewModel,
-    onBack: () -> Unit, onOpenEditor: (String?) -> Unit
+    subscriptions: SubscriptionsViewModel, ready: Boolean, updating: Boolean,
+    onBack: () -> Unit, onOpenEditor: (String?) -> Unit,
+    onSetUpdateOption: (String, Boolean) -> Unit, onUpdate: (String?) -> Unit
 ) {
     val groups by subscriptions.subsFlow.collectAsStateWithLifecycle()
-    val ready by subscriptions.listReady.collectAsStateWithLifecycle()
     val bitmap by subscriptions.qrCode.collectAsStateWithLifecycle()
-    val options by updates.options.collectAsStateWithLifecycle()
-    val updating by updates.isLoading.collectAsStateWithLifecycle()
     val ids = remember(groups) { groups.map { it.guid } }
     val toolbar = remember { toolbarControls.associateWith { FocusRequester() } }
     val back = toolbar.getValue(SubscriptionControl.Back)
@@ -201,8 +198,8 @@ internal fun TvSubscriptionList(
             SubscriptionControl.Update, SubscriptionControl.Refresh -> {
                 val id = selected?.guid
                 if (dialog == SubscriptionControl.Update || id != null) {
-                    TvSubscriptionUpdateDialog(options, { option, enabled -> updates.setOption(option, enabled) },
-                        onConfirm = { dismiss(); updates.updateFromOptions(id) { subscriptions.reloadInBackground() } },
+                    TvSubscriptionUpdateDialog(onSetUpdateOption,
+                        onConfirm = { dismiss(); onUpdate(id) },
                         onDismiss = dismiss)
                 } else LaunchedEffect(Unit) { dismiss() }
             }
