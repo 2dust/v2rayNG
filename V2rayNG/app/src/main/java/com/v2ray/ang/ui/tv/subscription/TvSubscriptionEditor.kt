@@ -74,7 +74,7 @@ private val formOrder = listOf(Control.Remarks, Control.Url, Control.UserAgent, 
 
 @Composable
 internal fun TvSubscriptionEditor(
-    initial: SubscriptionItem?, isExisting: Boolean, busy: Boolean, profiles: List<String>?,
+    initial: SubscriptionItem, isExisting: Boolean, busy: Boolean, profiles: List<String>?,
     onBack: () -> Unit, onSave: (SubscriptionItem) -> Unit, onDelete: () -> Unit
 ) {
     val targets = remember { Control.entries.associateWith { FocusRequester() } }
@@ -85,7 +85,7 @@ internal fun TvSubscriptionEditor(
     var focused by remember { mutableStateOf(savedFocus.value) }
     var restore by remember { mutableStateOf<Control?>(savedFocus.value) }
     var dialog by rememberSaveable { mutableStateOf<Control?>(null) }
-    var validation by rememberSaveable { mutableStateOf<SubscriptionEditError?>(null) }
+    var invalidField by rememberSaveable { mutableStateOf<Control?>(null) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     recordTvEditorState(focused, savedFocus, enabled = windowFocused && dialog == null && restore == null)
 
@@ -117,19 +117,15 @@ internal fun TvSubscriptionEditor(
         dialog = null
     }
 
-    LaunchedEffect(initial != null, windowFocused, dialog, restore) {
+    LaunchedEffect(windowFocused, dialog, restore) {
         val target = restore ?: return@LaunchedEffect
         if (!windowFocused || dialog != null) return@LaunchedEffect
-        if (initial == null) {
-            requestFocusWhenReady(back)
-        } else {
-            if (editors.values.none { it.isEditing }) requestFocusWhenReady(targets.getValue(target), back)
-            restore = null
-        }
+        if (editors.values.none { it.isEditing }) requestFocusWhenReady(targets.getValue(target), back)
+        restore = null
     }
-    BackHandler(enabled = busy && initial != null) {}
+    BackHandler(enabled = busy) {}
 
-    val inputs = if (initial == null) emptyMap() else textFields.associateWith { control ->
+    val inputs = textFields.associateWith { control ->
         key(control) {
             rememberTextFieldState(when (control) {
                 Control.Remarks -> initial.remarks.orEmpty()
@@ -142,11 +138,11 @@ internal fun TvSubscriptionEditor(
             })
         }
     }
-    var enabled by rememberSaveable(initial != null) { mutableStateOf(initial?.enabled ?: true) }
-    var autoUpdate by rememberSaveable(initial != null) { mutableStateOf(initial?.autoUpdate ?: false) }
-    var insecure by rememberSaveable(initial != null) { mutableStateOf(initial?.allowInsecureUrl ?: false) }
-    var entry by rememberSaveable(initial != null) { mutableStateOf(initial?.prevProfile.orEmpty()) }
-    var exit by rememberSaveable(initial != null) { mutableStateOf(initial?.nextProfile.orEmpty()) }
+    var enabled by rememberSaveable { mutableStateOf(initial.enabled) }
+    var autoUpdate by rememberSaveable { mutableStateOf(initial.autoUpdate) }
+    var insecure by rememberSaveable { mutableStateOf(initial.allowInsecureUrl) }
+    var entry by rememberSaveable { mutableStateOf(initial.prevProfile.orEmpty()) }
+    var exit by rememberSaveable { mutableStateOf(initial.nextProfile.orEmpty()) }
 
     fun text(control: Control) = inputs.getValue(control).text.toString()
     fun save() {
@@ -156,19 +152,18 @@ internal fun TvSubscriptionEditor(
             autoUpdate = autoUpdate, updateInterval = text(Control.Interval).toLongEx(),
             allowInsecureUrl = insecure, prevProfile = entry, nextProfile = exit
         )
-        validation = if (item.remarks.isBlank()) SubscriptionEditError.Remarks else item.invalidSettings()
-        restore = when (validation) {
-            SubscriptionEditError.Remarks -> Control.Remarks
+        invalidField = if (item.remarks.isBlank()) Control.Remarks else when (item.invalidSettings()) {
             SubscriptionEditError.Url -> Control.Url
             SubscriptionEditError.Interval -> Control.Interval
             null -> null
         }
-        if (validation == null) onSave(item)
+        restore = invalidField
+        if (invalidField == null) onSave(item)
     }
 
     @Composable
     fun bar(control: Control) = track(control).dpadTopBarFocusNavigation(targets.getValue(control), toolbar.map(targets::getValue)) {
-        initial != null && targets.getValue(Control.Remarks).requestFocus()
+        targets.getValue(Control.Remarks).requestFocus()
     }
 
     Scaffold(topBar = {
@@ -176,27 +171,24 @@ internal fun TvSubscriptionEditor(
             Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TvIconButton(painterResource(R.drawable.ic_tv_arrow_back_24dp), stringResource(R.string.action_back),
-                    { if (!busy || initial == null) onBack() }, bar(Control.Back), back, contentDescription = stringResource(R.string.acc_back))
+                    { if (!busy) onBack() }, bar(Control.Back), back, contentDescription = stringResource(R.string.acc_back))
                 Text(stringResource(R.string.title_sub_setting), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (initial != null) {
-                    TvIconButton(painterResource(R.drawable.ic_fab_check), stringResource(R.string.routing_settings_save),
-                        ::save, bar(Control.Save), targets.getValue(Control.Save), enabled = !busy, contentDescription = stringResource(R.string.acc_save))
-                    if (isExisting) {
-                        TvIconButton(painterResource(R.drawable.ic_delete_24dp), stringResource(R.string.action_delete),
-                            { dialog = Control.Delete }, bar(Control.Delete), targets.getValue(Control.Delete), enabled = !busy,
-                            contentDescription = stringResource(R.string.acc_delete))
-                    }
+                TvIconButton(painterResource(R.drawable.ic_fab_check), stringResource(R.string.routing_settings_save),
+                    ::save, bar(Control.Save), targets.getValue(Control.Save), enabled = !busy, contentDescription = stringResource(R.string.acc_save))
+                if (isExisting) {
+                    TvIconButton(painterResource(R.drawable.ic_delete_24dp), stringResource(R.string.action_delete),
+                        { dialog = Control.Delete }, bar(Control.Delete), targets.getValue(Control.Delete), enabled = !busy,
+                        contentDescription = stringResource(R.string.acc_delete))
                 }
             }
-            if (busy || initial == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }) { padding ->
-        if (initial == null) return@Scaffold
         @Composable
-        fun field(control: Control, label: Int, invalid: SubscriptionEditError? = null, hint: Int? = null,
+        fun field(control: Control, label: Int, hint: Int? = null,
             keyboard: KeyboardType = KeyboardType.Text, singleLine: Boolean = true, announceValue: Boolean = true) {
-            val showError = invalid != null && invalid == validation
+            val showError = control == invalidField
             TvFormTextField(stringResource(label), inputs.getValue(control), editors.getValue(control), track(control), navigation(control),
                 enabled = !busy, singleLine = singleLine, isError = showError, announceValue = announceValue,
                 keyboardOptions = KeyboardOptions(keyboardType = keyboard), supportingText = if (showError && hint != null) stringResource(hint) else null)
@@ -239,14 +231,14 @@ internal fun TvSubscriptionEditor(
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
             .padding(bottom = tvFormImeClearance()).verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            field(Control.Remarks, R.string.sub_setting_remarks, SubscriptionEditError.Remarks)
-            field(Control.Url, R.string.sub_setting_url, SubscriptionEditError.Url, R.string.toast_invalid_url, KeyboardType.Uri, announceValue = false)
+            field(Control.Remarks, R.string.sub_setting_remarks)
+            field(Control.Url, R.string.sub_setting_url, R.string.toast_invalid_url, KeyboardType.Uri, announceValue = false)
             field(Control.UserAgent, R.string.sub_setting_user_agent)
             field(Control.Headers, R.string.sub_setting_request_headers, singleLine = false, announceValue = false)
             field(Control.Filter, R.string.sub_setting_filter)
             switch(Control.Enable, R.string.sub_setting_enable, enabled) { enabled = it }
             switch(Control.AutoUpdate, R.string.sub_auto_update, autoUpdate) { autoUpdate = it }
-            field(Control.Interval, R.string.title_pref_auto_update_interval, SubscriptionEditError.Interval,
+            field(Control.Interval, R.string.title_pref_auto_update_interval,
                 R.string.toast_invalid_update_interval, KeyboardType.Number)
             switch(Control.Insecure, R.string.sub_allow_insecure_url, insecure) { insecure = it }
             profile(Control.Entry, Control.EntryClear, R.string.sub_setting_pre_profile, R.string.sub_setting_entry_proxy_tip, entry) { entry = "" }

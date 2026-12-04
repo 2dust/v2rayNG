@@ -15,12 +15,10 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class SubscriptionEditError { Remarks, Url, Interval }
+internal enum class SubscriptionEditError { Url, Interval }
 
 internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
     url.isNotEmpty() && (!Utils.isValidUrl(url) || (!allowInsecureUrl && !Utils.isValidSubUrl(url))) -> SubscriptionEditError.Url
@@ -32,8 +30,6 @@ internal fun SubscriptionItem.withSubscriptionMetadata(current: SubscriptionItem
     copy(addedTime = current.addedTime, lastUpdated = current.lastUpdated, usageInfo = current.usageInfo)
 
 class SubEditViewModel(application: Application) : BaseViewModel(application) {
-    private val _initial = MutableStateFlow<SubscriptionItem?>(null)
-    internal val initial = _initial.asStateFlow()
 
     sealed interface SubEditViewModelEvent : ViewModelEvent {
         object SaveSuccess : SubEditViewModelEvent
@@ -77,32 +73,20 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
-    internal fun loadEditor(id: String) {
-        if (_initial.value != null) return
-        runEditorOperation("load", id) {
-            _initial.value = withContext(Dispatchers.IO) { loadSubscription(id) }
-        }
-    }
-
-    internal fun saveEditor(id: String, item: SubscriptionItem) = runEditorOperation("save", id) {
-        withContext(Dispatchers.IO) {
-            // Read metadata again: a refresh can finish after this editor was opened.
-            val current = loadSubscription(id)
-            saveSubscription(id.ifEmpty { Utils.getUuid() }, item.withSubscriptionMetadata(current))
-        }
-    }
-
-    private fun runEditorOperation(operation: String, id: String, block: suspend () -> Unit) {
+    internal fun saveSubscriptionWithCurrentMetadata(id: String, item: SubscriptionItem) {
         if (isLoading.value) return
         launchLoading {
             try {
-                block()
+                withContext(Dispatchers.IO) {
+                    // A refresh can finish after the editor was opened.
+                    val current = loadSubscription(id)
+                    saveSubscription(id.ifEmpty { Utils.getUuid() }, item.withSubscriptionMetadata(current))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Subscription editor: $operation failed (group=$id)", e)
+                LogUtil.e(AppConfig.TAG, "Subscription save failed (group=$id)", e)
                 toastError(R.string.toast_failure)
-                if (_initial.value == null) finishActivity()
             }
         }
     }

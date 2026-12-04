@@ -47,20 +47,8 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
     private val _subsFlow = MutableStateFlow(subscriptions.toList())
     val subsFlow: StateFlow<List<SubscriptionCache>> = _subsFlow.asStateFlow()
     private val storage = Mutex()
-    private val _listReady = MutableStateFlow(loadImmediately)
-    internal val listReady = _listReady.asStateFlow()
 
-    internal fun reloadInBackground() {
-        // A returning TV window must not restore focus to a row that the editor just deleted.
-        _listReady.value = false
-        editStoredList("reload") {
-            try {
-                reload()
-            } finally {
-                _listReady.value = true
-            }
-        }
-    }
+    internal fun reloadInBackground() = editStoredList("reload") { reload() }
 
     internal fun setEnabled(subId: String, enabled: Boolean) = editStoredList("set enabled", subId) {
         val current = MmkvManager.decodeSubscription(subId) ?: return@editStoredList
