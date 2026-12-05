@@ -81,7 +81,7 @@ Other prerequisites are:
 - Android/carrier/device-policy permission to start the requested tethering type.
 - For HEV, a usable SOCKS inbound in the main core, including UDP support where required.
 
-The page directly controls Wi-Fi hotspot and displays USB status. USB is enabled through Android's own UI. Protection, stop, restore, and retry operate on generic tethering-type masks rather than Wi-Fi-specific interface names. That shared logic is not evidence that Bluetooth, Ethernet, or every OEM-specific downstream has been tested or has a dedicated UI here.
+The page offers two mutually exclusive protected modes. USB tethering prepares the protected route; Android's own UI still enables the USB connection. Wi-Fi hotspot starts both the protected route and the hotspot. Turning either mode off stops protected sharing. Protection, stop, restore, and retry operate on generic tethering-type masks rather than Wi-Fi-specific interface names. That shared logic is not evidence that Bluetooth, Ethernet, or every OEM-specific downstream has been tested or has a dedicated UI here.
 
 Read current SDK, distribution, dependency, and ABI declarations from [app/build.gradle.kts][app-build], [libs.versions.toml][versions], and [the build workflow][workflow], rather than treating a version list in this guide as authoritative.
 
@@ -101,8 +101,8 @@ Follow this order to establish contracts before reading the long service impleme
 | 8 | [ShellContextCompat][shell-context] | Why the privileged process needs shell package attribution. |
 | 9 | [ShizukuViewModel][viewmodel] | Permission/binding, fresh snapshot requests, token bookkeeping, operation ordering, and event-driven status refresh. |
 | 10 | [ShizukuActivity][activity] and [TetheringScreen][screen] | Presentation only; UI state/action helpers, switches, diagnostics, and accessibility semantics. |
-| 11 | [CoreServiceManager][core-manager] | `TetheringCoreSync` hooks around start/stop/reload, `TetheringMessageHandler`, and shared teardown ownership. |
-| 12 | [AngApplication][application] and [ShizukuForegroundRecovery][foreground] | Multiprocess Shizuku setup and the API 34+ foreground recovery request. |
+| 11 | [CoreServiceManager][core-manager] and [TetheringCoreLifecycle][core-lifecycle] | The manager owns native start/stop/reload; the tethering coordinator owns launch invalidation and the protected restart wait. |
+| 12 | [AngApplication][application] and [ShizukuForegroundRecovery][foreground] | Multiprocess Shizuku setup, foreground replay, and the API 34+ Binder request. |
 | 13 | [TProxyService][tproxy] and [HevTunnelConfig][hev-config] | Process-local HEV JNI control and shared configuration generation; normal VPN behavior must remain intact. |
 | 14 | [AppConfig][app-config], manifest, resources, drawer, and tests in [section 14](#14-methodical-review-and-validation) | Constants, component gates, strings, integration surfaces, and executable assertions. |
 
@@ -127,7 +127,7 @@ Three distinct mechanisms keep the protected route alive:
 
 The third item alone is insufficient: the interface descriptors and network requests must also remain alive. Conversely, keeping a descriptor alone is not equivalent to keeping a published, selectable Android network. Review these resources together.
 
-Both network requests use `TRANSPORT_TEST` with the default `NOT_VPN` and `TRUSTED` requirements removed. They are not reservations against other applications creating test networks. `TestNetworkHandle` identifies its own published network by interface name; the tethering observer separately validates Android's chosen upstream.
+Each hold uses a `TRANSPORT_TEST` network request with the default `NOT_VPN` and `TRUSTED` requirements removed. These are not reservations against other applications creating test networks. `TestNetworkHandle` identifies its own published network by interface name; the tethering observer separately validates Android's chosen upstream.
 
 ### Two identities with different purposes
 
@@ -136,9 +136,11 @@ Both network requests use `TRANSPORT_TEST` with the default `NOT_VPN` and `TRUST
 | Tethering session token | ViewModel creates it; MMKV and `RoutingSession.token` retain it | User establishes a new protected-routing session | Old lifecycle events controlling a different or explicitly stopped session |
 | Main-core launch ID | Main core creates it in `createSnapshot()`; immutable lease launch retains it | Main core starts/reloads with a new configuration | Combining metadata from one launch with another launch's engine configuration |
 
-The session can survive a profile switch; the launch ID cannot. `openEngineConfig(launchId)` captures one matching immutable launch before parsing or file I/O. `synchronizeRouting()` also checks whether the supplied launch is still current. These are stale-work safeguards, not an atomic transaction spanning every subsequent native operation.
+The session can survive a profile switch; the launch ID cannot. `openEngineConfig(launchId)` captures one matching immutable launch before parsing or file I/O. The UserService remembers the launch applied to its live engine and ignores replays of that launch. It checks freshness again after reading the config and before engine startup and downstream restore. These are stale-work safeguards, not an atomic transaction spanning every subsequent native operation.
 
-`freshUserService` distinguishes recovery after the privileged process was replaced from a late update arriving after an explicit Stop in the existing process. Only a fresh process may turn a missing session into a recovered session. Duplicate `startRouting()` is rejected before it reads or releases either lease.
+`RoutingIntent` is separate from the engine status. `FRESH` can recover without a session; `IDLE` cannot. `RECOVERY_PENDING` keeps the token and downstreams actually stopped. Only confirmed downstream shutdown followed by rollback moves it to `RECOVERY_ROLLED_BACK`; an explicit Stop from there can leave an unrelated hotspot alone. `STOP_PENDING` and `DESTROYING` both allow cleanup to retry, but a successful Destroy moves to `EXITING` and rejects late reconciliation. A borrowed lease stays alive while downstreams still need its protection. Once setup commits, `MANAGED` can apply a new launch to the session. Restore exceptions leave that session stoppable; a combined routing and hotspot Start can still explicitly shut it down if its hotspot cannot start. The ViewModel saves Stop intent with the token before sending the IPC, so replacing the privileged process does not make the stopped session eligible for recovery. Duplicate `startRouting()` is rejected before it reads or releases either lease.
+
+The ViewModel and sync receiver share one SDK binding. Every attempt has its own callback; an older timeout, disconnect or failed IPC cannot invalidate a newer attempt. Closing the screen drops only its status subscription.
 
 ## 5. Routing state versus Android tethering state
 
@@ -147,19 +149,17 @@ Read the declarations at the start of [ShizukuTetheringService][service] before 
 | Routing state | Meaning | Resources / UI consequence |
 | --- | --- | --- |
 | `DISABLED` | Protected-routing shutdown has completed | No owned route; hotspot status is still independently derived from Android |
-| `STARTING` | Network or engine setup/switch is underway | Partial resources may exist; not proof that clients are routed |
 | `ACTIVE_HEV` / `ACTIVE_NATIVE` | The selected secondary engine was started | Readiness/health checks inspect the worker; downstreams can still be absent or a restore can fail |
 | `WAITING` | Main core stopped, died, or could not be synchronized | Secondary engine stopped; protected TUN retained where available, intentionally providing no working datapath |
-| `STOPPING` | Confirmed downstream shutdown is followed by resource release | A transient lifecycle state |
 | `ERROR` | An operation or engine health check failed | **Does not mean resources were released.** `hasRoutingSession` keeps Stop available for retained resources |
 
-The UI's operation (`CHECKING`, `STARTING_HOTSPOT`, etc.) is a separate notion: it describes an in-flight screen request, not kernel forwarding state.
+Status reads share the service's lifecycle lock and report the result of setup or teardown. The UI operation (`CHECKING`, `STARTING_ROUTING`, etc.) supplies in-flight progress without presenting it as a change to the protected route.
 
-Three downstream masks are also deliberately separate:
+The downstream observations and intents are deliberately separate:
 
 - The monitor's **active interfaces** are Android's latest callback snapshot.
-- `requestedTetheringTypes` remembers starts that have crossed into Android but may not yet appear in that snapshot. Cleanup must not call those "already stopped".
-- `RoutingSession.desiredTetheringTypes` records what to restore after a core interruption. It is not a substitute for observing current interfaces.
+- The in-flight Start and Stop masks track commands Android has not yet resolved. Cleanup must not call those downstreams "already stopped".
+- `restoreAfterRebuild` remembers only downstreams the service confirmed stopping to replace the route. A pending Wi-Fi start belongs only to a hotspot-mode session. If Android cannot report the downstream snapshot, the service retries for the same launch independently of the engine acknowledgement. If Wi-Fi ultimately fails to start in hotspot mode, the whole session rolls back. For a deferred rollback, the app clears its saved token only after confirmed shutdown and only if that token still matches.
 
 Type numbers become bits through `tetheringTypeBit()`. Only bits 0–30 are representable; `-1` is the unknown-state sentinel, not "all active" or "nothing active". Normal start refuses an unreadable initial downstream state. Shutdown uses remembered types as a fallback and refuses unsafe release when it cannot establish enough state.
 
@@ -171,32 +171,31 @@ Trace `ShizukuViewModel.startRouting()` into the service:
 
 1. Request a fresh snapshot and core lease from the daemon through `MessageHelper`. A UI-selected profile or a settings read is not proof of what is running.
 2. Validate that the snapshot describes a running VPN and has a launch identity.
-3. Within the process-wide remote-operation lock, save the previous MMKV token and write a new random session token. Restore the previous token if the start does not succeed.
+3. Within the process-wide remote-operation lock, write a new session token as `Starting`. This cannot trigger background recovery. An explicit rejection restores the previous token; an ambiguous Binder failure leaves `Starting` rather than assuming success.
 4. The UserService rejects an empty token or duplicate session before changing owned resources, reads Android's active downstreams, and obtains engine content for the requested launch.
-5. Install a Binder death watch on the core lease.
+5. Install a Binder death watch on the core lease. When replacing a lost UserService, also take a local duplicate and register a network request for the old protected TUN before asking Android to stop downstreams.
 6. For a new test network, stop pre-existing downstreams **before** releasing/replacing any old protection. A hotspot already enabled in Android Settings must not be assumed to migrate safely by itself.
 7. Set the test-network preference, create the TUN, share its descriptor with the core, register the UserService's network request, and publish `LinkProperties` using the system-owned lifetime token.
 8. Wait for publication of the network whose interface matches the newly created TUN. Start the chosen engine and begin health observation.
 9. Restore previously active tethering types through the same validated start path used by the page's hotspot switch.
-10. Commit the new `RoutingSession` when routing setup succeeds.
+10. After the service acknowledges setup, save the session as enabled and ask the daemon to resupply its current launch. This covers a core change whose event was suppressed while Start was unconfirmed.
 
-`startRoutingLocked()` can return success while one or more downstream restores failed: those failures are logged, and actual downstream status/warnings remain authoritative. Success establishing the route must not be read as success restoring every client connection.
+`startRouting()` can return success while an independently enabled downstream failed to restore. Those failures are logged, and actual downstream status/warnings remain authoritative. In hotspot mode, a failed Wi-Fi start rolls back the session instead.
 
 If engine/network construction fails, its partial resources are cleaned up. Pre-existing downstreams were stopped before replacement; if they could not be stopped, replacement must not proceed. Recovery and rebuild paths depend on this ordering.
 
 ### Enable the Wi-Fi hotspot
 
-`toggleHotspot()` first establishes protected routing if it is not active. It then calls `setWifiHotspotEnabled(true)`. If hotspot startup fails, the ViewModel stops routing only when this operation created that route; it does not unconditionally dismantle a pre-existing session.
+Both switches use the same start/stop calls. The selected mode is part of the session token, so it survives a service replacement; a bare token from an older build is treated as USB mode. The UI checks only the switch for the current mode, not a switch based on whether Android has an active downstream. The UserService rejects a second start until the first session has stopped. If the core launch changes while starting a hotspot, the service retains the protected route and the pending Wi-Fi start until a current launch is available.
 
 The service treats Android's `onTetheringStarted()` as an acknowledgement, not the final safety condition. It requires a ready engine, a TUN, an active downstream, and an observed upstream equal to the owned interface. The rejection counter must also remain unchanged across the attempt. An existing but incorrectly routed downstream is stopped and restarted through this path.
 
-### Disable hotspot versus disable protected routing
+### Turn off a tethering mode
 
-- **Hotspot off:** stop and confirm the Wi-Fi downstream, then remove that type from the desired mask. The protected route and any other downstreams can remain.
-- **Protected routing off:** stop all active, requested, and remembered downstream types; confirm their absence; stop the secondary engine; release the core's duplicate network hold; tear down the published network and local descriptor; reset the test-network preference; clear the lease watch and session.
+- **Either mode off:** stop all active, requested, and remembered downstream types; confirm their absence; stop the secondary engine; release the core's duplicate network hold; tear down the published network and local descriptor; reset the test-network preference; clear the lease watch and session.
 - **Main connection off:** pause the secondary engine but retain the protected route. This is not the same command as disabling protected tethering.
 
-If Android cannot confirm downstream shutdown, `shutdownRoutingLocked()` reports failure and retains protection. `destroy()` refuses to exit on that failure. The UI must still permit a subsequent Stop. Successful protected-routing stop clears the persisted session token in the same IO operation as its Binder result, even if the screen has been closed meanwhile.
+If Android cannot confirm downstream shutdown, `shutdownRoutingLocked()` reports failure and retains protection. `destroy()` enters a terminal state, leaves unrelated Android tethering alone, and waits for confirmed shutdown of an owned route. A later successful Stop completes that pending exit. If a reply is lost, reconciliation can confirm the same token's cleanup; it does not start a new route.
 
 ## 7. Profile changes, process death, and recovery
 
@@ -204,11 +203,13 @@ If Android cannot confirm downstream shutdown, `shutdownRoutingLocked()` reports
 
 [CoreServiceManager][core-manager] calls `TetheringCoreSync` around initial start, reload, stop, and failure. The lifecycle event carries the persisted session token. A successful start supplies launch metadata and a lease; large engine configuration is not included in the broadcast.
 
-[ShizukuRoutingSyncReceiver][sync-receiver] forwards events in order, checking that their token still matches MMKV. It finishes its broadcast work after handing off a one-way Binder call. The UserService's own queue performs the potentially long transition.
+[ShizukuRoutingSyncReceiver][sync-receiver] forwards events in order, checking that their token still matches MMKV. Pause and failure events identify the affected launch, so an old result cannot pause its replacement. The daemon invalidates an in-flight reload before scheduling native teardown, and a superseded reload cannot publish a launch. Recovery acknowledgements match the token, launch, and apply request ID. Retries on the same connection reuse that ID; Binder loss or replacement invalidates it, even if the core launch does not change. Binder availability and broadcast handoff alone are not completion.
 
-On stop, `pauseForCoreRestartLocked()` remembers downstreams, stops the secondary engine, marks `coreRestartPending`, and enters `WAITING` when a TUN remains. Clients may stay associated with Wi-Fi or USB while traffic stops. The phone itself can use its ordinary internet connection after its VPN stops; retained tethering clients must not inherit that direct fallback merely because the main core stopped.
+[TetheringCoreLifecycle][core-lifecycle] owns the launch fence and the restart wait for native teardown. Only a VPN that can publish a tethering launch uses these protections. Proxy-only and root otherwise keep their ordinary restart path. The exception is a restart back into VPN mode while the daemon still holds the protected TUN: that restart waits for native teardown so the retained session can recover.
 
-On restart, `applyRoutingConfigLocked()` prefers reusing the same TUN if DNS addresses and IPv6 enablement have not changed and the retained state is usable. It replaces the engine, then restores/validates downstreams. If reuse fails or network properties changed, it stops downstreams first, rebuilds the protected network, and restores them afterward. Connections may be interrupted; this does not migrate existing TCP sessions between independent engines.
+On stop, `pauseForCoreRestartLocked()` stops the secondary engine and enters `WAITING` when a TUN remains. Clients may stay associated with Wi-Fi or USB while traffic stops. The phone itself can use its ordinary internet connection after its VPN stops; retained tethering clients must not inherit that direct fallback merely because the main core stopped. The last observed downstream mask is used only as a fallback for shutdown. Resume observes Android again and does not turn back on a hotspot the user disabled while waiting.
+
+On restart, `applyRoutingConfigLocked()` prefers reusing the same TUN if DNS addresses and IPv6 enablement have not changed and the retained state is usable. It replaces the engine and validates the active downstreams. If reuse fails or network properties changed, it stops downstreams first, rebuilds the protected network, and restores only the downstreams it confirmed stopping for the rebuild. Connections may be interrupted; this does not migrate existing TCP sessions between independent engines.
 
 On synchronization failure, the secondary engine is stopped. A retained TUN yields `WAITING`; without it, the service attempts downstream shutdown and reports error. Tethering hook failures are isolated by `runCoreSyncHook()` so that this optional feature does not throw into the primary core lifecycle.
 
@@ -224,9 +225,9 @@ When the user starts the main connection again, a new lease and launch can resum
 
 The core's duplicate TUN descriptor and network request retain the protected upstream even if the shell engine disappears. The network's lifetime token is not owned by the dying UserService. Traffic is intentionally stranded on that route until recovery.
 
-`TetheringCoreSync` observes Shizuku Binder death and return. If a core is still running, a replacement Binder triggers synchronization from its current snapshot and the persisted session token. A fresh UserService stops active downstreams before releasing the old core-held network and creating a replacement. Only after the new route is ready does it restore downstreams.
+`TetheringCoreSync` observes Shizuku Binder death and return. If a core is still running, a replacement Binder triggers synchronization from its current snapshot and the confirmed session token. A fresh UserService retains its own copy of the old lease while stopping downstreams. If stopping fails, that local hold can keep the old route fail-closed even if the core subsequently dies. Without a local hold, the service watches the original core until Android confirms shutdown, and owner death requests an emergency stop without waiting for the lifecycle lock. Cleanup releases the retained route through its actual owner, even if a replacement core is already available.
 
-On API 34+, replacement-Binder delivery can be deferred while the app is cached. `ShizukuForegroundRecovery` forwards activity-resume events to the core, which requests the Binder for its non-provider process. `TetheringRecoveryState` coalesces these requests and clears pending recovery when the core stops. This is a fallback when delivery is deferred, not a claim that every API 34+ device always needs foregrounding.
+Foregrounding the app can resend an unacknowledged launch after a cooldown. On API 34+, it can also request a replacement Binder if Android deferred delivery while the app was cached. The receiver belongs to the daemon's lease, not the VPN service: after the VPN stops, a foreground event or replacement Binder can still finish a pending Stop for a matching daemon-held route. An unconfirmed Start can be recognized if the matching session already exists; it is never replayed as a new Start.
 
 An isolated UserService failure while the Shizuku server remains alive is not identical to server Binder death: the server-death recovery listener does not itself prove automatic recovery for that case. A subsequent bind/core synchronization can reach a fresh service. Include isolated failure in device review rather than assuming all process losses take the same notification path.
 
@@ -248,17 +249,21 @@ On API 33–35, downstream identities come from the callback's supplied `Set<Tet
 
 `startTetheringTypeAttemptLocked()` records the pending type before calling Android. It waits for downstream activation and then checks the upstream:
 
-- An empty interface means selection/properties are not yet available; the bounded check can wait.
+- Until selection or lookup completes, the service sees `Awaiting`. The resolver retries only if Android selected a network but its link properties are missing. If the lookup budget is exhausted, it reports `Unverified` and the downstream is stopped. A delayed lookup cannot update a replacement network.
 - The exact owned interface is acceptable.
 - Any other non-empty interface fails immediately. Waiting for a physical path to become protected later would leave clients exposed during the wait.
 
-Failed attempts explicitly stop the possibly in-flight downstream. If cleanup fails, its error takes precedence over the original start error. A wrong-upstream result gets one delayed retry after cleanup; other failures do not automatically receive that retry. The delay and retry are shared across tethering types, not special-cased for Wi-Fi.
+The observation that finishes the wait also determines the warning and retry decision. The separate rejection counter catches a concurrent emergency Stop even if a later observation looks protected.
+
+Failed attempts explicitly stop the possibly in-flight downstream. Only a wrong upstream followed by confirmed shutdown gets an automatic retry: at most five retries after the initial attempt. Before each retry, the service waits 500 ms and checks that the main-core launch is still current. Success, an interrupted wait, or any other failure ends the sequence.
+
+Retries 1, 3, and 5 restart the downstream on the existing test network. On retries 2 and 4, the service can publish a fresh test network so Android has a new upstream candidate. It does so only if this downstream is the sole restore target, Android confirms that **no** downstream is active, and no start or stop is pending. Otherwise it keeps the existing network: one downstream's retry must not remove another's protection. USB, Wi-Fi, and other tethering types use the same policy on API 33+. Publishing a new network does not guarantee Android will select it; every attempt still verifies the actual upstream.
 
 ### Later unexpected upstream changes
 
 `stopUnprotectedDownstreams()` deliberately does **not** take the routing lifecycle monitor. It reads the observed interface and known downstream masks, increments `upstreamRejections`, records warning bits, and requests every affected downstream stop without waiting for each acknowledgement. An in-flight start checks that counter before claiming success.
 
-The ordinary lifecycle path still verifies final shutdown before releasing a TUN. Emergency stop dispatch is independent of that monitor, but remains dependent on Android processing Binder requests and actually stopping tethering. It is not a kernel packet filter. The implementation does not continually retry a failed emergency stop on a timer; subsequent callbacks and explicit lifecycle operations are separate opportunities to act.
+The ordinary lifecycle path verifies final shutdown before releasing a TUN. Emergency Stop verifies downstreams without the lifecycle monitor. It waits for outstanding replies only while Android reports the downstream off; a newer unconfirmed observation returns it to verification. The retry budget is bounded: after it expires, a missing reply cannot block a fresh Start if Android confirms the downstream is off. If Android cannot confirm Off, the Stop remains pending. Local callbacks and retries from an older attempt are ignored; a Stop already sent to Android may still interrupt the new attempt. Start must still verify both the active downstream and its protected upstream. This is not a kernel packet filter.
 
 Warnings are tracked by type. A successful retry clears only its own bit. `getStatus()` consumes accumulated warning bits once, and the UI presents the localized wrong-upstream message through `toastInfo`. Reading status for diagnostics can therefore consume a warning before the screen reads it.
 
@@ -274,7 +279,7 @@ Also, a routing rule intentionally selecting Xray's direct outbound is not an An
 
 ### Use the running launch, not newly edited settings
 
-`TetheringCoreSync.onStarted()` pairs the exact generated main-core JSON with launch metadata. Changing preferences without restarting the main core must not make tethering build a different configuration from that still-running core. The lease captures metadata/configuration together; the shell service obtains engine content through a read-only descriptor.
+`TetheringCoreSync.onStarted()` publishes the exact generated main-core JSON and launch metadata together in the lease. Status requests and recovery read that same launch. Changing preferences without restarting the main core must not make tethering build a different configuration from that still-running core. The shell service obtains engine content through a read-only descriptor. Clearing the launch also invalidates its ID, while the lease keeps holding the test network until protected routing can safely release it.
 
 The descriptor refers to a temporary file created in app-private cache. Its pathname is unlinked after opening, and the open descriptor keeps its contents available for the recipient. This avoids large Binder payloads and a normal shared pathname containing the full configuration. It is not a pipe, and it does not mean configuration contains no credentials.
 
@@ -292,7 +297,7 @@ Native configuration retains outbounds, routing, DNS, balancers, and other non-i
 
 Equal policy-group/balancer configuration does not guarantee that two independent native controllers select the same member at every instant. Profile/configuration synchronization is the contract; identical mutable runtime state is not.
 
-HEV's JNI state is process-global. `startExternalTunnel()` is safe as a separate tethering instance because it runs in a separate process. Moving it into the main core process would destroy that isolation. `isExternalTunnelRunning()` checks native worker state; the existence of the YAML file is not a health check. A running worker also does not prove its SOCKS endpoint or the remote server is reachable.
+HEV's JNI state is process-global. `startExternalTunnel()` runs in a separate process from the main VPN. The stock JNI API reports whether the worker thread is running, not whether it finished initializing the TUN. Tethering can detect a worker that exits, but cannot prove HEV readiness or SOCKS reachability from that flag. Android must still select the owned TUN before the app accepts a downstream as protected.
 
 ### DNS follows existing app behavior
 
@@ -318,7 +323,7 @@ Per-app/process routing cannot identify the original application on a tethered l
 
 Read the [AIDL][aidl] before interpreting a returned method call as completion:
 
-- UI mutations (`startRouting`, `stopRouting`, `setWifiHotspotEnabled`) and `getStatus` are synchronous Binder calls, performed off the UI thread.
+- UI mutations (`startRouting`, `stopRouting`) and `getStatus` are synchronous Binder calls, performed off the UI thread.
 - `notifyCoreStopping`, `synchronizeRouting`, and `notifyCoreStartFailed` are one-way. Their return means handoff, not a completed transition.
 - Status notifications and listener registration are one-way. The notification carries no state; the ViewModel fetches current state.
 - Lease calls are synchronous and can involve configuration generation, file I/O, or resource acquisition.
@@ -343,7 +348,7 @@ The source currently bounds individual waits as follows; these are diagnostic ex
 | Test network publication | 15 seconds |
 | Downstream active/stopped postcondition | 10 seconds |
 | Upstream selection while no interface is reported | 5 seconds |
-| Delay before the one wrong-upstream retry | 8 seconds |
+| Delay before each wrong-upstream retry | 500 ms (at most 2.5 seconds of deliberate delay per downstream, excluding Android operations) |
 | Postcondition polling interval | 200 ms |
 | Secondary-engine health observation | 2-second scheduled delay |
 
@@ -351,17 +356,18 @@ Multiple downstreams and retry phases can add these waits. Native calls and sync
 
 ## 11. UI and status interpretation
 
-[ShizukuActivity][activity] collects immutable ViewModel state with lifecycle awareness and passes actions to [TetheringScreen][screen]. The screen does not create tunnels or mutate preferences. Its routing switch means "a protected session/resources are retained", not always "packets are flowing"; therefore it can remain checked in `WAITING` or a retained-resource error.
+[ShizukuActivity][activity] collects immutable ViewModel state with lifecycle awareness and passes actions to [TetheringScreen][screen]. The screen does not create tunnels or mutate preferences. A checked switch identifies the mode that owns the protected session, not a guarantee that packets are flowing. The owner remains checked in `WAITING` or a retained-resource error so the user can still stop it.
 
 Permission status, shell-service connectivity, main-core state, routing state, hotspot state, and IPv6 observation are distinct. In particular:
 
 - Shizuku permission granted does not prove a UserService can bind or a platform API works.
 - Main-core running status is queried from the daemon, not reconstructed from a UI singleton.
-- Closing the page unregisters listeners and unbinds **without destroying** the daemon UserService.
+- Closing the page unregisters its listener without touching the shared binding or destroying the daemon UserService.
 - Losing the service connection makes the screen unavailable; its cleared local fields do not prove the OS released the retained route.
 - A hotspot can exist without protected routing, including one started outside the app. The screen has a separate direct/unprotected presentation for that case.
-- The diagnostic detail uses the **observed upstream interface** and profile, not the requested interface name. It can be empty while Android is still resolving an upstream.
-- Status refresh is callback-driven. A refresh arriving during a check is coalesced into another read; a toggle performs a final refresh. There is no continuous UI polling loop.
+- A hotspot queued while waiting for the core is cancellable from the same switch. It does not count as an active downstream or receive an IPv4/IPv6 badge.
+- The diagnostic detail uses the **observed upstream interface** and profile. The status snapshot says whether that interface matches the owned test TUN. Wi-Fi and USB status use the match before describing traffic as routed or blocked while waiting for the core.
+- The page updates on resume, Binder and permission changes, and shell-service callbacks. A failed bind or status read gets one retry. A read failure clears the protection claim and keeps the last known Stop actions available while the Binder is connected. There is no manual refresh or continuous polling.
 - `getStatus()` includes backend health and can consume warnings. Do not use repeated reads as a passive packet-safety proof.
 
 The row is the switch's action/semantic target; the visual `Switch` does not add a second action. Icons are decorative. Review actual TalkBack, keyboard, D-pad, long translations, and large-font behavior; a screenshot only establishes appearance. Resource keys retain the `shizuku_` prefix although the page is called Tethering.
@@ -410,7 +416,7 @@ Positive Android error `5` is [TETHER_ERROR_INTERNAL_ERROR][tethering-api], not 
 - A retained TUN with no worker is often the intended safety state. Deleting it to make an error screen look clean can expose clients.
 - A successful engine start is not a remote connectivity probe, and a successful route start is not proof all downstream restores succeeded.
 - Native profile switches replace an independent engine; balancer choices and established connections can differ from the main engine even with equivalent configuration.
-- `USER_SERVICE_VERSION` in `createUserServiceArgs()` must change when implementation/AIDL compatibility changes, because an old daemon can survive an APK update. An ordinary app versionCode alone is insufficient for local rebuilds. Documentation-only changes do not require a bump.
+- Shizuku can keep a UserService running after Android installs a new APK. The binding version includes the installed APK path so the daemon is restarted instead of using the previous installation's class loader and native libraries. Bump `USER_SERVICE_VERSION` for service or AIDL changes that could be deployed in place; documentation-only changes do not require a bump.
 
 ## 14. Methodical review and validation
 
@@ -431,45 +437,29 @@ Use the code map above and mark each item only after following both the happy an
 11. **Presentation:** map every state/result to enabled controls, switch state, strings, warning consumption, and accessibility semantics. Verify translated strings across the declared locale set.
 12. **Maintenance/performance:** inspect per-process threads, callback registrations, health scheduling, cancellation, asset copying, native resources, and compatibility removal comments. Confirm the feature does not add per-packet Kotlin/Binder work.
 
-### B. Automated tests: what they actually cover
+### B. JVM tests: what they cover
 
 | Test source | Assertions to inspect | Does not establish |
 | --- | --- | --- |
-| [HotspotRoutingConfigTest][test-config] | Missing launch rejection, TUN-only filtering, retained sections, HEV settings/quoting/IPv6 output | All custom configs, DNS reachability, or packet routing |
-| [TetheringCoreSyncTest][test-sync] | Hook failure isolation; recovery only with a running core; foreground API boundary/coalescing | Actual Android process death or Binder delivery timing |
-| [TetheringPlatformCompatTest][test-compat] | API dispatch boundary, valid bit masks, exact upstream comparison | Runtime hidden-method availability on an OEM |
-| [TetheringUpstreamMonitorTest][test-monitor] | Latest callback snapshot, initial missing state, invalid state, close | Framework callback reliability or ordering |
+| [HotspotRoutingConfigTest][test-config] | TUN-only filtering with the rest of the config intact, HEV settings and IPv6 output | All custom configs, DNS reachability, or packet routing |
+| [TetheringCoreSyncTest][test-sync] | Foreground retry and API boundary, rejection of stale acknowledgements | Actual Android process death or Binder delivery timing |
+| [TetheringPlatformCompatTest][test-compat] | Handling of platform errors or missing replies | Runtime hidden-method availability on an OEM |
+| [TetheringUpstreamMonitorTest][test-monitor] | Unknown downstream state, stale upstream lookups, and exact upstream matching before accepting Start | Framework callback reliability or ordering |
 | [TetheringUiStateTest][test-ui] | Control/state mapping, Stop for retained errors, per-type IPv6/unknown behavior | TalkBack speech, D-pad interaction, or actual forwarding |
-| [HevTunnelConfigTest][test-hev] and [CoreTeardownDecisionTest][test-teardown] | Shared YAML generation and teardown scheduling decisions | JNI worker lifetime, descriptor ownership, or complete service teardown |
-| [TetheringLifecycleTest][test-device] | Duplicate start leaves leases untouched; stale update cannot undo Stop; listener removal while startup blocks; stale launch read rejection; HEV failure status; retained-TUN pause/resume; emergency shutdown during blocked configuration read | The complete physical-client, OEM, process-death, and IPv6 matrix below |
+| [HevTunnelConfigTest][test-hev] | Shared YAML escaping and omission of unset fields | JNI worker lifetime or descriptor ownership |
+| [TetheringCoreLifecycleTest][test-core-lifecycle] | Restart waits for native teardown; cancellation or failure is not acknowledged as a successful stop | Native process lifetime |
+| [TetheringSyncIntentTest][test-intent] | Pending commands retain their mode; a late rollback cannot clear a newer session | Binder delivery order |
+| [TetheringEmergencyStopsTest][test-stops] and [DeferredTetheringRestoreTest][test-restore] | Stale stop replies, confirmed shutdown, bounded restore retries, and hotspot rollback | Whether Android actually stops a downstream or which upstream it selects |
 
-Important details of the device tests:
-
-- They require a usable selected profile, VPN/Shizuku authorization, and a compatible test device.
-- The `backend` argument changes VPN/backend preferences and enables local SOCKS for HEV. They are not settings-preserving tests. Record settings before/after and agree on the desired final configuration.
-- Setup/teardown stops protected routing and can affect tethering clients. Use a dedicated device/network, not a production hotspot.
-- Client Wi-Fi is disabled for the isolated lifecycle tests so switching into hotspot mode does not independently reload the main VPN. That isolates a race; it does **not** test the connected-Wi-Fi user scenario.
-- `coreStopKeepsHotspotOnDeadTunAndRestartResumesIt` sends lifecycle calls to the UserService with a live lease; it is not a real crash/force-stop test.
-- The unsafe-upstream test deliberately changes the global preference and restarts a downstream from outside the service while a lease read is blocked. It uses shell permission adoption and hidden-API access for fault injection. It must not be run with sensitive client traffic.
-- That test uses an independent Android observer because `getStatus()` legitimately waits behind the blocked lifecycle monitor. It asserts downstream shutdown, not absence of every escaped packet.
-
-For a prepared checkout, run the repository's required tests from `V2rayNG/`; Windows uses `gradlew.bat` and other systems use `./gradlew`. Typical Play Store tasks are:
+Run the JVM tests from `V2rayNG/` (use `gradlew.bat` on Windows):
 
 ```text
-./gradlew :app:testPlaystoreDebugUnitTest :app:compilePlaystoreDebugKotlin
-./gradlew :app:assemblePlaystoreDebug :app:assemblePlaystoreDebugAndroidTest
+./gradlew :app:testPlaystoreDebugUnitTest
 ```
-
-For targeted instrumentation, after installing the matching app/test APKs and preparing the device:
-
-```text
-adb -s <serial> shell am instrument -w --no-hidden-api-checks -e class com.v2ray.ang.shizuku.TetheringLifecycleTest -e backend native com.v2ray.ang.test/androidx.test.runner.AndroidJUnitRunner
-adb -s <serial> shell am instrument -w --no-hidden-api-checks -e class com.v2ray.ang.shizuku.TetheringLifecycleTest -e backend hev com.v2ray.ang.test/androidx.test.runner.AndroidJUnitRunner
-```
-
-These package names are for the Play Store variant; verify the installed instrumentation component with `adb -s <serial> shell pm list instrumentation`. Hidden-API relaxation is for the isolated test invocation, not a production setup requirement. Do not leave device-wide testing-policy changes behind. Follow repository build instructions for the pinned AndroidLibXrayLite AAR and HEV libraries; successful compilation with stale native inputs is not validation. Inspect packaged `libgojni.so`, `libhev-socks5-tunnel.so`, and `libhevsockstun.so` for the tested ABI.
 
 ### C. Device and real-client review matrix
+
+Use a dedicated device or test network with no sensitive client traffic, a working profile, and VPN and Shizuku permission. HEV needs the local SOCKS proxy enabled. Follow the repository build instructions and verify the APK contains `libgojni.so`, `libhev-socks5-tunnel.so`, and `libhevsockstun.so` for the tested ABI.
 
 Run both backends on at least one API 33–35 device and one API 36+ device. Check an older API where the feature is hidden. Add a physical phone/client pair: emulator upstream/interface observations cannot substitute for USB or Wi-Fi client traffic. Unsupported hardware scenarios should be explicitly marked Not run, with the reason.
 
@@ -504,7 +494,7 @@ Useful read-only device observations include:
 adb -s <serial> shell dumpsys tethering
 adb -s <serial> shell dumpsys connectivity
 adb -s <serial> shell ip addr
-adb -s <serial> logcat -d -s ShizukuTethering ShizukuSyncReceiver TetheringPlatformCompat TetheringLifecycleTest
+adb -s <serial> logcat -d -s ShizukuTethering ShizukuSyncReceiver TetheringPlatformCompat
 ```
 
 `dumpsys` is a diagnostic tool here, not a production dependency. Also capture relevant app/framework logs when these tags are insufficient, but redact secrets and client identifiers before publication. Record process identities before fault injection so a test does not accidentally kill both protective holders.
@@ -542,6 +532,7 @@ Update this guide when one of those contracts changes, especially when adding/re
 [activity]: V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/ShizukuActivity.kt
 [screen]: V2rayNG/app/src/main/java/com/v2ray/ang/ui/mobile/TetheringScreen.kt
 [core-manager]: V2rayNG/app/src/main/java/com/v2ray/ang/core/CoreServiceManager.kt
+[core-lifecycle]: V2rayNG/app/src/main/java/com/v2ray/ang/shizuku/TetheringCoreLifecycle.kt
 [application]: V2rayNG/app/src/main/java/com/v2ray/ang/AngApplication.kt
 [foreground]: V2rayNG/app/src/main/java/com/v2ray/ang/shizuku/ShizukuForegroundRecovery.kt
 [tproxy]: V2rayNG/app/src/main/java/com/v2ray/ang/service/TProxyService.kt
@@ -560,8 +551,10 @@ Update this guide when one of those contracts changes, especially when adding/re
 [test-monitor]: V2rayNG/app/src/test/java/com/v2ray/ang/shizuku/TetheringUpstreamMonitorTest.kt
 [test-ui]: V2rayNG/app/src/test/java/com/v2ray/ang/ui/TetheringUiStateTest.kt
 [test-hev]: V2rayNG/app/src/test/java/com/v2ray/ang/service/HevTunnelConfigTest.kt
-[test-teardown]: V2rayNG/app/src/test/java/com/v2ray/ang/service/CoreTeardownDecisionTest.kt
-[test-device]: V2rayNG/app/src/androidTest/java/com/v2ray/ang/shizuku/TetheringLifecycleTest.kt
+[test-core-lifecycle]: V2rayNG/app/src/test/java/com/v2ray/ang/core/TetheringCoreLifecycleTest.kt
+[test-intent]: V2rayNG/app/src/test/java/com/v2ray/ang/shizuku/TetheringSyncIntentTest.kt
+[test-stops]: V2rayNG/app/src/test/java/com/v2ray/ang/shizuku/TetheringEmergencyStopsTest.kt
+[test-restore]: V2rayNG/app/src/test/java/com/v2ray/ang/shizuku/DeferredTetheringRestoreTest.kt
 [shizuku-api]: https://github.com/RikkaApps/Shizuku-API
 [vpn-api]: https://developer.android.com/reference/android/net/VpnService
 [test-network-api]: https://android.googlesource.com/platform/packages/modules/Connectivity/+/311feaff8b4a66b0c8a7bc5ed72f916d666c683e/framework/src/android/net/TestNetworkManager.java
