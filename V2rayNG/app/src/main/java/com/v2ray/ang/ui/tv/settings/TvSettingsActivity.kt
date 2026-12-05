@@ -67,8 +67,12 @@ class TvSettingsActivity : BaseComponentActivity() {
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             topBar = {
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 48.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically
+                    ) {
                         TvIconButton(
                             painterResource(R.drawable.ic_tv_arrow_back_24dp), stringResource(R.string.action_back), ::finish,
                             modifier = Modifier.onFocusChanged { if (it.isFocused) focusedSetting.value = null },
@@ -80,8 +84,15 @@ class TvSettingsActivity : BaseComponentActivity() {
                 }
             }
         ) { innerPadding ->
-            Column(Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
-                .padding(horizontal = 48.dp).verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .padding(horizontal = 48.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 8.dp)
+            ) {
                 rows.TvSettingsForm(
                     viewModel, systemVpnSettingsAvailable,
                     onModeHelpClicked = { viewModel.openModeHelp(this@TvSettingsActivity) },

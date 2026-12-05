@@ -3,6 +3,7 @@ package com.v2ray.ang.ui.tv.main
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,38 +38,36 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.NavigationDrawerScope
+import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.AppDivider
+import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
+import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.mobile.main.component.drawerItems
+import com.v2ray.ang.ui.mobile.main.component.primaryDrawerItems
+import com.v2ray.ang.ui.tv.compose.dpadLogicalHorizontalNavigation
+import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
+import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import androidx.tv.material3.DrawerState as TvDrawerState
 import androidx.tv.material3.DrawerValue as TvDrawerValue
 import androidx.tv.material3.ListItem as TvListItem
 import androidx.tv.material3.ListItemScale as TvListItemScale
 import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import androidx.tv.material3.ModalNavigationDrawer as TvModalNavigationDrawer
-import androidx.tv.material3.NavigationDrawerScope
 import androidx.tv.material3.Text as TvText
 import androidx.tv.material3.lightColorScheme as tvColorScheme
-import com.v2ray.ang.R
-import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
-import com.v2ray.ang.ui.mobile.compose.AppDivider
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.Image
-import com.v2ray.ang.ui.tv.compose.dpadLogicalHorizontalNavigation
-import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
-import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
-import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
-import com.v2ray.ang.ui.mobile.main.component.MainDestination
-import com.v2ray.ang.ui.mobile.main.component.drawerItems
-import com.v2ray.ang.ui.mobile.main.component.primaryDrawerItems
 
 private val V2rayNgFontFamily = FontFamily(Font(R.font.montserrat_thin))
 private val TvDrawerCollapsedWidth = 72.dp
@@ -108,7 +108,9 @@ fun TvMainNavigationDrawer(
                 TvMainDrawerContent(drawerValue, focusGeneration, onClose, onNavigate)
             },
             content = {
-                Box(modifier = Modifier.fillMaxSize().padding(start = TvDrawerCollapsedWidth)) { content() }
+                Box(modifier = Modifier
+                    .fillMaxSize()
+                    .padding(start = TvDrawerCollapsedWidth)) { content() }
             }
         )
     }
@@ -160,7 +162,9 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
             if (drawerValue == TvDrawerValue.Open) {
-                Box(modifier = Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp), contentAlignment = Alignment.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                         val isDarkTheme = LocalDarkTheme.current
                         Image(
@@ -176,7 +180,9 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     }
                 }
             } else {
-                Box(modifier = Modifier.width(64.dp).height(48.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier
+                    .width(64.dp)
+                    .height(48.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         painter = painterResource(R.drawable.ic_menu_24dp),
                         contentDescription = null,
@@ -188,7 +194,9 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
 
             drawerItems.forEachIndexed { index, item ->
                 if (index == primaryDrawerItems.size) {
-                    AppDivider(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp))
+                    AppDivider(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 4.dp))
                 }
                 TvListItem(
                     selected = false,

@@ -55,8 +55,8 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
-import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -115,7 +115,9 @@ internal fun TvProfileCollection(
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             state = scroll.grid,
-            modifier = Modifier.fillMaxSize().verticalScrollbar(scroll.grid),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScrollbar(scroll.grid),
             contentPadding = contentPadding
         ) {
             itemsIndexed(rows, key = { _, row -> row.guid }) { index, row ->
@@ -132,7 +134,9 @@ internal fun TvProfileCollection(
         val state = if (canReorder) rememberReorderableLazyListState(scroll.list) { from, to -> move(from.key, to.key) } else null
         LazyColumn(
             state = scroll.list,
-            modifier = Modifier.fillMaxSize().verticalScrollbar(scroll.list),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScrollbar(scroll.list),
             contentPadding = contentPadding
         ) {
             itemsIndexed(rows, key = { _, row -> row.guid }) { index, row ->
@@ -191,7 +195,8 @@ internal fun TvProfileRowLayout(
     val direction = LocalLayoutDirection.current
     val selectedDescription = if (selected) stringResource(R.string.acc_selected_server) else null
     Row(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
             .semantics { if (selectedDescription != null) stateDescription = selectedDescription }
             .then(decoration)
             .drawBehind {
@@ -209,7 +214,9 @@ internal fun TvProfileRowLayout(
             .then(interaction)
     ) {
         Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f).padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
+        Column(Modifier
+            .weight(1f)
+            .padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     model.remarks, Modifier.weight(1f),
@@ -245,7 +252,10 @@ internal fun TvProfileType(type: String) {
 private fun SubscriptionBadge(text: String) {
     if (text.isBlank()) return
     Box(
-        Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+        Modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
         contentAlignment = Alignment.Center
     ) {
         Text(text.uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)

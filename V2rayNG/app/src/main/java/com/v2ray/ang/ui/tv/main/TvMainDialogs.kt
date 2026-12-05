@@ -119,7 +119,8 @@ internal fun TvMainDialogs(
         TvQRCodeDialog(shareQRCodeBitmap) { onAction(MainAction.DismissQRCodeDialog) }
     }
 
-    content(TvMainDialogActions(
+    content(
+        TvMainDialogActions(
         bulkDelete = { bulkDelete = it },
         profileAction = { action, row, neighbor ->
             val origin = TvMainFocusTarget.Profile(row.guid, action)

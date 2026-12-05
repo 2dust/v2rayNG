@@ -47,8 +47,10 @@ import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 
 @Composable
-internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Boolean, keyboardNumber: Boolean,
-    onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+internal fun TvSettingsEditDialog(
+    title: String, value: String, isPassword: Boolean, keyboardNumber: Boolean,
+    onDismiss: () -> Unit, onConfirm: (String) -> Unit
+) {
     val draft = remember { TextFieldState(initialText = value) }
     val field = remember { FocusRequester() }
     val cancel = remember { FocusRequester() }
@@ -57,7 +59,10 @@ internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Bool
     var activeField by remember { mutableStateOf(field) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.navigationBarsPadding().imePadding().padding(bottom = overlayPadding),
+        modifier = Modifier
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(bottom = overlayPadding),
         properties = DialogProperties(decorFitsSystemWindows = false),
         title = { Text(title) },
         text = {
@@ -70,7 +75,9 @@ internal fun TvSettingsEditDialog(title: String, value: String, isPassword: Bool
                 overlayPadding = clearance
                 activeField = if (focus.isEditing) focus.editorFocusRequester else field
             }
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())) {
                 TvFormInput(
                     title, draft, focus, Modifier.focusProperties { down = cancel },
                     singleLine = isPassword || keyboardNumber, announceValue = !isPassword,
@@ -95,16 +102,22 @@ private fun TvSettingsEditActions(
     activeField: FocusRequester, cancel: FocusRequester, confirm: FocusRequester, onDismiss: () -> Unit, onConfirm: () -> Unit
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TvDialogButton(stringResource(R.string.action_cancel), onDismiss,
-            Modifier.focusProperties { up = activeField; end = confirm }, focusRequester = cancel)
-        TvDialogButton(stringResource(R.string.action_ok), onConfirm,
-            Modifier.focusProperties { up = activeField; start = cancel }, focusRequester = confirm)
+        TvDialogButton(
+            stringResource(R.string.action_cancel), onDismiss,
+            Modifier.focusProperties { up = activeField; end = confirm }, focusRequester = cancel
+        )
+        TvDialogButton(
+            stringResource(R.string.action_ok), onConfirm,
+            Modifier.focusProperties { up = activeField; start = cancel }, focusRequester = confirm
+        )
     }
 }
 
 @Composable
-internal fun TvSettingsListDialog(title: String, options: List<Pair<String, String>>, selectedValue: String?,
-    onDismiss: () -> Unit, onSelected: (String) -> Unit) {
+internal fun TvSettingsListDialog(
+    title: String, options: List<Pair<String, String>>, selectedValue: String?,
+    onDismiss: () -> Unit, onSelected: (String) -> Unit
+) {
     val index = options.indexOfFirst { it.second == selectedValue }.coerceAtLeast(0)
     val initialValue = options.getOrNull(index)?.second
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = index)
@@ -118,7 +131,9 @@ internal fun TvSettingsListDialog(title: String, options: List<Pair<String, Stri
                 items(options, key = { it.second }) { (label, value) ->
                     val checked = value == selectedValue
                     Row(
-                        Modifier.fillMaxWidth().dpadFocusOutline(selected.takeIf { value == initialValue })
+                        Modifier
+                            .fillMaxWidth()
+                            .dpadFocusOutline(selected.takeIf { value == initialValue })
                             .selectable(checked, role = Role.RadioButton) { onSelected(value) }
                             .padding(horizontal = 8.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically

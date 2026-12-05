@@ -389,9 +389,11 @@ fun ServerCustomConfigScreen(
                 label = stringResource(R.string.server_lab_remarks),
                 value = remarks,
                 onValueChange = { remarks = it },
-                modifier = Modifier.focusRequester(remarksFocus).onFocusChanged {
-                    if (it.hasFocus) focusedField = CustomEditorField.Remarks
-                },
+                modifier = Modifier
+                    .focusRequester(remarksFocus)
+                    .onFocusChanged {
+                        if (it.hasFocus) focusedField = CustomEditorField.Remarks
+                    },
                 isError = isRemarksError
             )
 

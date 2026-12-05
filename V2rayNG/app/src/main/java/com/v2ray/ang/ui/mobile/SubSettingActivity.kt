@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +27,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,6 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toTrafficString
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.MmkvManager.rememberMmkvBool
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -52,7 +52,6 @@ import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
 import com.v2ray.ang.ui.mobile.compose.SelectListDialog
-import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.util.Utils
@@ -82,8 +81,7 @@ class SubSettingActivity : BaseComponentActivity() {
             isLoading = isLoading,
             onBackClick = { finish() },
             onAddClick = { startActivity(Intent(this, SubEditActivity::class.java)) },
-            onSubUpdate = { viewModel.updateSubscriptions() },
-            onSingleSubUpdate = { subId -> viewModel.updateSubscriptions(subId) },
+            onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
             },
@@ -109,16 +107,15 @@ fun SubSettingScreen(
     isLoading: Boolean,
     onBackClick: () -> Unit,
     onAddClick: () -> Unit,
-    onSubUpdate: () -> Unit,
-    onSingleSubUpdate: (String) -> Unit,
+    onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
     onShareQRCode: (String) -> Unit,
     onShareClipboard: (String) -> Unit
 ) {
     val subscriptions by viewModel.subsFlow.collectAsStateWithLifecycle()
+    var showMenu by remember { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
-    var pendingUpdateSubId by remember { mutableStateOf<String?>(null) }
     var removeTarget by remember { mutableStateOf<SubscriptionDeleteTarget?>(null) }
     val confirmRemove = MmkvManager.decodeSettingsBool(AppConfig.PREF_CONFIRM_REMOVE, false)
 
@@ -141,11 +138,33 @@ fun SubSettingScreen(
                     IconButton(onClick = onAddClick) {
                         Icon(painterResource(R.drawable.ic_add_24dp), contentDescription = stringResource(R.string.acc_add_subscription))
                     }
-                    IconButton(onClick = {
-                        pendingUpdateSubId = null
-                        showUpdateDialog = true
-                    }) {
-                        Icon(painterResource(R.drawable.ic_restore_24dp), contentDescription = stringResource(R.string.acc_update_subscriptions))
+                    Box {
+                        IconButton(onClick = { showMenu = true }) {
+                            Icon(
+                                painterResource(R.drawable.ic_more_vert_24dp),
+                                contentDescription = stringResource(R.string.acc_more)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.title_sub_update)) },
+                                onClick = {
+                                    showMenu = false
+                                    onSubUpdate(null)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.title_sub_update_more)) },
+                                onClick = {
+                                    showMenu = false
+                                    showUpdateDialog = true
+                                }
+                            )
+                        }
                     }
                 }
             )
@@ -192,7 +211,7 @@ fun SubSettingScreen(
                                             text = subCache.subscription.url,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -204,10 +223,7 @@ fun SubSettingScreen(
                                 ) {
                                     Row {
                                         if (subCache.subscription.url.isNotEmpty()) {
-                                            IconButton(onClick = {
-                                                pendingUpdateSubId = subCache.guid
-                                                showUpdateDialog = true
-                                            }) {
+                                            IconButton(onClick = { onSubUpdate(subCache.guid) }) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_refresh_24dp),
                                                     contentDescription = stringResource(R.string.title_sub_update)
@@ -238,20 +254,22 @@ fun SubSettingScreen(
                                             )
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Switch(
-                                        checked = subCache.subscription.enabled,
-                                        onCheckedChange = { checked ->
-                                            val updated = subCache.subscription.copy()
-                                            updated.enabled = checked
-                                            viewModel.update(subCache.guid, updated)
-                                        },
-                                        modifier = Modifier.scale(0.7f),
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                                            checkedTrackColor = MaterialTheme.colorScheme.secondary
+                                    if (subCache.subscription.url.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Switch(
+                                            checked = subCache.subscription.enabled,
+                                            onCheckedChange = { checked ->
+                                                val updated = subCache.subscription.copy()
+                                                updated.enabled = checked
+                                                viewModel.update(subCache.guid, updated)
+                                            },
+                                            modifier = Modifier.scale(0.7f),
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
+                                                checkedTrackColor = MaterialTheme.colorScheme.secondary
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
 
@@ -335,7 +353,6 @@ fun SubSettingScreen(
 
     if (showUpdateDialog) {
         SubscriptionUpdateDialog(
-            subId = pendingUpdateSubId,
             onLoadingStateChanged = { loading -> viewModel.setLoading(loading) },
             onUpdated = { viewModel.reload() },
             onDismiss = { showUpdateDialog = false }

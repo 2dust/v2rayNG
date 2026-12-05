@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
+import com.v2ray.ang.vm.MainViewModel
 
 @Composable
 internal fun TvGroupTabBar(
@@ -56,7 +56,9 @@ internal fun TvGroupTabBar(
 
     LazyRow(
         state = listState,
-        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)),
         contentPadding = PaddingValues(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -93,12 +95,15 @@ private fun TvGroupTabItem(
     else "${group.remarks} (${count})"
 
     val indicatorColor = if (selected) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.outlineVariant
-    Box(Modifier.widthIn(min = 56.dp).drawWithContent {
-        drawContent()
-        val thickness = 3.dp.toPx()
-        val inset = 4.dp.toPx()
-        drawRoundRect(indicatorColor, Offset(inset, size.height - thickness), Size(size.width - 2 * inset, thickness), CornerRadius(thickness))
-    }.padding(bottom = 6.dp), propagateMinConstraints = true) {
+    Box(Modifier
+        .widthIn(min = 56.dp)
+        .drawWithContent {
+            drawContent()
+            val thickness = 3.dp.toPx()
+            val inset = 4.dp.toPx()
+            drawRoundRect(indicatorColor, Offset(inset, size.height - thickness), Size(size.width - 2 * inset, thickness), CornerRadius(thickness))
+        }
+        .padding(bottom = 6.dp), propagateMinConstraints = true) {
         Tab(
             selected = selected,
             onClick = onClick,

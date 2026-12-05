@@ -134,6 +134,7 @@ internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester): Tv
                 }
                 keyboardController?.show()
             }
+
             TvTextFieldRecoveryAction.RequestEditorFocus -> state.editorFocusRequester.requestFocus()
             TvTextFieldRecoveryAction.None -> Unit
         }
@@ -162,10 +163,12 @@ internal fun Modifier.tvSearchFieldFocus(
                     state.beginEditing()
                     true
                 }
+
                 event.key == Key.DirectionUp || event.key == Key.DirectionDown -> {
                     state.finishEditing()
                     event.key == Key.DirectionUp || onMoveDown()
                 }
+
                 else -> false
             }
         }

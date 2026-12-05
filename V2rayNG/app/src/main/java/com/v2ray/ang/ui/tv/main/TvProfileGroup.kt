@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainUiState
@@ -52,6 +51,7 @@ import com.v2ray.ang.ui.tv.compose.rememberSyncedDpadReorderState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.twoColumnDpadReorderTarget
 import com.v2ray.ang.ui.tv.compose.verticalDpadReorderTarget
+import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -112,6 +112,7 @@ internal fun TvProfileGroup(
                     val removed = withTimeoutOrNull(2_000) { snapshotFlow { origin.guid !in latestKeys }.first { it } } == true
                     if (removed) focusToRestore.neighbor?.let { TvMainFocusTarget.Profile(it) } else origin
                 }
+
                 else -> return@LaunchedEffect
             }
             val index = profile?.let { keys.indexOf(it.guid) } ?: -1
@@ -152,48 +153,48 @@ internal fun TvProfileGroup(
         onAction,
         itemModifier = { guid -> if (reorder?.isMoving(guid) == true) Modifier.zIndex(1f) else Modifier }
     ) { index, row, dragScope, dragging ->
-            val stride = if (doubleColumn) 2 else 1
-            fun targetAt(position: Int) = keys.getOrNull(position)?.let(targets::get)
-            val leadingColumn = !doubleColumn || index % 2 == 0
-            val reorderItem = reorder?.let {
-                DpadReorderItem(it, row.guid, index, rows.size, moveTarget) { _, destination ->
-                    // Remote repeats may arrive before the rendered order has caught up.
-                    groupStateFlow.value.rows.getOrNull(destination)?.let { target ->
-                        onAction(MainAction.MoveServer(group.id, row.guid, target.guid))
-                    }
+        val stride = if (doubleColumn) 2 else 1
+        fun targetAt(position: Int) = keys.getOrNull(position)?.let(targets::get)
+        val leadingColumn = !doubleColumn || index % 2 == 0
+        val reorderItem = reorder?.let {
+            DpadReorderItem(it, row.guid, index, rows.size, moveTarget) { _, destination ->
+                // Remote repeats may arrive before the rendered order has caught up.
+                groupStateFlow.value.rows.getOrNull(destination)?.let { target ->
+                    onAction(MainAction.MoveServer(group.id, row.guid, target.guid))
                 }
             }
-            val renderRow = @Composable {
-                TvProfileRow(
-                    row = row,
-                    selected = row.guid == uiState.selectedGuid,
-                    current = targets.getValue(row.guid),
-                    above = targetAt(index - stride),
-                    below = targetAt(index + stride),
-                    nextColumn = if (doubleColumn && leadingColumn) targetAt(index + 1)?.row else null,
-                    requestFocus = requestFocus,
-                    onPrevious = {
-                        val previousColumn = if (leadingColumn) null else targetAt(index - 1)?.buttons?.get(ProfileRowAction.More)
-                        if (previousColumn != null) requestFocus(previousColumn) else onOpenDrawer(TvMainFocusTarget.Profile(row.guid))
-                    },
-                    onUpFromFirstRow = {
-                        onUpFromFirstRow?.invoke() ?: false
-                    },
-                    onBackToToolbar = onBackToToolbar,
-                    reorderItem = reorderItem,
-                    ignoreLongPress = group.id.isEmpty(),
-                    onSelect = { onAction(MainAction.SelectServer(row.guid)) },
-                    onAction = { action ->
-                        val neighbor = if (action == ProfileRowAction.Delete || action == ProfileRowAction.More) {
-                            focusAfterProfileRemoval(latestKeys, row.guid)
-                        } else null
-                        dialogs.profileAction(action, row, neighbor)
-                    }
-                )
-            }
-            if (dragScope == null) renderRow()
-            else TvReorderableItem(dragScope, dragging, reorder?.isMoving(row.guid) == true, renderRow)
         }
+        val renderRow = @Composable {
+            TvProfileRow(
+                row = row,
+                selected = row.guid == uiState.selectedGuid,
+                current = targets.getValue(row.guid),
+                above = targetAt(index - stride),
+                below = targetAt(index + stride),
+                nextColumn = if (doubleColumn && leadingColumn) targetAt(index + 1)?.row else null,
+                requestFocus = requestFocus,
+                onPrevious = {
+                    val previousColumn = if (leadingColumn) null else targetAt(index - 1)?.buttons?.get(ProfileRowAction.More)
+                    if (previousColumn != null) requestFocus(previousColumn) else onOpenDrawer(TvMainFocusTarget.Profile(row.guid))
+                },
+                onUpFromFirstRow = {
+                    onUpFromFirstRow?.invoke() ?: false
+                },
+                onBackToToolbar = onBackToToolbar,
+                reorderItem = reorderItem,
+                ignoreLongPress = group.id.isEmpty(),
+                onSelect = { onAction(MainAction.SelectServer(row.guid)) },
+                onAction = { action ->
+                    val neighbor = if (action == ProfileRowAction.Delete || action == ProfileRowAction.More) {
+                        focusAfterProfileRemoval(latestKeys, row.guid)
+                    } else null
+                    dialogs.profileAction(action, row, neighbor)
+                }
+            )
+        }
+        if (dragScope == null) renderRow()
+        else TvReorderableItem(dragScope, dragging, reorder?.isMoving(row.guid) == true, renderRow)
+    }
 }
 
 @Composable
@@ -236,7 +237,8 @@ private fun TvProfileRow(
     onAction: (ProfileRowAction) -> Unit
 ) {
     val moving = reorderItem?.let { it.state.isMoving(row.guid) } == true
-    val decoration = Modifier.dpadFocusOutline(focusRequester = current.row, showFocus = !moving)
+    val decoration = Modifier
+        .dpadFocusOutline(focusRequester = current.row, showFocus = !moving)
         .dpadBackNavigation(enabled = !moving, onBack = onBackToToolbar)
     val interaction = Modifier
         .dpadOrderedFocusNavigation(current.row, current.order, onBeforeFirst = onPrevious)
@@ -244,11 +246,13 @@ private fun TvProfileRow(
             onMoveUp = { above?.row?.let(requestFocus) ?: onUpFromFirstRow() },
             onMoveDown = { below?.row?.let(requestFocus) ?: true }
         )
-        .then(when {
-            reorderItem != null -> Modifier.dpadLongPressToMove(reorderItem, onClick = onSelect)
-            ignoreLongPress -> Modifier.dpadShortClickable(onSelect)
-            else -> Modifier.dpadClickable(onSelect)
-        })
+        .then(
+            when {
+                reorderItem != null -> Modifier.dpadLongPressToMove(reorderItem, onClick = onSelect)
+                ignoreLongPress -> Modifier.dpadShortClickable(onSelect)
+                else -> Modifier.dpadClickable(onSelect)
+            }
+        )
     Column {
         TvProfileRowLayout(
             model = row,

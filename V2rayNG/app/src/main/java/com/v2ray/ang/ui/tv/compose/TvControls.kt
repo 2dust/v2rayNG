@@ -115,7 +115,8 @@ private fun FocusedActionLabel(visible: Boolean, label: String, color: Color, ga
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.width(gap))
-            Text(label, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1,
+            Text(
+                label, color = color, style = MaterialTheme.typography.labelLarge, maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics {})
         }
     }
@@ -133,11 +134,15 @@ internal fun TvTopBarSearchField(
     val state = rememberTvTextFieldState(focusRequester)
     LaunchedEffect(state) { state.beginEditing() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).tvSearchFieldFocus(state, focusOrder, onMoveDown)) {
+        Box(Modifier
+            .weight(1f)
+            .tvSearchFieldFocus(state, focusOrder, onMoveDown)) {
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                modifier = Modifier.fillMaxWidth().tvTextFieldEditorFocus(state),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .tvTextFieldEditorFocus(state),
                 readOnly = !state.isEditing,
                 singleLine = true,
                 textStyle = TextStyle(color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp),

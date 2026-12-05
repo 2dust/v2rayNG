@@ -111,6 +111,7 @@ fun AppNotificationBridge() {
 
 // Standard TopAppBar height (56.dp) + 8.dp padding below TopAppBar to prevent blocking back button
 private val NotificationTopOffset = 64.dp
+
 // Bottom offset (80.dp) to elevate card above navigation bar and bottom action bars
 private val NotificationBottomOffset = 80.dp
 
@@ -127,7 +128,9 @@ fun AppNotificationHost(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize().zIndex(999f)) {
+    BoxWithConstraints(modifier = modifier
+        .fillMaxSize()
+        .zIndex(999f)) {
         val maxNotificationCardHeight = maxHeight * 0.6f
         val maxTextScrollHeight = maxHeight * 0.5f
         val density = LocalDensity.current

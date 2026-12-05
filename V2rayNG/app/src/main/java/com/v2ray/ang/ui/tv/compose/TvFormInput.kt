@@ -53,9 +53,12 @@ internal fun TvFormInput(
         OutlinedTextField(
             state = input,
             inputTransformation = inputTransformation,
-            modifier = Modifier.fillMaxWidth().then(if (editing) modifier else Modifier.clearAndSetSemantics {})
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (editing) modifier else Modifier.clearAndSetSemantics {})
                 .bringIntoViewRequester(editor.bringIntoViewRequester)
-                .onSizeChanged { editor.measuredSize = it }.tvTextFieldEditorFocus(editor),
+                .onSizeChanged { editor.measuredSize = it }
+                .tvTextFieldEditorFocus(editor),
             enabled = enabled,
             readOnly = !editing,
             label = { Text(label) },
@@ -73,7 +76,10 @@ internal fun TvFormInput(
         )
         if (!editing) {
             Box(
-                Modifier.matchParentSize().then(modifier).then(passiveModifier)
+                Modifier
+                    .matchParentSize()
+                    .then(modifier)
+                    .then(passiveModifier)
                     .focusRequester(editor.passiveFocusRequester)
                     .semantics {
                         contentDescription = label

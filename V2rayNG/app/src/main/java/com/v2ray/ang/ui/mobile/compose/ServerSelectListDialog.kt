@@ -85,7 +85,7 @@ fun ServerSelectListDialog(
                 val observer = view.viewTreeObserver
                 fun updateSearchState() {
                     resumeSearch = searchFocused &&
-                        ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                            ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true
                 }
                 // Read the dialog window's insets; the Compose IME inset can be zero in this dialog.
                 val listener = OnGlobalLayoutListener { updateSearchState() }
@@ -130,7 +130,9 @@ fun ServerSelectListDialog(
                             backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
                         )
                     ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(searchFocus)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(searchFocus)
                         .onFocusChanged { searchFocused = it.isFocused }
                 )
 

@@ -1001,7 +1001,8 @@ object CoreConfigManager {
         validateRegion: Boolean,
     ) {
         if (!validateRegion
-            || configContext.routingRegion.isNullOrBlank()) {
+            || configContext.routingRegion.isNullOrBlank()
+        ) {
             return
         }
 

@@ -29,18 +29,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.tv.material3.DrawerValue as TvDrawerValue
-import androidx.tv.material3.rememberDrawerState as rememberTvDrawerState
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.main.MainAction
-import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.mobile.main.MainStatus
-import com.v2ray.ang.vm.MainViewModel
+import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
 import com.v2ray.ang.ui.tv.compose.rememberLazyDpadFocus
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
+import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.first
-import kotlin.collections.getValue
+import androidx.tv.material3.DrawerValue as TvDrawerValue
+import androidx.tv.material3.rememberDrawerState as rememberTvDrawerState
 
 internal sealed interface TvMainFocusTarget {
     sealed interface DrawerOrigin : TvMainFocusTarget {
@@ -76,6 +75,7 @@ internal sealed interface TvMainFocusTarget {
             )
         }
     }
+
     data class AfterRemoval(val origin: Profile, val neighbor: String?) : TvMainFocusTarget
 }
 
@@ -111,6 +111,7 @@ internal fun TvMainScreen(
         drawerOrigin = origin
         drawerState.setValue(TvDrawerValue.Open)
     }
+
     var showSearch by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
     fun closeSearch() {
         onAction(MainAction.Search(""))
@@ -124,6 +125,7 @@ internal fun TvMainScreen(
     var editorOrigin by rememberSaveable(stateSaver = TvMainFocusTarget.Profile.Saver) {
         mutableStateOf<TvMainFocusTarget.Profile?>(null)
     }
+
     fun openEditor(action: MainAction.EditServer, origin: TvMainFocusTarget.Profile) {
         editorOrigin = origin
         onAction(action)
@@ -153,6 +155,7 @@ internal fun TvMainScreen(
     val requestTabFocus = if (tabState != null) {
         rememberLazyDpadFocus(tabOrder.map { listOf(it) }) { tabState.scrollToItem(it) }
     } else null
+
     fun focusGroupTab(groupId: String): Boolean = tabTargets[groupId]?.let { requestTabFocus?.invoke(it) } ?: false
 
     var drawerWasOpen by remember { mutableStateOf(isDrawerOpen) }
@@ -218,7 +221,9 @@ internal fun TvMainScreen(
                 }
             ) { innerPadding ->
                 if (selectedGroup != null) {
-                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Column(modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)) {
                         if (tabState != null && requestTabFocus != null) {
                             TvGroupTabBar(
                                 groups, mainViewModel, selectedGroupIndex, tabState, tabOrder, requestTabFocus,
@@ -247,7 +252,9 @@ internal fun TvMainScreen(
                                 lastReveals = lastReveals,
                                 onOpenDrawer = ::openDrawer,
                                 onBackToToolbar = { topBarFocus.start.requestFocus() },
-                                onUpFromFirstRow = if (tabState != null) { { focusGroupTab(selectedGroup.id) } } else null
+                                onUpFromFirstRow = if (tabState != null) {
+                                    { focusGroupTab(selectedGroup.id) }
+                                } else null
                             )
                         }
                     }

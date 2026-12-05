@@ -256,7 +256,9 @@ fun SettingsSwitchItem(
             Switch(
                 checked = checked,
                 onCheckedChange = if (enabled) onCheckedChange else null,
-                modifier = Modifier.scale(0.8f).then(LocalEditorFocus.current?.target() ?: Modifier),
+                modifier = Modifier
+                    .scale(0.8f)
+                    .then(LocalEditorFocus.current?.target() ?: Modifier),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                     checkedTrackColor = MaterialTheme.colorScheme.secondary

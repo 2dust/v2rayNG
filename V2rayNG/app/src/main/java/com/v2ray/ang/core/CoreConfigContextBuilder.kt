@@ -263,7 +263,8 @@ object CoreConfigContextBuilder {
             it.getOrNull(0) to it.getOrNull(1)
         }
         if (secondLast?.outboundTag != AppConfig.TAG_DIRECT
-            || last?.outboundTag != AppConfig.TAG_DIRECT) {
+            || last?.outboundTag != AppConfig.TAG_DIRECT
+        ) {
             return null
         }
         val secondLastValue = secondLast.ip?.takeIf { it.size == 1 && it[0].startsWith("geoip:") }?.get(0)?.substringAfter("geoip:")
