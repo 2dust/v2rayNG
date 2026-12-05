@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
+import com.v2ray.ang.vm.MainViewModel
 
 @Composable
 internal fun TvGroupTabBar(

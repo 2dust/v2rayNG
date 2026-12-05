@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.GroupMapItem
-import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.mobile.compose.AppDivider
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainUiState
@@ -52,6 +51,7 @@ import com.v2ray.ang.ui.tv.compose.rememberSyncedDpadReorderState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.twoColumnDpadReorderTarget
 import com.v2ray.ang.ui.tv.compose.verticalDpadReorderTarget
+import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 

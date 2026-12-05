@@ -15,7 +15,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalInputModeManager
-import kotlin.collections.get
 
 internal val LocalEditorFocus = compositionLocalOf<EditorFocus?> { null }
 

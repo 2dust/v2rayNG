@@ -151,14 +151,12 @@ fun SubscriptionUpdateDialog(
                     title = stringResource(R.string.title_pref_auto_remove_invalid_after_test),
                     summary = stringResource(R.string.summary_pref_auto_remove_invalid_after_test),
                     checked = autoRemoveInvalidAfterTest,
-                    enabled = autoTestAfterUpdateSubscription,
                     onCheckedChange = { autoRemoveInvalidAfterTest = it }
                 )
                 CompactSettingsSwitchItem(
                     title = stringResource(R.string.title_pref_auto_sort_after_test),
                     summary = stringResource(R.string.summary_pref_auto_sort_after_test),
                     checked = autoSortAfterTest,
-                    enabled = autoTestAfterUpdateSubscription,
                     onCheckedChange = { autoSortAfterTest = it }
                 )
             }
