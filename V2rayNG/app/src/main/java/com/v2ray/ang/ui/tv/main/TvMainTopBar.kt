@@ -57,7 +57,7 @@ import com.v2ray.ang.ui.mobile.main.component.ImportMenuAction
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.component.MainMoreMenuAction
 
-internal val tvMoreMenuActions = MainMoreMenuAction.entries - setOf(MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll)
+internal val tvMoreMenuActions = MainMoreMenuAction.entries - setOf(MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll, MainMoreMenuAction.UpdateSubscriptionsMore)
 
 internal enum class TvToolbarAction {
     Start, Test, Search, Add, Restart, More;
@@ -235,7 +235,7 @@ private fun TvMenuItem(labelRes: Int, onClick: () -> Unit) {
 
 private fun MainMoreMenuAction.dispatch(onAction: (MainAction) -> Unit, onBulkDelete: (TvBulkDeleteTarget) -> Unit) {
     when (this) {
-        MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll -> Unit // Not shown in the TV menu.
+        MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll, MainMoreMenuAction.UpdateSubscriptionsMore -> Unit // Not shown in the TV menu.
         MainMoreMenuAction.DeleteDuplicate -> onBulkDelete(TvBulkDeleteTarget.Duplicate)
         MainMoreMenuAction.DeleteInvalid -> onBulkDelete(TvBulkDeleteTarget.Invalid)
         MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)

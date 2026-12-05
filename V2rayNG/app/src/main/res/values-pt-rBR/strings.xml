@@ -200,9 +200,9 @@
 
     <string name="subscription_updater_job_tips">A tarefa será executada em segundo plano e as informações de progresso serão exibidas na notificação.</string>
     <string name="title_pref_auto_test_after_update_subscription">Testar automaticamente após atualizar a assinatura</string>
-    <string name="summary_pref_auto_test_after_update_subscription">O teste automático leva bastante tempo. Se ativado, a tarefa será executada em segundo plano; caso contrário, será executada na página atual.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">O teste automático leva bastante tempo.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Excluir automaticamente configurações inválidas após o teste</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Os resultados do teste podem não ser precisos; configurações excluídas não podem ser recuperadas.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Configurações excluídas não podem ser recuperadas.</string>
     <string name="title_pref_auto_sort_after_test">Ordenar automaticamente após o teste</string>
     <string name="summary_pref_auto_sort_after_test">Os resultados do teste podem não ser precisos;</string>
 
@@ -365,6 +365,7 @@
     <string name="sub_setting_exit_proxy_tip">O proxy selecionado é adicionado após cada perfil desta assinatura como o elo de saída na cadeia de proxy desse perfil.</string>
     <string name="toast_invalid_update_interval">Intervalo de atualização inválido. O mínimo é 15 minutos.</string>
     <string name="title_sub_update">Atualizar assinatura</string>
+    <string name="title_sub_update_more">Atualizar assinatura (mais)</string>
     <string name="title_ping_all_server">Testar latências TCP (TCPing)</string>
     <string name="title_real_ping_all_server">Testar latências reais</string>
     <string name="title_user_asset_setting">Arquivos de recurso</string>
