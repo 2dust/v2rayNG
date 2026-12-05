@@ -396,6 +396,12 @@
     <string name="routing_settings_domain_strategy">Chiến lược tên miền (DomainStrategy)</string>
     <string name="routing_settings_title">Cài đặt định tuyến</string>
     <string name="routing_settings_tips">Quy tắc chỉ được áp dụng khi tất cả điều kiện đối sánh đã đặt đều được thỏa mãn cùng lúc (AND). Các quy tắc được kiểm tra từ trên xuống; quy tắc khớp đầu tiên sẽ được áp dụng.</string>
+    <string name="routing_bulk_edit">Sửa hàng loạt</string>
+    <string name="routing_add_entry">Thêm mục</string>
+    <string name="routing_no_matches">Không có mục phù hợp</string>
+    <string name="routing_delete_entry">Xóa %1$s</string>
+    <string name="routing_comma_separated">Phân tách bằng dấu phẩy</string>
+    <string name="routing_one_per_line">Mỗi dòng một mục</string>
     <string name="routing_settings_comma_tip">Phân cách nhiều mục bằng dấu phẩy (,).</string>
     <string name="routing_settings_save">Lưu lại</string>
     <string name="routing_settings_delete">Xoá</string>

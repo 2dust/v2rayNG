@@ -396,6 +396,12 @@
     <string name="routing_settings_domain_strategy">Estratégia de domínio</string>
     <string name="routing_settings_title">Configurações de roteamento</string>
     <string name="routing_settings_tips">Uma regra se aplica apenas quando todas as condições de correspondência configuradas são satisfeitas (E). As regras são verificadas de cima para baixo; a primeira regra correspondente é aplicada.</string>
+    <string name="routing_bulk_edit">Edição em lote</string>
+    <string name="routing_add_entry">Adicionar entrada</string>
+    <string name="routing_no_matches">Nenhuma correspondência</string>
+    <string name="routing_delete_entry">Excluir %1$s</string>
+    <string name="routing_comma_separated">Separadas por vírgulas</string>
+    <string name="routing_one_per_line">Uma entrada por linha</string>
     <string name="routing_settings_comma_tip">Separe várias entradas com vírgulas (,).</string>
     <string name="routing_settings_save">Salvar</string>
     <string name="routing_settings_delete">Limpar</string>

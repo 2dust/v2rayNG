@@ -402,6 +402,12 @@
     <string name="routing_settings_domain_strategy">Доменная стратегия</string>
     <string name="routing_settings_title">Маршрутизация</string>
     <string name="routing_settings_tips">Правило применяется, только если одновременно выполняются все заданные условия сопоставления (логический оператор «И»). Правила проверяются сверху вниз; применяется первое совпавшее правило.</string>
+    <string name="routing_bulk_edit">Редактировать текст</string>
+    <string name="routing_add_entry">Добавить запись</string>
+    <string name="routing_no_matches">Совпадений нет</string>
+    <string name="routing_delete_entry">Удалить %1$s</string>
+    <string name="routing_comma_separated">Через запятую</string>
+    <string name="routing_one_per_line">Одна запись на строку</string>
     <string name="routing_settings_comma_tip">Разделяйте несколько значений запятыми (,).</string>
     <string name="routing_settings_save">Сохранить</string>
     <string name="routing_settings_delete">Очистить</string>

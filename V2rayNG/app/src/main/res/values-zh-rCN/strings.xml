@@ -396,6 +396,12 @@
     <string name="routing_settings_domain_strategy">域名策略</string>
     <string name="routing_settings_title">路由设置</string>
     <string name="routing_settings_tips">一条规则仅在所有已设置的匹配条件同时满足时生效（AND）。规则按从上到下的顺序检查，并应用首条匹配的规则。</string>
+    <string name="routing_bulk_edit">批量编辑</string>
+    <string name="routing_add_entry">添加条目</string>
+    <string name="routing_no_matches">没有匹配的条目</string>
+    <string name="routing_delete_entry">删除 %1$s</string>
+    <string name="routing_comma_separated">逗号分隔</string>
+    <string name="routing_one_per_line">每行一个条目</string>
     <string name="routing_settings_comma_tip">多个条目请用逗号（,）分隔。</string>
     <string name="routing_settings_save">保存</string>
     <string name="routing_settings_delete">清空</string>
