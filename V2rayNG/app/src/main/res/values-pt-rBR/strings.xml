@@ -554,6 +554,7 @@
     <string name="acc_stop">Parar serviço</string>
     <string name="acc_back">Voltar</string>
     <string name="acc_search">Pesquisar</string>
+    <string name="acc_invalid_field_value">Valor inválido</string>
     <string name="acc_add">Adicionar configuração</string>
     <string name="acc_more">Mais opções</string>
     <string name="acc_selected_server">Selecionado</string>

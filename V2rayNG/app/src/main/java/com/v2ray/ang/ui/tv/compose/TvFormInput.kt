@@ -15,6 +15,14 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -25,7 +33,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.first
+
+private val CaretSaver = listSaver<TextRange, Int>({ listOf(it.start, it.end) }, { TextRange(it[0], it[1]) })
 
 /** Keeps the same outlined field in place as focus hands off from the D-pad to the IME. */
 @Composable
@@ -48,6 +60,24 @@ internal fun TvFormInput(
     val editing = editor.isEditing && enabled
     val invalid = if (isError) supportingText ?: errorDescription else null
     LaunchedEffect(enabled) { if (!enabled && editor.isEditing) editor.finishEditing() }
+
+    val savedCaret = if (editor.restoreEditing) rememberSaveable(stateSaver = CaretSaver) { mutableStateOf(input.selection) } else null
+    var handoff by remember(input, editor) {
+        mutableStateOf(if (editing && savedCaret != null) input.text.toString() to savedCaret.value else null)
+    }
+    if (savedCaret != null) recordTvEditorState(input.selection, savedCaret, enabled = handoff == null)
+    LaunchedEffect(input, editor) {
+        val (text, caret) = handoff ?: return@LaunchedEffect
+        if (input.selection != caret) input.edit { selection = caret }
+        snapshotFlow { editor.imeWasVisible || !editor.isEditing }.first { it }
+        // Android 11 TV keyboards can reset the caret while attaching. Reapply it once
+        // after attachment; remove when supported TV keyboards preserve saved selection.
+        repeat(3) { withFrameNanos { } }
+        if (editor.isEditing && input.text.contentEquals(text) && input.selection != caret) {
+            input.edit { selection = caret }
+        }
+        handoff = null
+    }
 
     Box(Modifier.fillMaxWidth()) {
         OutlinedTextField(
