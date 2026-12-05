@@ -9,12 +9,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,11 +31,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.tv.compose.TvDialogButton
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
+import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -52,57 +56,75 @@ private enum class UpdateOption(val setting: String, @StringRes val label: Int, 
 
 @Composable
 internal fun TvSubscriptionUpdateDialog(
+    getUpdatableSubscriptions: () -> List<SubscriptionCache>,
     onChange: (String, Boolean) -> Unit,
-    onConfirm: () -> Unit, onDismiss: () -> Unit
+    onConfirm: (List<String>) -> Unit, onDismiss: () -> Unit
 ) {
     val cancel = remember { FocusRequester() }
     val ok = remember { FocusRequester() }
-    val rows = remember { UpdateOption.entries.associateWith { FocusRequester() } }
-    val buttons = remember { listOf(cancel, ok) }
+    var subscriptions by remember { mutableStateOf(emptyList<SubscriptionCache>()) }
+    var selectedIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var selected by rememberSaveable { mutableStateOf<List<UpdateOption>?>(null) }
     LaunchedEffect(Unit) {
-        if (selected == null) {
-            selected = withContext(tvSubscriptionUpdateIo) {
-                UpdateOption.entries.filter { MmkvManager.decodeSettingsBool(it.setting, false) }
-            }
+        val (eligible, options) = withContext(tvSubscriptionUpdateIo) {
+            getUpdatableSubscriptions() to UpdateOption.entries.filter { MmkvManager.decodeSettingsBool(it.setting, false) }
         }
+        if (selected == null) selected = options
+        if (selectedIds == null) selectedIds = eligible.map { it.guid }
+        subscriptions = eligible
     }
     val options = selected.orEmpty()
-    val activeRows = if (selected == null) emptyList() else if (UpdateOption.Test in options) UpdateOption.entries
+    val activeOptions = if (selected == null) emptyList() else if (UpdateOption.Test in options) UpdateOption.entries
         else listOf(UpdateOption.Update, UpdateOption.Test)
+    val ids = selectedIds.orEmpty()
+    val selectedSubscriptions = subscriptions.map { it.guid }.filter { it in ids }
+    val canConfirm = selectedSubscriptions.isNotEmpty()
+    val buttons = if (canConfirm) listOf(cancel, ok) else listOf(cancel)
+    val activeRows: List<Any> = subscriptions.map { it.guid } + activeOptions
+    val rows = rememberDpadFocusTargets(activeRows) { FocusRequester() }
     LaunchedEffect(cancel) { requestFocusWhenReady(cancel) }
+
+    @Composable
+    fun choice(id: Any, label: String, summary: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+        val target = rows[id]
+        val index = activeRows.indexOf(id)
+        Row(Modifier.fillMaxWidth().alpha(if (target != null) 1f else 0.45f)
+            .dpadVerticalFocusNavigation(
+                { activeRows.getOrNull(index - 1)?.let { rows.getValue(it).requestFocus() } ?: true },
+                { activeRows.getOrNull(index + 1)?.let { rows.getValue(it).requestFocus() } ?: cancel.requestFocus() }
+            ).dpadFocusOutline(target)
+            .toggleable(checked, enabled = target != null, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label)
+                summary?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+            Switch(checked, onCheckedChange = null, modifier = Modifier.scale(0.65f), enabled = target != null)
+        }
+    }
 
     @Composable
     fun dialogButton(target: FocusRequester) = Modifier.dpadOrderedFocusNavigation(target, buttons)
         .dpadVerticalFocusNavigation({ activeRows.lastOrNull()?.let { rows.getValue(it).requestFocus() } ?: true }, { true })
 
-    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.title_sub_update)) }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.title_sub_update_more)) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState())) {
-            for (option in UpdateOption.entries) {
-                val enabled = option in activeRows
-                val index = activeRows.indexOf(option)
-                val checked = option in options
-                Row(Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f)
-                    .dpadVerticalFocusNavigation(
-                        { activeRows.getOrNull(index - 1)?.let { rows.getValue(it).requestFocus() } ?: true },
-                        { activeRows.getOrNull(index + 1)?.let { rows.getValue(it).requestFocus() } ?: cancel.requestFocus() }
-                    ).dpadFocusOutline(rows.getValue(option))
-                    .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = {
-                        selected = if (it) options + option else options - option
-                        onChange(option.setting, it)
-                    })
-                    .padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(option.label))
-                        option.summary?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall) }
-                    }
-                    Switch(checked, onCheckedChange = null, modifier = Modifier.scale(0.65f))
+            for ((id, subscription) in subscriptions) key(id) {
+                choice(id, subscription.remarks.ifEmpty { subscription.url }, checked = id in ids) {
+                    selectedIds = if (it) ids + id else ids - id
+                }
+            }
+            if (subscriptions.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            for (option in UpdateOption.entries) key(option) {
+                choice(option, stringResource(option.label), option.summary?.let { stringResource(it) }, option in options) {
+                    selected = if (it) options + option else options - option
+                    onChange(option.setting, it)
                 }
             }
         }
     }, confirmButton = {
-        TvDialogButton(stringResource(R.string.action_ok), { if (selected != null) onConfirm() },
-            dialogButton(ok), focusRequester = ok)
+        TvDialogButton(stringResource(R.string.action_ok), { onConfirm(selectedSubscriptions) },
+            dialogButton(ok), focusRequester = ok, enabled = canConfirm)
     }, dismissButton = {
         TvDialogButton(stringResource(R.string.action_cancel), onDismiss, dialogButton(cancel), focusRequester = cancel)
     })

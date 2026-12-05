@@ -32,7 +32,8 @@ class TvSubSettingActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val updating by updates.isLoading.collectAsStateWithLifecycle()
-        TvSubscriptionList(subscriptions, listReady, updating, ::finish, ::openEditor, ::setUpdateOption, ::updateSubscriptions)
+        TvSubscriptionList(subscriptions, listReady, updating, ::finish, ::openEditor, ::updateSubscriptions,
+            updates::getUpdatableSubscriptions, ::setUpdateOption, ::updateSubscriptionsMore)
     }
 
     private fun reload() {
@@ -58,10 +59,15 @@ class TvSubSettingActivity : BaseComponentActivity() {
     private fun updateSubscriptions(subId: String?) {
         val updater = updates
         val list = subscriptions
+        if (!updater.isLoading.value) {
+            updater.updateSubscriptionsOnly(subId, onUpdated = { list.reloadInBackground() })
+        }
+    }
+
+    private fun updateSubscriptionsMore(subIds: List<String>) {
+        val updater = updates
         updater.viewModelScope.launch(tvSubscriptionUpdateIo) {
-            if (!updater.isLoading.value) {
-                updater.updateSubscriptions(subId, onUpdated = { list.reloadInBackground() })
-            }
+            updater.updateSubscriptionsMore(subIds)
         }
     }
 

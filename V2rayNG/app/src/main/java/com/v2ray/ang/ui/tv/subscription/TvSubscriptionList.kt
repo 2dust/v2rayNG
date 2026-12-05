@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
@@ -58,12 +59,12 @@ import com.v2ray.ang.ui.tv.compose.verticalDpadReorderTarget
 import com.v2ray.ang.vm.SubscriptionsViewModel
 import kotlinx.coroutines.launch
 
-internal enum class SubscriptionControl { Back, Add, Update, Group, Refresh, Share, Edit, Delete, Enable }
+internal enum class SubscriptionControl { Back, Add, Update, UpdateMore, Group, Refresh, Share, Edit, Delete, Enable }
 
-private val toolbarControls = listOf(SubscriptionControl.Back, SubscriptionControl.Add, SubscriptionControl.Update)
+private val toolbarControls = listOf(SubscriptionControl.Back, SubscriptionControl.Add, SubscriptionControl.Update, SubscriptionControl.UpdateMore)
 private val linkedControls = listOf(SubscriptionControl.Group, SubscriptionControl.Refresh, SubscriptionControl.Share,
     SubscriptionControl.Edit, SubscriptionControl.Delete, SubscriptionControl.Enable)
-private val localControls = linkedControls - setOf(SubscriptionControl.Refresh, SubscriptionControl.Share)
+private val localControls = linkedControls - setOf(SubscriptionControl.Refresh, SubscriptionControl.Share, SubscriptionControl.Enable)
 
 private enum class SubscriptionShare(@StringRes val label: Int) {
     QRCode(R.string.share_subscription_qrcode), Clipboard(R.string.share_subscription_clipboard)
@@ -72,8 +73,9 @@ private enum class SubscriptionShare(@StringRes val label: Int) {
 @Composable
 internal fun TvSubscriptionList(
     subscriptions: SubscriptionsViewModel, ready: Boolean, updating: Boolean,
-    onBack: () -> Unit, onOpenEditor: (String?) -> Unit,
-    onSetUpdateOption: (String, Boolean) -> Unit, onUpdate: (String?) -> Unit
+    onBack: () -> Unit, onOpenEditor: (String?) -> Unit, onUpdate: (String?) -> Unit,
+    getUpdatableSubscriptions: () -> List<SubscriptionCache>, onSetUpdateOption: (String, Boolean) -> Unit,
+    onUpdateMore: (List<String>) -> Unit
 ) {
     val groups by subscriptions.subsFlow.collectAsStateWithLifecycle()
     val bitmap by subscriptions.qrCode.collectAsStateWithLifecycle()
@@ -157,7 +159,9 @@ internal fun TvSubscriptionList(
                     edit(SubscriptionControl.Add)
                 }
                 topAction(SubscriptionControl.Update, R.drawable.ic_cloud_download_24dp, R.string.action_update_subscriptions,
-                    R.string.acc_update_subscriptions) { if (!updating) openDialog(SubscriptionControl.Update) }
+                    R.string.acc_update_subscriptions) { if (ready && !updating) onUpdate(null) }
+                topAction(SubscriptionControl.UpdateMore, R.drawable.ic_settings_24dp, R.string.title_sub_update_more,
+                    R.string.title_sub_update_more) { if (ready && !updating) openDialog(SubscriptionControl.UpdateMore) }
             }
             if (!ready || updating) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
@@ -181,7 +185,7 @@ internal fun TvSubscriptionList(
                 }
                 Column(Modifier.zIndex(if (reorder.isMoving(id)) 1f else 0f)) {
                     TvSubscriptionRow(group, handles.keys, navigation, movement, { edit(it, id) },
-                        onRefresh = { if (!updating) openDialog(SubscriptionControl.Refresh, id) },
+                        onRefresh = { if (ready && !updating) onUpdate(id) },
                         onShare = { openDialog(SubscriptionControl.Share, id) },
                         onDelete = { openDialog(SubscriptionControl.Delete, id) },
                         onEnable = { subscriptions.setEnabled(id, it) })
@@ -195,13 +199,9 @@ internal fun TvSubscriptionList(
     val selected = groups.find { it.guid == focusedId }
     if (ready) {
         when (dialog) {
-            SubscriptionControl.Update, SubscriptionControl.Refresh -> {
-                val id = selected?.guid
-                if (dialog == SubscriptionControl.Update || id != null) {
-                    TvSubscriptionUpdateDialog(onSetUpdateOption,
-                        onConfirm = { dismiss(); onUpdate(id) },
-                        onDismiss = dismiss)
-                } else LaunchedEffect(Unit) { dismiss() }
+            SubscriptionControl.UpdateMore -> {
+                TvSubscriptionUpdateDialog(getUpdatableSubscriptions, onSetUpdateOption,
+                    onConfirm = { ids -> dismiss(); onUpdateMore(ids) }, onDismiss = dismiss)
             }
             SubscriptionControl.Share -> if (selected != null && selected.subscription.url.isNotBlank()) {
                 TvActionDialog(SubscriptionShare.entries, { stringResource(it.label) }, onSelected = { action ->
