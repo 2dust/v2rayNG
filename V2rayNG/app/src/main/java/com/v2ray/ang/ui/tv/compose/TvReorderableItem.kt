@@ -48,12 +48,16 @@ internal fun TvReorderableItem(
     val shape = if (isMoving) RoundedCornerShape(12.dp) else RectangleShape
     Box(Modifier.fillMaxWidth()) {
         Surface(
-            modifier = Modifier.fillMaxWidth().tvReorderableDragHandle(scope),
+            modifier = Modifier
+                .fillMaxWidth()
+                .tvReorderableDragHandle(scope),
             shape = shape,
             color = if (isMoving) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
             shadowElevation = elevation,
             tonalElevation = if (isMoving) 8.dp else 0.dp
         ) { content() }
-        if (isMoving) Box(Modifier.matchParentSize().border(4.dp, MaterialTheme.colorScheme.secondary, shape))
+        if (isMoving) Box(Modifier
+            .matchParentSize()
+            .border(4.dp, MaterialTheme.colorScheme.secondary, shape))
     }
 }

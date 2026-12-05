@@ -43,15 +43,19 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
 
     @Composable
     private fun rowFocus(origin: FocusRequester? = null, key: Int? = null): Modifier =
-        Modifier.onFocusChanged { if (it.isFocused) onRowFocused(key) }
-            .focusProperties { start = back }.dpadFocusOutline(focusRequester = origin)
+        Modifier
+            .onFocusChanged { if (it.isFocused) onRowFocused(key) }
+            .focusProperties { start = back }
+            .dpadFocusOutline(focusRequester = origin)
 
     @Composable
     fun GroupHeader(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
         SettingsRow(title, null, true, rowFocus().clickable(role = Role.Button) { onExpandedChange(!expanded) }) {
             Icon(
                 painterResource(R.drawable.ic_expand_more_24dp), contentDescription = null,
-                modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f),
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(if (expanded) 180f else 0f),
                 tint = MaterialTheme.colorScheme.secondary
             )
         }
@@ -60,7 +64,9 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
     @Composable
     fun SwitchRow(title: String, summary: String? = null, checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
         SettingsRow(title, summary, enabled, rowFocus().toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)) {
-            Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.scale(0.65f).clearAndSetSemantics {})
+            Switch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier
+                .scale(0.65f)
+                .clearAndSetSemantics {})
         }
     }
 
@@ -129,12 +135,18 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
 @Composable
 private fun SettingsRow(title: String, summary: String?, enabled: Boolean, modifier: Modifier, trailing: @Composable (() -> Unit)? = null) {
     val alpha = if (enabled) 1f else 0.38f
-    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha), style = MaterialTheme.typography.bodyLarge)
-            if (!summary.isNullOrEmpty()) Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
-                style = MaterialTheme.typography.bodyMedium)
+            if (!summary.isNullOrEmpty()) Text(
+                summary, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
         trailing?.invoke()
     }

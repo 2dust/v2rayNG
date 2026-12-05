@@ -127,6 +127,7 @@ open class MainActivity : HelperBaseComponentActivity() {
                 LauncherManager.stopService(this)
                 finishAndRemoveTask()
             }
+
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             else -> mainViewModel.onAction(action)

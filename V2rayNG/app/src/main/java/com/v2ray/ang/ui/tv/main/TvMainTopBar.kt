@@ -123,7 +123,8 @@ internal fun TvMainTopBar(
                 onDismissRequest = close,
                 scrollState = scrollState,
                 containerColor = MaterialTheme.colorScheme.surface,
-                modifier = Modifier.heightIn(max = maxMenuHeight)
+                modifier = Modifier
+                    .heightIn(max = maxMenuHeight)
                     .dpadPopupHorizontalNavigation(
                         onMovePrevious = { closeAndMove(DpadHorizontalDirection.Previous) },
                         onMoveNext = { closeAndMove(DpadHorizontalDirection.Next) }
@@ -179,25 +180,30 @@ internal fun TvMainTopBar(
                                     containerColor = if (isRunning) colorFabActive else Color.Transparent,
                                     contentColor = if (isRunning) Color.White else null
                                 )
+
                                 TvToolbarAction.Test -> TvIconButton(
                                     painterResource(R.drawable.ic_stopwatch_24dp), stringResource(R.string.connection_test_pending),
                                     { onAction(MainAction.TestCurrentServer) },
                                     moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
+
                                 TvToolbarAction.Search -> TvIconButton(
                                     painterResource(R.drawable.ic_search_24dp), stringResource(R.string.menu_item_search),
                                     onSearchOpen, moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
+
                                 TvToolbarAction.Add -> MenuButton(
                                     painterResource(R.drawable.ic_add_24dp), stringResource(R.string.menu_item_add_config), focus
                                 ) { close ->
                                     ImportMenuAction.entries.forEach { item -> TvMenuItem(item.labelRes) { close(); onAction(item.action) } }
                                 }
+
                                 TvToolbarAction.Restart -> TvIconButton(
                                     painterResource(R.drawable.ic_restore_24dp), stringResource(R.string.title_service_restart),
                                     { onAction(MainAction.RestartService) },
                                     moveDownModifier.dpadOrderedFocusNavigation(focus, focusOrder), focus
                                 )
+
                                 TvToolbarAction.More -> MenuButton(
                                     painterResource(R.drawable.ic_more_vert_24dp), stringResource(R.string.action_more), focus
                                 ) { close ->
@@ -228,7 +234,9 @@ internal fun TvMainTopBar(
 private fun TvMenuItem(labelRes: Int, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(labelRes)) },
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp).dpadFocusOutline(cornerRadius = 10.dp),
+        modifier = Modifier
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .dpadFocusOutline(cornerRadius = 10.dp),
         onClick = onClick
     )
 }

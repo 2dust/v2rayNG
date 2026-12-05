@@ -161,16 +161,18 @@ internal fun Modifier.dpadShortClickable(onClick: () -> Unit): Modifier {
     return onFocusChanged {
         focused = it.isFocused
         if (!focused) press.cancel()
-    }.onPreviewKeyEvent { event ->
-        if (!focused || !event.key.isDpadActivationKey()) return@onPreviewKeyEvent false
-        val key = event.nativeKeyEvent
-        when (event.type) {
-            KeyEventType.KeyDown -> press.down(event.key, key.eventTime, key.repeatCount > 0 || key.isLongPress)
-            KeyEventType.KeyUp -> if (press.up(event.key, key.eventTime, key.isCanceled)) onClick()
-            else -> return@onPreviewKeyEvent false
+    }
+        .onPreviewKeyEvent { event ->
+            if (!focused || !event.key.isDpadActivationKey()) return@onPreviewKeyEvent false
+            val key = event.nativeKeyEvent
+            when (event.type) {
+                KeyEventType.KeyDown -> press.down(event.key, key.eventTime, key.repeatCount > 0 || key.isLongPress)
+                KeyEventType.KeyUp -> if (press.up(event.key, key.eventTime, key.isCanceled)) onClick()
+                else -> return@onPreviewKeyEvent false
+            }
+            true
         }
-        true
-    }.dpadClickable(onClick)
+        .dpadClickable(onClick)
 }
 
 internal class DpadShortPress(private val longPressMillis: Long, private val repeatGuardMillis: Long) {

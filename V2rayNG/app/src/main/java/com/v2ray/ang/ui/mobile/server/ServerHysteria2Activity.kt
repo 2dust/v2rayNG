@@ -189,7 +189,9 @@ class ServerHysteria2Activity : BaseServerActivity() {
                 }
             },
             enabled = !state.isFetchingCert,
-            modifier = Modifier.padding(start = 16.dp).then(LocalEditorFocus.current?.target() ?: Modifier)
+            modifier = Modifier
+                .padding(start = 16.dp)
+                .then(LocalEditorFocus.current?.target() ?: Modifier)
         ) {
             Text(stringResource(R.string.pinned_ca256_action_fetch))
         }

@@ -140,6 +140,7 @@ private fun EqualOrNaturalTabsLayout(
                 val extra = (availablePx - gaps - natural.sum()) / count
                 natural.map { it + extra }
             }
+
             else -> natural
         }
 

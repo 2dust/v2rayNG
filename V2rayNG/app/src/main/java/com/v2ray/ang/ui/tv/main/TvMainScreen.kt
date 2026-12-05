@@ -75,6 +75,7 @@ internal sealed interface TvMainFocusTarget {
             )
         }
     }
+
     data class AfterRemoval(val origin: Profile, val neighbor: String?) : TvMainFocusTarget
 }
 
@@ -110,6 +111,7 @@ internal fun TvMainScreen(
         drawerOrigin = origin
         drawerState.setValue(TvDrawerValue.Open)
     }
+
     var showSearch by rememberSaveable { mutableStateOf(uiState.searchQuery.isNotEmpty()) }
     fun closeSearch() {
         onAction(MainAction.Search(""))
@@ -123,6 +125,7 @@ internal fun TvMainScreen(
     var editorOrigin by rememberSaveable(stateSaver = TvMainFocusTarget.Profile.Saver) {
         mutableStateOf<TvMainFocusTarget.Profile?>(null)
     }
+
     fun openEditor(action: MainAction.EditServer, origin: TvMainFocusTarget.Profile) {
         editorOrigin = origin
         onAction(action)
@@ -152,6 +155,7 @@ internal fun TvMainScreen(
     val requestTabFocus = if (tabState != null) {
         rememberLazyDpadFocus(tabOrder.map { listOf(it) }) { tabState.scrollToItem(it) }
     } else null
+
     fun focusGroupTab(groupId: String): Boolean = tabTargets[groupId]?.let { requestTabFocus?.invoke(it) } ?: false
 
     var drawerWasOpen by remember { mutableStateOf(isDrawerOpen) }
@@ -217,7 +221,9 @@ internal fun TvMainScreen(
                 }
             ) { innerPadding ->
                 if (selectedGroup != null) {
-                    Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Column(modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)) {
                         if (tabState != null && requestTabFocus != null) {
                             TvGroupTabBar(
                                 groups, mainViewModel, selectedGroupIndex, tabState, tabOrder, requestTabFocus,
@@ -246,7 +252,9 @@ internal fun TvMainScreen(
                                 lastReveals = lastReveals,
                                 onOpenDrawer = ::openDrawer,
                                 onBackToToolbar = { topBarFocus.start.requestFocus() },
-                                onUpFromFirstRow = if (tabState != null) { { focusGroupTab(selectedGroup.id) } } else null
+                                onUpFromFirstRow = if (tabState != null) {
+                                    { focusGroupTab(selectedGroup.id) }
+                                } else null
                             )
                         }
                     }

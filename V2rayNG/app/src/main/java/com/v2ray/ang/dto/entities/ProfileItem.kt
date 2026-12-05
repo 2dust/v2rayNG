@@ -100,8 +100,8 @@ data class ProfileItem(
 
     fun isGeckoObfs(): Boolean =
         obfs.equals("gecko", ignoreCase = true)
-            || minPacketSize.isNotNullEmpty()
-            || maxPacketSize.isNotNullEmpty()
+                || minPacketSize.isNotNullEmpty()
+                || maxPacketSize.isNotNullEmpty()
 
     /**
      * Dedicated identity for "remove duplicate configurations".

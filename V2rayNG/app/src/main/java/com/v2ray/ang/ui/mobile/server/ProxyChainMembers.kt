@@ -10,5 +10,5 @@ internal fun withoutProxyChainMember(
     if (index < 0) return members to memberKeys
 
     return members.toMutableList().also { it.removeAt(index) } to
-        memberKeys.toMutableList().also { it.removeAt(index) }
+            memberKeys.toMutableList().also { it.removeAt(index) }
 }

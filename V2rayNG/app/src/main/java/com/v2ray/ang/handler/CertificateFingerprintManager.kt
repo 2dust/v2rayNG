@@ -19,7 +19,7 @@ object CertificateFingerprintManager {
         // alpn can be "h2,http/1.1" so need to split by parts
         val alpn = profile.alpn.orEmpty().split(",").map { it.trim() }
         val useQuic = profile.configType == EConfigType.HYSTERIA2 ||
-            (profile.configType == EConfigType.MASQUE && ("h2" !in alpn || "h3" in alpn))
+                (profile.configType == EConfigType.MASQUE && ("h2" !in alpn || "h3" in alpn))
         val result = if (useQuic) {
             fetch("quic", request) { Libv2ray.fetchQuicCertSha256(it) }
         } else {

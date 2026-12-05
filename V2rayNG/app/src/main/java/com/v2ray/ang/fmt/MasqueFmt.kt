@@ -37,12 +37,14 @@ object MasqueFmt : FmtBase() {
     }
 
     fun toUri(config: ProfileItem): String {
-        val dicQuery = getQueryDic(config.copy(
-            security = AppConfig.TLS,
-            network = NetworkType.MASQUE.type,
-            insecure = false,
-            alpn = config.alpn?.trim()?.nullIfBlank() ?: "h3"
-        ))
+        val dicQuery = getQueryDic(
+            config.copy(
+                security = AppConfig.TLS,
+                network = NetworkType.MASQUE.type,
+                insecure = false,
+                alpn = config.alpn?.trim()?.nullIfBlank() ?: "h3"
+            )
+        )
         // already have publickey in query
         dicQuery.remove("pbk")
         config.host?.nullIfBlank()?.let { dicQuery["host"] = it }

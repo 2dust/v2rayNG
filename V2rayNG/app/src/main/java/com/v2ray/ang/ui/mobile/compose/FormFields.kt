@@ -68,7 +68,9 @@ fun FormTextField(
                     backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
                 )
             ),
-            modifier = Modifier.fillMaxWidth().then(LocalEditorFocus.current?.target() ?: Modifier)
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(LocalEditorFocus.current?.target() ?: Modifier)
         )
     }
 }

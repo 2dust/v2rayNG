@@ -176,8 +176,8 @@ object HttpUtil {
             val targetUrl = currentUrl.toHttpUrl()
             val sameOrigin =
                 targetUrl.scheme == originalUrl.scheme &&
-                targetUrl.host == originalUrl.host &&
-                targetUrl.port == originalUrl.port
+                        targetUrl.host == originalUrl.host &&
+                        targetUrl.port == originalUrl.port
 
             if (sameOrigin) {
                 applyEmbeddedBasicAuthHeader(currentUrl, requestBuilder)

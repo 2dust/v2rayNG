@@ -32,7 +32,9 @@ internal class EditorFocus(private val onFocused: (String) -> Unit) {
             targets[id] = requester
             onDispose { targets.remove(id, requester) }
         }
-        return Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) onFocused(id) }
+        return Modifier
+            .focusRequester(requester)
+            .onFocusChanged { if (it.isFocused) onFocused(id) }
     }
 }
 
