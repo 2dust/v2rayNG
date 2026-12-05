@@ -81,7 +81,7 @@ class SubSettingActivity : BaseComponentActivity() {
             isLoading = isLoading,
             onBackClick = { finish() },
             onAddClick = { startActivity(Intent(this, SubEditActivity::class.java)) },
-            onSubUpdate = { viewModel.updateSubscriptionsOnly() },
+            onSubUpdate = { subId -> viewModel.updateSubscriptionsOnly(subId) },
             onEditSub = { subId ->
                 startActivity(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
             },
@@ -107,7 +107,7 @@ fun SubSettingScreen(
     isLoading: Boolean,
     onBackClick: () -> Unit,
     onAddClick: () -> Unit,
-    onSubUpdate: () -> Unit,
+    onSubUpdate: (String?) -> Unit,
     onEditSub: (String) -> Unit,
     onRemoveSub: (String) -> Unit,
     onShareQRCode: (String) -> Unit,
@@ -154,7 +154,7 @@ fun SubSettingScreen(
                                 text = { Text(stringResource(R.string.title_sub_update)) },
                                 onClick = {
                                     showMenu = false
-                                    onSubUpdate()
+                                    onSubUpdate(null)
                                 }
                             )
                             DropdownMenuItem(
@@ -211,7 +211,7 @@ fun SubSettingScreen(
                                             text = subCache.subscription.url,
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -223,6 +223,12 @@ fun SubSettingScreen(
                                 ) {
                                     Row {
                                         if (subCache.subscription.url.isNotEmpty()) {
+                                            IconButton(onClick = { onSubUpdate(subCache.guid) }) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_refresh_24dp),
+                                                    contentDescription = stringResource(R.string.title_sub_update)
+                                                )
+                                            }
                                             IconButton(onClick = {
                                                 shareTarget = Pair(subCache.guid, subCache.subscription.url)
                                             }) {
@@ -248,20 +254,22 @@ fun SubSettingScreen(
                                             )
                                         }
                                     }
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                    Switch(
-                                        checked = subCache.subscription.enabled,
-                                        onCheckedChange = { checked ->
-                                            val updated = subCache.subscription.copy()
-                                            updated.enabled = checked
-                                            viewModel.update(subCache.guid, updated)
-                                        },
-                                        modifier = Modifier.scale(0.7f),
-                                        colors = SwitchDefaults.colors(
-                                            checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
-                                            checkedTrackColor = MaterialTheme.colorScheme.secondary
+                                    if (subCache.subscription.url.isNotEmpty()) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Switch(
+                                            checked = subCache.subscription.enabled,
+                                            onCheckedChange = { checked ->
+                                                val updated = subCache.subscription.copy()
+                                                updated.enabled = checked
+                                                viewModel.update(subCache.guid, updated)
+                                            },
+                                            modifier = Modifier.scale(0.7f),
+                                            colors = SwitchDefaults.colors(
+                                                checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
+                                                checkedTrackColor = MaterialTheme.colorScheme.secondary
+                                            )
                                         )
-                                    )
+                                    }
                                 }
                             }
 
