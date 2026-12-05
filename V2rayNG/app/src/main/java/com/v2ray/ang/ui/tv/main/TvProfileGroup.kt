@@ -43,6 +43,7 @@ import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadLongPressToMove
 import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadRowActionNavigation
+import com.v2ray.ang.ui.tv.compose.dpadShortClickable
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
 import com.v2ray.ang.ui.tv.compose.keepDpadReorderItemVisible
 import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
@@ -180,6 +181,7 @@ internal fun TvProfileGroup(
                     },
                     onBackToToolbar = onBackToToolbar,
                     reorderItem = reorderItem,
+                    ignoreLongPress = group.id.isEmpty(),
                     onSelect = { onAction(MainAction.SelectServer(row.guid)) },
                     onAction = { action ->
                         val neighbor = if (action == ProfileRowAction.Delete || action == ProfileRowAction.More) {
@@ -229,6 +231,7 @@ private fun TvProfileRow(
     onUpFromFirstRow: () -> Boolean,
     onBackToToolbar: () -> Unit,
     reorderItem: DpadReorderItem?,
+    ignoreLongPress: Boolean,
     onSelect: () -> Unit,
     onAction: (ProfileRowAction) -> Unit
 ) {
@@ -241,10 +244,11 @@ private fun TvProfileRow(
             onMoveUp = { above?.row?.let(requestFocus) ?: onUpFromFirstRow() },
             onMoveDown = { below?.row?.let(requestFocus) ?: true }
         )
-        .then(
-            if (reorderItem == null) Modifier.dpadClickable(onClick = onSelect)
-            else Modifier.dpadLongPressToMove(item = reorderItem, onClick = onSelect)
-        )
+        .then(when {
+            reorderItem != null -> Modifier.dpadLongPressToMove(reorderItem, onClick = onSelect)
+            ignoreLongPress -> Modifier.dpadShortClickable(onSelect)
+            else -> Modifier.dpadClickable(onSelect)
+        })
     Column {
         TvProfileRowLayout(
             model = row,

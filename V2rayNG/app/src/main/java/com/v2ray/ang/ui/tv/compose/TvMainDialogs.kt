@@ -68,7 +68,7 @@ internal fun TvDeleteConfirmDialog(
 }
 
 @Composable
-private fun TvDialogButton(
+internal fun TvDialogButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
