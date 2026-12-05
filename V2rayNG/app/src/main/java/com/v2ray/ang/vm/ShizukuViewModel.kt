@@ -2,14 +2,11 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.IBinder
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
@@ -24,14 +21,17 @@ import com.v2ray.ang.shizuku.ICoreTetheringLease
 import com.v2ray.ang.shizuku.IShizukuTetheringService
 import com.v2ray.ang.shizuku.ITetheringStatusListener
 import com.v2ray.ang.shizuku.ShizukuTetheringService
+import com.v2ray.ang.shizuku.TetheringMode
+import com.v2ray.ang.shizuku.TetheringServiceConnection
 import com.v2ray.ang.shizuku.TetheringStatusSnapshot
+import com.v2ray.ang.shizuku.TetheringSyncIntent
 import com.v2ray.ang.shizuku.coreTetheringLease
+import com.v2ray.ang.shizuku.reconcileSavedTetheringIntent
 import com.v2ray.ang.ui.mobile.ShizukuAction
 import com.v2ray.ang.ui.mobile.ShizukuStatus
 import com.v2ray.ang.ui.mobile.TetheringOperation
 import com.v2ray.ang.ui.mobile.TetheringUiState
 import com.v2ray.ang.ui.mobile.operationFor
-import com.v2ray.ang.ui.mobile.withCoreRunning
 import com.v2ray.ang.ui.mobile.withCoreSnapshot
 import com.v2ray.ang.ui.mobile.withServiceConnection
 import com.v2ray.ang.ui.mobile.withTetheringStatus
@@ -39,6 +39,7 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -56,36 +57,16 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     private val _uiState = MutableStateFlow(TetheringUiState())
     val uiState: StateFlow<TetheringUiState> = _uiState.asStateFlow()
 
-    private var tetheringService: IShizukuTetheringService? = null
+    private var connected: TetheringServiceConnection.State.Connected? = null
+    private val tetheringService get() = connected?.service
     private var operationJob: Job? = null
     private var operationGeneration = 0L
     private var statusRefreshPending = false
-    private var snapshotWaiter: CompletableDeferred<CoreRoutingSnapshot>? = null
-    private var bindingTimeout: Job? = null
-
-    private val userServiceArgs by lazy {
-        ShizukuTetheringService.createUserServiceArgs()
-    }
-
-    private val userServiceConnection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-            viewModelScope.launch {
-                bindingTimeout?.cancel()
-                bindingTimeout = null
-                val service = IShizukuTetheringService.Stub.asInterface(binder)
-                tetheringService = service
-                _uiState.update { it.withServiceConnection(true) }
-                withContext(Dispatchers.IO) {
-                    shizukuCall("register status listener", Unit) { service.setStatusListener(statusListener) }
-                }
-                refreshTetheringStatus()
-            }
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            viewModelScope.launch { clearServiceState() }
-        }
-    }
+    private var snapshotWaiter: SnapshotRequest? = null
+    private var latestSnapshotRequestId: String? = null
+    private var bindingJob: Job? = null
+    // Rearm after a successful status read, not just a connection that could die immediately.
+    private var reconnectAfterDisconnect = true
 
     private val statusListener = object : ITetheringStatusListener.Stub() {
         override fun onStatusChanged() {
@@ -122,19 +103,25 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
             when (intent?.getIntExtra("key", 0)) {
                 AppConfig.MSG_STATE_RUNNING,
                 AppConfig.MSG_STATE_START_SUCCESS -> {
-                    _uiState.update { it.withCoreRunning(true) }
+                    // A running core may be in proxy or root mode. Wait for its snapshot.
+                    _uiState.update { it.copy(vpnRunning = false) }
                     requestCoreSnapshotAsync()
                 }
 
                 AppConfig.MSG_STATE_NOT_RUNNING,
                 AppConfig.MSG_STATE_STOP_SUCCESS,
-                AppConfig.MSG_STATE_START_FAILURE -> _uiState.update { it.withCoreRunning(false) }
+                AppConfig.MSG_STATE_START_FAILURE -> {
+                    latestSnapshotRequestId = null
+                    snapshotWaiter?.reply?.complete(CoreRoutingSnapshot(HotspotRoutingSnapshot(), null))
+                    _uiState.update { it.copy(vpnRunning = false) }
+                }
 
                 AppConfig.MSG_HOTSPOT_CONFIG_RESPONSE -> {
+                    val requestId = intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID) ?: return
                     val snapshot = intent.serializable<HotspotRoutingSnapshot>("content")
                         ?: HotspotRoutingSnapshot()
-                    _uiState.update { it.withCoreSnapshot(snapshot) }
-                    snapshotWaiter?.takeIf { !it.isCompleted }?.complete(
+                    if (latestSnapshotRequestId == requestId) _uiState.update { it.withCoreSnapshot(snapshot) }
+                    snapshotWaiter?.takeIf { it.id == requestId }?.reply?.complete(
                         CoreRoutingSnapshot(snapshot, intent.coreTetheringLease()),
                     )
                 }
@@ -153,31 +140,34 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
         Shizuku.addBinderReceivedListenerSticky(binderReceivedListener)
         Shizuku.addBinderDeadListener(binderDeadListener)
         Shizuku.addRequestPermissionResultListener(permissionResultListener)
+        viewModelScope.launch {
+            TetheringServiceConnection.state.collect { state ->
+                val previous = connected ?: return@collect
+                if (state === previous) return@collect
+                clearServiceState()
+                if (reconnectAfterDisconnect) {
+                    reconnectAfterDisconnect = false
+                    refreshShizukuStatus()
+                }
+            }
+        }
     }
 
     fun onResume() {
-        queryCoreState()
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
         viewModelScope.launch { refreshShizukuStatus() }
     }
 
     fun onAction(action: ShizukuAction) {
         when (action) {
             ShizukuAction.RequestPermission -> requestShizukuPermission()
-            ShizukuAction.Refresh -> {
-                requestCoreSnapshotAsync()
-                viewModelScope.launch { refreshShizukuStatus() }
-            }
-            ShizukuAction.ToggleRouting -> toggleRouting()
-            ShizukuAction.ToggleHotspot -> toggleHotspot()
+            is ShizukuAction.Toggle -> toggle(action.mode)
         }
     }
 
-    private fun queryCoreState() {
-        MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
-    }
-
-    private fun requestCoreSnapshotAsync() {
-        MessageHelper.sendMsg2Service(app, AppConfig.MSG_QUERY_HOTSPOT_CONFIG, "")
+    private fun requestCoreSnapshotAsync(requestId: String = Utils.getUuid()) {
+        latestSnapshotRequestId = requestId
+        MessageHelper.sendMsg2Service(app, AppConfig.MSG_QUERY_HOTSPOT_CONFIG, "", requestId)
     }
 
     private suspend fun refreshShizukuStatus() {
@@ -226,6 +216,21 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
                     refreshShizukuStatus()
                 }
 
+                ShizukuStatus.PERMISSION_DENIED -> {
+                    // Shizuku's permanent denial suppresses the permission dialog.
+                    runCatching {
+                        app.startActivity(
+                            Intent(Intent.ACTION_MAIN)
+                                .addCategory(Intent.CATEGORY_LAUNCHER)
+                                .setPackage(ShizukuProvider.MANAGER_APPLICATION_ID)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }.onFailure {
+                        logUiFailure("permission", "open Shizuku manager", it)
+                        toastError(R.string.shizuku_status_permission_manage)
+                    }
+                }
+
                 ShizukuStatus.READY -> refreshShizukuStatus()
                 else -> {
                     toastError(status.statusRes)
@@ -236,119 +241,110 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     }
 
     private fun bindUserService() {
-        if (_uiState.value.operation == TetheringOperation.CONNECTING || tetheringService != null) return
+        if (_uiState.value.operation == TetheringOperation.CONNECTING) return
         _uiState.update { it.copy(operation = TetheringOperation.CONNECTING) }
 
-        runCatching {
-            Shizuku.bindUserService(userServiceArgs, userServiceConnection)
-            bindingTimeout = viewModelScope.launch {
-                delay(USER_SERVICE_BIND_TIMEOUT_MS)
-                if (tetheringService == null) {
-                    runCatching { Shizuku.unbindUserService(userServiceArgs, userServiceConnection, false) }
-                        .onFailure { logUiFailure("connection", "unbind timed-out UserService", it) }
-                    clearServiceState()
-                    toastError(R.string.shizuku_operation_failed)
+        bindingJob = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            for (attempt in 0..1) {
+                val connection = TetheringServiceConnection.connect()
+                if (connection != null && TetheringServiceConnection.state.value === connection) {
+                    bindingJob = null
+                    connected = connection
+                    _uiState.update { it.withServiceConnection(true) }
+                    shizukuCall("register status listener", Unit) { connection.service.setStatusListener(statusListener) }
+                    withContext(Dispatchers.IO) {
+                        shizukuCall("reconcile saved routing intent", Unit) {
+                            reconcileSavedTetheringIntent(connection.service, null)
+                        }
+                    }
+                    if (connected !== connection) return@launch
+                    MessageHelper.sendMsg2Service(app, AppConfig.MSG_SYNC_HOTSPOT_CONFIG, "")
+                    refreshTetheringStatus()
+                    return@launch
                 }
+                val status = getShizukuStatus()
+                _uiState.update { it.copy(shizukuStatus = status) }
+                if (status != ShizukuStatus.READY || attempt == 1) break
+                delay(USER_SERVICE_RETRY_DELAY_MS)
             }
-        }.onFailure {
+            bindingJob = null
             clearServiceState()
-            logUiFailure("connection", "bind UserService", it)
-            toastError(R.string.shizuku_operation_failed)
+            if (_uiState.value.shizukuStatus == ShizukuStatus.READY) toastError(R.string.shizuku_operation_failed)
         }
+        bindingJob?.start()
     }
 
     private fun refreshTetheringStatus() {
+        val service = tetheringService ?: return
         if (_uiState.value.operation.isToggleInProgress) return
-        if (_uiState.value.operation == TetheringOperation.CHECKING) {
+        if (operationJob != null) {
             statusRefreshPending = true
             return
         }
-        val service = tetheringService ?: run {
-            clearServiceState()
-            return
-        }
         statusRefreshPending = false
-        val generation = cancelCurrentOperation()
-        _uiState.update { it.copy(operation = TetheringOperation.CHECKING) }
+        val generation = ++operationGeneration
+        _uiState.update { if (it.statusUnavailable) it else it.copy(operation = TetheringOperation.CHECKING) }
         operationJob = viewModelScope.launch {
-            val (ipv6Enabled, status) = withContext(Dispatchers.IO) {
-                val enabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true
-                enabled to try {
-                    service.getStatus(enabled)
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (error: Throwable) {
-                    logUiFailure("status", "read UserService status", error)
-                    TetheringStatusSnapshot(
-                        routingState = ShizukuTetheringService.ROUTING_STATE_ERROR,
-                        routingDetail = "",
-                        activeTetheringTypes = ShizukuTetheringService.TETHERING_TYPES_UNKNOWN,
-                        ipv6TetheringTypes = ShizukuTetheringService.TETHERING_TYPES_UNKNOWN,
-                        warning = ShizukuTetheringService.RESULT_OK,
-                    )
-                }
+            val ipv6Enabled = withContext(Dispatchers.IO) {
+                MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true
+            }
+            val status = readTetheringStatus(service, ipv6Enabled) ?: run {
+                if (generation != operationGeneration) return@launch
+                _uiState.update { it.withTetheringStatus(null, ipv6Enabled) }
+                delay(USER_SERVICE_RETRY_DELAY_MS)
+                readTetheringStatus(service, ipv6Enabled)
             }
             if (generation != operationGeneration) return@launch
             _uiState.update { it.withTetheringStatus(status, ipv6Enabled) }
             operationJob = null
-            if (status.warning == ShizukuTetheringService.RESULT_UNPROTECTED_UPSTREAM) {
-                localizedContext.toastInfo(R.string.shizuku_tethering_wrong_upstream)
+            if (status != null) reconnectAfterDisconnect = true
+            when (status?.warning) {
+                ShizukuTetheringService.RESULT_UNPROTECTED_UPSTREAM ->
+                    localizedContext.toastInfo(R.string.shizuku_tethering_wrong_upstream)
+                ShizukuTetheringService.RESULT_STOP_UNCONFIRMED ->
+                    localizedContext.toastInfo(R.string.shizuku_tethering_stop_unconfirmed)
+                ShizukuTetheringService.RESULT_ROUTING_FAILED ->
+                    showRoutingError(ShizukuTetheringService.RESULT_ROUTING_FAILED)
             }
             if (statusRefreshPending) refreshTetheringStatus()
         }
     }
 
-    private fun toggleRouting() {
-        val operation = _uiState.value.operationFor(ShizukuAction.ToggleRouting) ?: return
-        val enable = operation == TetheringOperation.STARTING_ROUTING
-        launchOperation(operation) { service ->
-            val result = if (enable) {
-                startRouting(service)
-            } else {
-                stopRouting(service)
-            } ?: return@launchOperation
-            if (result != ShizukuTetheringService.RESULT_OK) {
-                showRoutingError(result)
-                return@launchOperation
-            }
-            toastSuccess(
-                if (enable) R.string.shizuku_routing_enabled
-                else R.string.shizuku_routing_disabled
-            )
+    private suspend fun readTetheringStatus(
+        service: IShizukuTetheringService,
+        ipv6Enabled: Boolean,
+    ): TetheringStatusSnapshot? = withContext(Dispatchers.IO) {
+        try {
+            service.getStatus(ipv6Enabled)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            logUiFailure("status", "read UserService status", error)
+            null
         }
     }
 
-    private fun toggleHotspot() {
-        val operation = _uiState.value.operationFor(ShizukuAction.ToggleHotspot) ?: return
-        val enable = operation == TetheringOperation.STARTING_HOTSPOT
+    private fun toggle(mode: TetheringMode) {
+        val operation = _uiState.value.operationFor(mode) ?: return
+        val enable = _uiState.value.mode == null
         launchOperation(operation) { service ->
-            var routingStartedHere = false
-            if (enable && !_uiState.value.routingActive) {
-                val routingResult = startRouting(service) ?: return@launchOperation
-                if (routingResult != ShizukuTetheringService.RESULT_OK) {
-                    showRoutingError(routingResult)
-                    return@launchOperation
-                }
-                routingStartedHere = true
-            }
-
-            val result = callService("set Wi-Fi hotspot enabled=$enable") {
-                service.setWifiHotspotEnabled(enable)
-            }
-            if (result != ShizukuTetheringService.RESULT_OK) {
-                if (routingStartedHere) {
-                    stopRouting(service)
-                }
-                if (result != ShizukuTetheringService.RESULT_UNPROTECTED_UPSTREAM) {
+            val result = (if (enable) startRouting(service, mode) else stopRouting(service)) ?: return@launchOperation
+            when (result) {
+                ShizukuTetheringService.RESULT_OK -> toastSuccess(
+                    when (mode) {
+                        TetheringMode.USB -> if (enable) R.string.shizuku_routing_enabled else R.string.shizuku_routing_disabled
+                        TetheringMode.HOTSPOT -> if (enable) R.string.shizuku_hotspot_enabled else R.string.shizuku_hotspot_disabled
+                    }
+                )
+                ShizukuTetheringService.RESULT_WAITING_FOR_CORE ->
+                    localizedContext.toastInfo(R.string.shizuku_routing_status_waiting)
+                ShizukuTetheringService.RESULT_UNPROTECTED_UPSTREAM -> Unit // The service reports the warning in its status.
+                ShizukuTetheringService.RESULT_STOP_UNCONFIRMED ->
+                    localizedContext.toastInfo(R.string.shizuku_tethering_stop_unconfirmed)
+                else -> if (enable && mode == TetheringMode.HOTSPOT) {
                     toastError(getString(R.string.shizuku_hotspot_operation_failed, result))
-                }
-                return@launchOperation
+                } else showRoutingError(result)
             }
-
-            toastSuccess(
-                if (enable) R.string.shizuku_hotspot_enabled
-                else R.string.shizuku_hotspot_disabled
-            )
         }
     }
 
@@ -356,7 +352,6 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
         operation: TetheringOperation,
         action: suspend (IShizukuTetheringService) -> Unit,
     ) {
-        if (_uiState.value.operation.isToggleInProgress) return
         val service = tetheringService ?: return
         val generation = cancelCurrentOperation()
         _uiState.update { it.copy(operation = operation) }
@@ -381,7 +376,7 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     private suspend fun callService(operation: String, action: () -> Int): Int = withContext(Dispatchers.IO) {
         // A reopened screen must not overtake an old screen's pending remote operation and its
         // token bookkeeping. This process-wide ordering never blocks the UI thread.
-        synchronized(serviceOperationLock) {
+        synchronized(TetheringSyncIntent.operationLock) {
             try {
                 action()
             } catch (error: CancellationException) {
@@ -394,7 +389,7 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     }
 
     // Null means the local failure was already reported; do not replace it with a generic error.
-    private suspend fun startRouting(service: IShizukuTetheringService): Int? {
+    private suspend fun startRouting(service: IShizukuTetheringService, mode: TetheringMode): Int? {
         val core = requestCoreSnapshot() ?: run {
             toastError(R.string.shizuku_routing_snapshot_timeout)
             return null
@@ -422,37 +417,58 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
 
         return callService("start routing") {
             val previousToken = MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN).orEmpty()
-            val token = Utils.getUuid()
-            MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, token)
-            var started = false
-            try {
-                service.startRouting(
-                    parameters.useHev, parameters.profileName, parameters.dnsServers.toTypedArray(),
-                    parameters.ipv6Enabled, parameters.xudpKey, token, parameters.launchId, coreLease,
-                ).also { started = it == ShizukuTetheringService.RESULT_OK }
-            } finally {
-                if (!started) {
-                    MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, previousToken)
-                }
+            val token = mode.sessionToken(Utils.getUuid())
+            check(MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, TetheringSyncIntent.starting(token))) {
+                "Unable to persist tethering start intent"
             }
+            // An IPC exception is ambiguous; leave Starting in place, not an enabled token
+            // that a fresh service could adopt. An explicit rejection restores the old intent.
+            val result = service.startRouting(
+                parameters.useHev, parameters.profileName, parameters.dnsServers.toTypedArray(),
+                parameters.ipv6Enabled, parameters.xudpKey, token, parameters.launchId, coreLease,
+            )
+            val started = result == ShizukuTetheringService.RESULT_OK || result == ShizukuTetheringService.RESULT_WAITING_FOR_CORE
+            val storedToken = when {
+                started -> token
+                result == ShizukuTetheringService.RESULT_STOP_PENDING ->
+                    TetheringSyncIntent.stopping(TetheringSyncIntent.fromStored(previousToken)?.token ?: token)
+                else -> previousToken
+            }
+            check(MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, storedToken)) {
+                "Unable to persist tethering start result"
+            }
+            if (started) {
+                // A launch update emitted before Start was confirmed may have been suppressed.
+                MessageHelper.sendMsg2Service(app, AppConfig.MSG_SYNC_HOTSPOT_CONFIG, "")
+            }
+            result
         }
     }
 
     private suspend fun stopRouting(service: IShizukuTetheringService): Int = callService("stop routing") {
         // Binder calls cannot be cancelled once submitted. Commit their bookkeeping in the same
         // IO block, before dispatching back to a ViewModel which may already have been cleared.
+        TetheringSyncIntent.fromStored(MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN))
+            ?.let {
+                if (!MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, it.stopping())) {
+                    LogUtil.w(AppConfig.TAG, "Unable to persist tethering stop intent")
+                }
+            }
         service.stopRouting().also { result ->
             if (result == ShizukuTetheringService.RESULT_OK) MmkvManager.encodeSettings(AppConfig.PREF_SHIZUKU_SYNC_TOKEN, "")
         }
     }
 
     private suspend fun requestCoreSnapshot(): CoreRoutingSnapshot? {
-        val waiter = CompletableDeferred<CoreRoutingSnapshot>()
-        snapshotWaiter?.cancel()
+        val waiter = SnapshotRequest(Utils.getUuid(), CompletableDeferred())
+        snapshotWaiter?.reply?.cancel()
         snapshotWaiter = waiter
-        requestCoreSnapshotAsync()
-        return withTimeoutOrNull(CORE_SNAPSHOT_TIMEOUT_MS) { waiter.await() }
-            .also { if (snapshotWaiter === waiter) snapshotWaiter = null }
+        requestCoreSnapshotAsync(waiter.id)
+        return try {
+            withTimeoutOrNull(CORE_SNAPSHOT_TIMEOUT_MS) { waiter.reply.await() }
+        } finally {
+            if (snapshotWaiter === waiter) snapshotWaiter = null
+        }
     }
 
     private fun showRoutingError(result: Int) {
@@ -473,11 +489,11 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     }
 
     private fun clearServiceState() {
-        bindingTimeout?.cancel()
-        bindingTimeout = null
+        bindingJob?.cancel()
+        bindingJob = null
         cancelCurrentOperation()
         statusRefreshPending = false
-        tetheringService = null
+        connected = null
         _uiState.update { it.withServiceConnection(false) }
     }
 
@@ -509,7 +525,7 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
 
     override fun onCleared() {
         cancelCurrentOperation()
-        snapshotWaiter?.cancel()
+        snapshotWaiter?.reply?.cancel()
         runCatching { app.unregisterReceiver(coreStateReceiver) }
             .onFailure { logUiFailure("cleanup", "unregister core-state receiver", it) }
         runCatching { Shizuku.removeBinderReceivedListener(binderReceivedListener) }
@@ -520,15 +536,11 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
             .onFailure { logUiFailure("cleanup", "remove permission listener", it) }
         runCatching { tetheringService?.setStatusListener(null) }
             .onFailure { logUiFailure("cleanup", "clear status listener", it) }
-        if (tetheringService != null || _uiState.value.operation == TetheringOperation.CONNECTING) {
-            runCatching {
-                // The service owns the live TUN and tethering upstream. Screen teardown must
-                // never destroy it; only the explicit Disable action may stop the datapath.
-                Shizuku.unbindUserService(userServiceArgs, userServiceConnection, false)
-            }.onFailure { logUiFailure("cleanup", "unbind UserService", it) }
-        }
-        tetheringService = null
+        // The background sync receiver still uses the shared binding after the screen closes.
+        connected = null
     }
+
+    private data class SnapshotRequest(val id: String, val reply: CompletableDeferred<CoreRoutingSnapshot>)
 
     private data class CoreRoutingSnapshot(
         val snapshot: HotspotRoutingSnapshot,
@@ -536,9 +548,8 @@ internal class ShizukuViewModel(application: Application) : BaseViewModel(applic
     )
 
     companion object {
-        private val serviceOperationLock = Any()
         private const val SHIZUKU_PERMISSION_REQUEST_CODE = 1001
         private const val CORE_SNAPSHOT_TIMEOUT_MS = 5_000L
-        private const val USER_SERVICE_BIND_TIMEOUT_MS = 5_000L
+        private const val USER_SERVICE_RETRY_DELAY_MS = 500L
     }
 }

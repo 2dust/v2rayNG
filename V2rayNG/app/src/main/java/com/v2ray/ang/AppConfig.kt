@@ -211,6 +211,7 @@ object AppConfig {
     const val MSG_QUERY_HOTSPOT_CONFIG = 91
     const val MSG_HOTSPOT_CONFIG_RESPONSE = 92
     const val MSG_SHIZUKU_APP_FOREGROUND = 93
+    const val MSG_SYNC_HOTSPOT_CONFIG = 94
 
     const val MSG_SUB_UPDATE_START = 8
     const val MSG_SUB_UPDATE_CANCEL = 81

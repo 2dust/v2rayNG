@@ -9,14 +9,10 @@ import com.v2ray.ang.service.HevTunnelSettings
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
 
-internal data class HotspotRoutingEngineConfig(
+internal data class HotspotRoutingLaunchConfig(
     val useHev: Boolean,
     val profileName: String,
-    val content: String,
-)
-
-internal data class HotspotRoutingLaunchConfig(
-    val engine: HotspotRoutingEngineConfig,
+    val engineContent: String,
     val dnsServers: List<String>,
     val ipv6Enabled: Boolean,
     val xudpKey: String,
@@ -70,7 +66,7 @@ internal object HotspotRoutingConfig {
                 ?.get("protocol")
                 ?.takeIf { it.isJsonPrimitive }
                 ?.asString
-            if (protocol == "tun") tunInbounds.add(inbound.deepCopy())
+            if (protocol == "tun") tunInbounds.add(inbound)
         }
         require(tunInbounds.size() > 0) { "The running Xray configuration has no TUN inbound" }
 
@@ -88,7 +84,6 @@ internal object HotspotRoutingConfig {
                 ipv4 = AppConfig.SHIZUKU_TUN_ADDR_V4.substringBefore('/'),
                 ipv6 = AppConfig.SHIZUKU_TUN_ADDR_V6.substringBefore('/')
                     .takeIf { snapshot.ipv6Enabled },
-                socksAddress = AppConfig.LOOPBACK,
                 socksPort = snapshot.socksPort,
                 socksUsername = snapshot.socksUsername,
                 socksPassword = snapshot.socksPassword,

@@ -1,23 +1,22 @@
 package com.v2ray.ang.shizuku
 
 import android.content.BroadcastReceiver
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.ServiceConnection
-import android.content.pm.PackageManager
 import android.os.DeadObjectException
-import android.os.Handler
-import android.os.IBinder
-import android.os.Looper
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.HotspotRoutingSync
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
-import rikka.shizuku.Shizuku
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.ArrayDeque
-import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "ShizukuSyncReceiver"
 
@@ -30,117 +29,103 @@ class ShizukuRoutingSyncReceiver : BroadcastReceiver() {
             return
         }
         val pendingResult = goAsync()
-        ShizukuRoutingSyncDispatcher.enqueue(context.applicationContext, update, intent.coreTetheringLease()) {
-            pendingResult.finish()
+        val finished = AtomicBoolean()
+        ShizukuRoutingSyncDispatcher.enqueue(update, intent.coreTetheringLease()) {
+            if (finished.compareAndSet(false, true)) pendingResult.finish()
         }
     }
 }
 
 /** Keeps updates ordered across the normal core's stop/start process boundary. */
 private object ShizukuRoutingSyncDispatcher {
-    private const val BIND_TIMEOUT_MS = 5_000L
-
     private data class PendingUpdate(
-        val context: Context,
         val update: HotspotRoutingSync,
         val coreLease: ICoreTetheringLease?,
         val finish: () -> Unit,
-        val retryAfterDisconnect: Boolean = true,
     )
 
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val worker = Executors.newSingleThreadExecutor()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val queue = ArrayDeque<PendingUpdate>()
-    private var service: IShizukuTetheringService? = null
-    private var binding = false
-    private var inFlight = false
-    private var bindGeneration = 0
 
-    private val connection = object : ServiceConnection {
-        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
-            service = IShizukuTetheringService.Stub.asInterface(binder)
-            binding = false
-            pump()
-        }
-
-        override fun onServiceDisconnected(name: ComponentName) {
-            service = null
-            binding = false
-            failAll("Shizuku tethering service disconnected")
-        }
-    }
-
-    fun enqueue(context: Context, update: HotspotRoutingSync, coreLease: ICoreTetheringLease?, finish: () -> Unit) {
-        mainHandler.post {
-            queue.addLast(PendingUpdate(context, update, coreLease, finish))
-            pump()
-        }
-    }
-
-    private fun pump() {
-        if (inFlight || queue.isEmpty()) return
-        val currentService = service
-        if (currentService == null) {
-            bindIfNeeded()
-            return
-        }
-
-        val pending = queue.removeFirst()
-        inFlight = true
-        worker.execute {
-            val result = runCatching { forward(currentService, pending) }
-            mainHandler.post {
-                if (result.exceptionOrNull() is DeadObjectException && pending.retryAfterDisconnect) {
-                    // ServiceConnection may still hold the old proxy when the new Shizuku Binder arrives.
-                    service = null
-                    queue.addFirst(pending.copy(retryAfterDisconnect = false))
-                } else {
-                    result.onFailure { LogUtil.e(TAG, "Unable to forward hotspot synchronization", it) }
-                    pending.finish()
-                }
-                inFlight = false
-                pump()
-            }
-        }
-    }
-
-    private fun bindIfNeeded() {
-        if (binding) return
-        if (!Shizuku.pingBinder() ||
-            Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+    fun enqueue(update: HotspotRoutingSync, coreLease: ICoreTetheringLease?, finish: () -> Unit) {
+        if (update.event == HotspotRoutingSync.EVENT_HOTSPOT_ROLLED_BACK ||
+            update.event == HotspotRoutingSync.EVENT_HOTSPOT_ROLLBACK_PENDING
         ) {
-            failAll("Shizuku is unavailable or permission is missing")
+            // The shell may already have exited. Persist the result without binding back to it.
+            scope.launch(Dispatchers.IO) {
+                try {
+                    persistHotspotRollback(update.token, update.event == HotspotRoutingSync.EVENT_HOTSPOT_ROLLED_BACK)
+                } catch (error: Exception) {
+                    LogUtil.e(TAG, "Unable to save hotspot rollback", error)
+                } finally {
+                    finish()
+                }
+            }
             return
         }
-
-        binding = true
-        val generation = ++bindGeneration
-        runCatching {
-            Shizuku.bindUserService(ShizukuTetheringService.createUserServiceArgs(), connection)
+        scope.launch {
+            queue.addLast(PendingUpdate(update, coreLease, finish))
+            // Only the first enqueue starts a drain. Keep its update at the head even while
+            // suspended in Binder so a later enqueue cannot start a competing drain.
+            if (queue.size == 1) drain()
         }
-            .onFailure {
-                binding = false
-                failAll("Unable to bind Shizuku tethering service: ${it.message.orEmpty()}")
+    }
+
+    private suspend fun drain() {
+        var retried = false
+        try {
+            while (queue.isNotEmpty()) {
+                val pending = queue.first()
+                val connection = TetheringServiceConnection.connect() ?: run {
+                    LogUtil.w(TAG, "Unable to connect to Shizuku tethering service")
+                    return
+                }
+                val result = withContext(Dispatchers.IO) { runCatching { forward(connection.service, pending) } }
+                if (result.exceptionOrNull() is DeadObjectException && !retried) {
+                    // An older IPC can fail after the binding already recovered.
+                    TetheringServiceConnection.invalidate(connection)
+                    retried = true
+                    continue
+                }
+                result.onFailure { LogUtil.e(TAG, "Unable to forward hotspot synchronization", it) }
+                queue.removeFirst().finish()
+                retried = false
             }
-        mainHandler.postDelayed({
-            if (binding && generation == bindGeneration) {
-                binding = false
-                failAll("Timed out binding Shizuku tethering service")
-            }
-        }, BIND_TIMEOUT_MS)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            LogUtil.e(TAG, "Hotspot synchronization queue could not drain", error)
+        } finally {
+            while (queue.isNotEmpty()) queue.removeFirst().finish()
+        }
     }
 
     private fun forward(service: IShizukuTetheringService, pending: PendingUpdate) {
         val update = pending.update
-        if (MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN) != update.token) return
+        val intent = TetheringSyncIntent.fromStored(MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN))
+        if (intent == null || intent.token != update.token) return
         // These are one-way calls. The UserService owns the lengthy work; finish this broadcast
         // after handoff rather than holding PendingResult across native startup and Android retries.
         when (update.event) {
-            HotspotRoutingSync.EVENT_CORE_STOPPING -> service.notifyCoreStopping(update.token)
+            HotspotRoutingSync.EVENT_CORE_STOPPING -> update.previousLaunchId?.let {
+                service.notifyCoreStopping(update.token, it)
+            }
             HotspotRoutingSync.EVENT_CORE_STARTED -> {
                 val snapshot = requireNotNull(update.snapshot) { "Core-start update has no snapshot" }
                 val coreLease = requireNotNull(pending.coreLease) {
                     "Core-start update has no protected-network lease"
+                }
+                val launchId = requireNotNull(snapshot.launchId)
+                val applyRequestId = update.applyRequestId ?: return
+                val saved = reconcileSavedTetheringIntent(service, coreLease, update.token) {
+                    // Reconciliation can wait for real downstream shutdown. Do not hold an
+                    // Android broadcast open for that transition; the saved command can retry.
+                    pending.finish()
+                }
+                if (saved?.isPending == true) return
+                if (saved == null || !snapshot.vpnMode) {
+                    coreLease.confirmRoutingLaunch(update.token, launchId, applyRequestId)
+                    return
                 }
                 val parameters = HotspotRoutingConfig.parametersFromSnapshot(snapshot)
                 service.synchronizeRouting(
@@ -152,18 +137,16 @@ private object ShizukuRoutingSyncDispatcher {
                     parameters.xudpKey,
                     parameters.launchId,
                     coreLease,
+                    applyRequestId,
                 )
             }
-            HotspotRoutingSync.EVENT_CORE_START_FAILED -> {
-                service.notifyCoreStartFailed(update.token, update.detail)
+            HotspotRoutingSync.EVENT_CORE_START_FAILED -> update.previousLaunchId?.let {
+                service.notifyCoreStartFailed(update.token, it, update.detail)
             }
+            HotspotRoutingSync.EVENT_RECONCILE ->
+                reconcileSavedTetheringIntent(service, pending.coreLease, update.token, pending.finish)
             else -> error("Unknown hotspot synchronization event ${update.event}")
         }
         LogUtil.i(TAG, "Handed off hotspot sync event ${update.event}")
-    }
-
-    private fun failAll(message: String) {
-        if (queue.isNotEmpty()) LogUtil.w(TAG, message)
-        while (queue.isNotEmpty()) queue.removeFirst().finish()
     }
 }

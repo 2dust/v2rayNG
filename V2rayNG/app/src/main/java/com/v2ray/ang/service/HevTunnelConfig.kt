@@ -40,7 +40,6 @@ internal data class HevTunnelParameters(
     val mtu: Int,
     val ipv4: String,
     val ipv6: String? = null,
-    val socksAddress: String,
     val socksPort: Int,
     val socksUsername: String? = null,
     val socksPassword: String? = null,
@@ -55,7 +54,7 @@ internal object HevTunnelConfig {
         parameters.ipv6?.let { appendLine("  ipv6: '${it.yamlSingleQuoted()}'") }
         appendLine("socks5:")
         appendLine("  port: ${parameters.socksPort}")
-        appendLine("  address: '${parameters.socksAddress.yamlSingleQuoted()}'")
+        appendLine("  address: '${AppConfig.LOOPBACK}'")
         appendLine("  udp: 'udp'")
         if (parameters.socksUsername != null && parameters.socksPassword != null) {
             appendLine("  username: '${parameters.socksUsername.yamlSingleQuoted()}'")

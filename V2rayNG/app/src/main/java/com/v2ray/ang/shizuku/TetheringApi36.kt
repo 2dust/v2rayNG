@@ -8,11 +8,7 @@ import android.net.TetheringManager
 import android.os.Build
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executor
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicReference
 
 /** Keeps API 36-only tethering types out of classes loaded on Android 13 through 15. */
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -29,20 +25,10 @@ internal object TetheringApi36 {
         onChanged: () -> Unit,
     ): TetheringUpstreamMonitor {
         val manager = service as TetheringManager
-        val interfaceNames = AtomicReference<String?>(null)
-        val interfaces = AtomicReference<List<ActiveTetheringInterface>?>(null)
-        val interfacesReceived = CountDownLatch(1)
-        val changeExecutor = newTetheringChangeExecutor()
-        val callback = UpstreamCallback(connectivityManager, interfaceNames, interfaces, interfacesReceived, changeExecutor, onChanged)
-        try {
+        val monitor = TetheringUpstreamMonitor(connectivityManager, onChanged)
+        val callback = UpstreamCallback(monitor)
+        return monitor.register(unregister = { manager.unregisterTetheringEventCallback(callback) }) {
             manager.registerTetheringEventCallback(executor, callback)
-        } catch (error: Throwable) {
-            changeExecutor.shutdownNow()
-            throw error
-        }
-        return TetheringUpstreamMonitor(interfaceNames, interfaces, interfacesReceived) {
-            runCatching { manager.unregisterTetheringEventCallback(callback) }
-            changeExecutor.shutdownNow()
         }
     }
 
@@ -51,30 +37,21 @@ internal object TetheringApi36 {
         type: Int,
         executor: Executor,
         timeoutSeconds: Long,
-    ): Int {
+    ): Int = awaitTetheringCallback(timeoutSeconds) { complete ->
         val manager = service as TetheringManager
-        var result = ShizukuTetheringService.RESULT_INTERNAL_ERROR
-        val callbackReceived = CountDownLatch(1)
         manager.startTethering(
             TetheringManager.TetheringRequest.Builder(type).build(),
             executor,
             object : TetheringManager.StartTetheringCallback {
                 override fun onTetheringStarted() {
-                    result = ShizukuTetheringService.RESULT_OK
-                    callbackReceived.countDown()
+                    complete(ShizukuTetheringService.RESULT_OK)
                 }
 
                 override fun onTetheringFailed(error: Int) {
-                    result = error
-                    callbackReceived.countDown()
+                    complete(error)
                 }
             },
         )
-        return if (callbackReceived.await(timeoutSeconds, TimeUnit.SECONDS)) {
-            result
-        } else {
-            ShizukuTetheringService.RESULT_INTERNAL_ERROR
-        }
     }
 
     fun stopTethering(
@@ -82,14 +59,8 @@ internal object TetheringApi36 {
         type: Int,
         executor: Executor,
         timeoutSeconds: Long,
-    ): Int {
-        var result = ShizukuTetheringService.RESULT_INTERNAL_ERROR
-        val callbackReceived = CountDownLatch(1)
-        requestStopTethering(service, type, executor) {
-            result = it
-            callbackReceived.countDown()
-        }
-        return if (callbackReceived.await(timeoutSeconds, TimeUnit.SECONDS)) result else ShizukuTetheringService.RESULT_INTERNAL_ERROR
+    ): Int = awaitTetheringCallback(timeoutSeconds) { complete ->
+        requestStopTethering(service, type, executor, complete)
     }
 
     /** Dispatch without waiting, so emergency shutdown can stop every downstream immediately. */
@@ -112,17 +83,10 @@ internal object TetheringApi36 {
     }
 
     private class UpstreamCallback(
-        private val connectivityManager: ConnectivityManager,
-        private val interfaceNames: AtomicReference<String?>,
-        private val tetheredInterfaces: AtomicReference<List<ActiveTetheringInterface>?>,
-        private val interfacesReceived: CountDownLatch,
-        private val changeExecutor: ExecutorService,
-        private val onChanged: () -> Unit,
+        private val monitor: TetheringUpstreamMonitor,
     ) : TetheringManager.TetheringEventCallback {
         override fun onTetheredInterfacesChanged(interfaces: Set<TetheringInterface>) {
-            tetheredInterfaces.set(interfaces.map { ActiveTetheringInterface(it.type, it.`interface`) })
-            interfacesReceived.countDown()
-            notifyChanged()
+            monitor.onInterfacesChanged(interfaces.map { ActiveTetheringInterface(it.type, it.`interface`) })
         }
 
         /**
@@ -135,12 +99,7 @@ internal object TetheringApi36 {
         @Keep
         @Suppress("unused")
         fun onUpstreamChanged(network: Network?) {
-            interfaceNames.set(upstreamInterfaceNames(connectivityManager, network))
-            notifyChanged()
-        }
-
-        private fun notifyChanged() {
-            runCatching { changeExecutor.execute(onChanged) }
+            monitor.onUpstreamChanged(network)
         }
     }
 }

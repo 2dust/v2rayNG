@@ -85,7 +85,6 @@ class TProxyService(
                 ipv6 = vpnConfig.ipv6Client.takeIf {
                     MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED)
                 },
-                socksAddress = AppConfig.LOOPBACK,
                 socksPort = SettingsManager.getSocksPort(),
                 socksUsername = SettingsManager.getSocksUsername(),
                 socksPassword = SettingsManager.getSocksPassword(),

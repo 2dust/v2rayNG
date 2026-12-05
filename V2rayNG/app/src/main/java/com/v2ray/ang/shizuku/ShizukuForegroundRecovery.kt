@@ -12,7 +12,7 @@ import com.v2ray.ang.helper.MessageHelper
 internal object ShizukuForegroundRecovery : Application.ActivityLifecycleCallbacks {
 
     fun register(application: Application) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             Application.getProcessName() != application.packageName ||
             !application.resources.getBoolean(R.bool.shizuku_tethering_enabled)
         ) return
@@ -20,9 +20,8 @@ internal object ShizukuForegroundRecovery : Application.ActivityLifecycleCallbac
     }
 
     override fun onActivityResumed(activity: Activity) {
-        // Android 14+ can defer Shizuku's replacement-Binder notification while the app process is
-        // cached. Remove this foreground retry only when the minimum supported Shizuku release
-        // delivers that callback to cached non-provider processes on every supported Android API.
+        // Retry an unacknowledged launch on all supported APIs. On API 34+ this also lets the
+        // daemon request a Binder when Android deferred delivery while the app was cached.
         MessageHelper.sendMsg2Service(activity, AppConfig.MSG_SHIZUKU_APP_FOREGROUND, "")
     }
 
