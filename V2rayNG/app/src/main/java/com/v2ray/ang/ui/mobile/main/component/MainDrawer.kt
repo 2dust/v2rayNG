@@ -57,24 +57,22 @@ internal val primaryDrawerItems = listOf(
     MainDestination.Settings
 )
 
-private val drawerItems = primaryDrawerItems + listOf(
+internal val drawerItems = primaryDrawerItems + listOf(
     MainDestination.Promotion,
     MainDestination.Logcat,
     MainDestination.CheckUpdate,
     MainDestination.BackupRestore,
-    MainDestination.Tethering,
     MainDestination.About
 )
 
-@Composable
-internal fun mainDrawerItems(): List<MainDestination> =
-    if (booleanResource(R.bool.shizuku_tethering_enabled)) drawerItems
-    else drawerItems.filterNot { it == MainDestination.Tethering }
+private val tetheringDrawerItems = drawerItems.toMutableList().apply {
+    add(indexOf(MainDestination.BackupRestore) + 1, MainDestination.Tethering)
+}
 
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
-    val items = mainDrawerItems()
+    val items = if (booleanResource(R.bool.shizuku_tethering_enabled)) tetheringDrawerItems else drawerItems
 
     ModalDrawerSheet(
         drawerState = drawerState,
