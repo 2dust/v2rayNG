@@ -11,7 +11,7 @@ on:
       - master
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -23,6 +23,7 @@ jobs:
       with:
         submodules: 'recursive'
         fetch-depth: '0'
+        persist-credentials: false
 
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
@@ -133,6 +134,8 @@ jobs:
     needs: build
     runs-on: ubuntu-26.04
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    permissions:
+      contents: write # upload-release-action uploads the APKs, their signatures and the public key to the release
 
     steps:
       - name: Download APK artifacts

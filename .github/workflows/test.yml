@@ -9,6 +9,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -27,6 +30,7 @@ jobs:
         with:
           submodules: 'recursive'
           fetch-depth: '0'
+          persist-credentials: false
 
       - name: Set up JDK 21
         uses: actions/setup-java@v6
