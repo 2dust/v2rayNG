@@ -412,22 +412,20 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             return waitForReplacementLaunchLocked(newSession)
         } catch (error: Throwable) {
             // The old downstreams were confirmed stopped. createRoutingLocked owns rollback.
-            finishFailedAdoptionLocked(recovering)
-            val detail = rootCauseMessage(error)
-            Log.e(TAG, "Unable to start v2rayNG tethering routing: $detail", error)
-            setRoutingError(detail)
-            return RESULT_ROUTING_FAILED
+            return failRouteCreationLocked(error, recovering)
         }
 
         // The route is committed. Unexpected restore errors must leave a stoppable session.
         routingIntent = RoutingIntent.MANAGED
         newSession.appliedLaunchId = launchId
         return try {
-            restoreOrDeferLocked(newSession, requireCurrent)?.let { failedTypes ->
+            restoreOrDeferLocked(newSession, requireCurrent) { launchConfig }?.let { failedTypes ->
                 finishRestoreLocked(newSession, failedTypes, synchronous = !recovering)
             } ?: if (newSession.pendingWifiStart) RESULT_WAITING_FOR_CORE else RESULT_OK
         } catch (_: SupersededCoreLaunch) {
             waitForReplacementLaunchLocked(newSession)
+        } catch (error: RouteRenewalFailed) {
+            failRouteCreationLocked(error, recovering)
         } catch (error: Throwable) {
             failRoutingSynchronizationLocked(error)
             if (newSession.pendingWifiStart) RESULT_WAITING_FOR_CORE else RESULT_OK
@@ -440,13 +438,18 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         return if (session.pendingWifiStart) RESULT_WAITING_FOR_CORE else RESULT_OK
     }
 
-    private fun finishFailedAdoptionLocked(recovering: Boolean) {
+    private fun failRouteCreationLocked(error: Throwable, recovering: Boolean): Int {
         // A retry of this enabled token must remember only the downstreams we stopped.
         // Explicit Stop still clears it, and must not admit a delayed recovery afterward.
         if (!recovering) routingSession = null
         // Only called after Android confirmed shutdown and setup released the attempted route.
         routingIntent = if (recovering) RoutingIntent.RECOVERY_ROLLED_BACK else RoutingIntent.IDLE
         clearCoreLifetimeWatchLocked()
+        val detail = rootCauseMessage(error)
+        Log.e(TAG, "Unable to start v2rayNG tethering routing: $detail", error)
+        setRoutingError(detail)
+        if (recovering && error is RouteRenewalFailed) restoreWarning = RESULT_ROUTING_FAILED
+        return RESULT_ROUTING_FAILED
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -631,8 +634,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         val requireCurrent = { requireCurrentLaunch(coreLease, launchId) }
         runCatching {
             val needsApply = session.appliedLaunchId != launchId || !isRoutingReadyLocked()
-            if (needsApply) {
-                val launchConfig = HotspotRoutingLaunchConfig(
+            val launchConfig by lazy(LazyThreadSafetyMode.NONE) {
+                HotspotRoutingLaunchConfig(
                     useHev = useHev,
                     profileName = profileName,
                     engineContent = readEngineConfig(coreLease, launchId),
@@ -640,12 +643,16 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
                     ipv6Enabled = ipv6Enabled,
                     xudpKey = session.xudpKey,
                 )
+            }
+            if (needsApply) {
+                // Read and validate the configuration before changing the lease owner.
+                val config = launchConfig
                 watchCoreLifetimeLocked(coreLease)
-                applyRoutingConfigLocked(launchConfig, session, requireCurrent)
+                applyRoutingConfigLocked(config, session, requireCurrent)
                 session.appliedLaunchId = launchId
             }
             if (needsApply || session.pendingRestoreTypes != 0) {
-                restoreOrDeferLocked(session, requireCurrent)?.let { failedTypes ->
+                restoreOrDeferLocked(session, requireCurrent) { launchConfig }?.let { failedTypes ->
                     finishRestoreLocked(session, failedTypes)
                     if (failedTypes == 0) Log.i(TAG, "Hotspot routing synchronized on ${testInterfaceName.orEmpty()}")
                 }
@@ -659,6 +666,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
                 if (session.appliedLaunchId == null || session.appliedLaunchId == launchId) {
                     pauseForCoreRestartLocked(session, "Main core launch changed")
                 }
+            } else if (it is RouteRenewalFailed) {
+                failRouteCreationLocked(it, recovering = true)
             } else if (coreLease.isCurrentLaunch(launchId)) {
                 failRoutingSynchronizationLocked(it)
             }
@@ -675,6 +684,9 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     }
 
     private class SupersededCoreLaunch : IllegalStateException("Main core launch was superseded")
+
+    // Unlike a downstream start failure, failed publication leaves no route to acknowledge.
+    private class RouteRenewalFailed(cause: Throwable) : Exception(cause)
 
     private fun acknowledgeAppliedLaunch(lease: ICoreTetheringLease, launchId: String, applyRequestId: String) {
         val session = routingSession ?: return
@@ -836,9 +848,11 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     }
 
     /** Null means Android could not supply active downstreams; no restore was attempted. */
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun restoreTetheringTypesLocked(
         session: RoutingSession,
         requireCurrentLaunch: () -> Unit,
+        config: () -> HotspotRoutingLaunchConfig,
     ): Int? {
         requireCurrentLaunch()
         val activeTypes = getActiveTetheringTypes()
@@ -850,7 +864,20 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         var failedTypes = 0
         forEachTetheringType(types) { type, bit ->
             requireCurrentLaunch()
-            val result = startTetheringTypeLocked(type, alreadyEnabled = activeTypes and bit != 0, requireCurrentLaunch)
+            val first = startTetheringTypeAttemptLocked(type, activeTypes and bit != 0)
+            val result = retryWrongUpstream(first, soleTarget = types == bit) { renew ->
+                Log.w(TAG, "Waiting before retrying protected tethering type $type")
+                if (!sleepUnlessInterrupted(UPSTREAM_RETRY_DELAY_MILLIS)) return@retryWrongUpstream null
+                requireCurrentLaunch()
+                if (renew) {
+                    // This downstream was confirmed stopped. Retain its restore intent if
+                    // creating the replacement fails or a newer main launch takes over.
+                    session.restoreAfterRebuild = session.restoreAfterRebuild or bit
+                    renewIdleRouteLocked(session, config, requireCurrentLaunch)
+                    requireCurrentLaunch()
+                }
+                startTetheringTypeAttemptLocked(type, alreadyEnabled = false)
+            }
             // A failed start has its own cleanup/warning. Do not silently try it again later.
             session.restoreAfterRebuild = session.restoreAfterRebuild and bit.inv()
             if (result == RESULT_OK) {
@@ -870,8 +897,36 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         return failedTypes
     }
 
-    private fun restoreOrDeferLocked(session: RoutingSession, requireCurrentLaunch: () -> Unit): Int? {
-        val result = restoreTetheringTypesLocked(session, requireCurrentLaunch)
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun renewIdleRouteLocked(
+        session: RoutingSession, config: () -> HotspotRoutingLaunchConfig, requireCurrentLaunch: () -> Unit,
+    ) {
+        fun downstreamsOff() = getActiveTetheringTypes() == 0 && pendingTetheringTypes == 0
+        if (!downstreamsOff()) return
+        val launchId = session.appliedLaunchId ?: throw SupersededCoreLaunch()
+        val currentConfig = config()
+        requireCurrentLaunch()
+        // Both config and launch checks can cross Binder. Check downstreams last before releasing the TUN.
+        if (!downstreamsOff()) return
+        try {
+            createRoutingLocked(currentConfig, requireCurrentLaunch)
+        } catch (stale: SupersededCoreLaunch) {
+            throw stale
+        } catch (error: Throwable) {
+            throw RouteRenewalFailed(error)
+        }
+        requireCurrentLaunch()
+        session.appliedLaunchId = launchId
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private fun restoreOrDeferLocked(
+        session: RoutingSession,
+        requireCurrentLaunch: () -> Unit,
+        config: () -> HotspotRoutingLaunchConfig,
+    ): Int? {
+        val restore = { restoreTetheringTypesLocked(session, requireCurrentLaunch, config) }
+        val result = restore()
         if (result != null || session.pendingRestoreTypes == 0) {
             deferredRestore = null
             return result ?: 0
@@ -879,7 +934,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         if (deferredRestore == null) {
             val retry = DeferredTetheringRestore()
             deferredRestore = retry
-            scheduleRestoreRetryLocked(retry, session, requireCurrentLaunch)
+            scheduleRestoreRetryLocked(retry, session, requireCurrentLaunch, restore)
         }
         return null
     }
@@ -888,6 +943,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         retry: DeferredTetheringRestore,
         session: RoutingSession,
         requireCurrentLaunch: () -> Unit,
+        restore: () -> Int?,
     ) {
         // Shut down or replace the engine and it clears this retry. The local token supersedes
         // queued work; requireCurrentLaunch still checks the independent main-core Binder.
@@ -895,14 +951,14 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             synchronized(this) {
                 if (deferredRestore !== retry) return@synchronized
                 try {
-                    val result = if (isRoutingReadyLocked()) restoreTetheringTypesLocked(session, requireCurrentLaunch)
+                    val result = if (isRoutingReadyLocked()) restore()
                     else {
                         requireCurrentLaunch()
                         session.pendingRestoreTypes
                     }
                     val failedTypes = retry.finishOrRetry(result, session.pendingRestoreTypes)
                     if (failedTypes == null) {
-                        scheduleRestoreRetryLocked(retry, session, requireCurrentLaunch)
+                        scheduleRestoreRetryLocked(retry, session, requireCurrentLaunch, restore)
                         return@synchronized
                     }
                     deferredRestore = null
@@ -910,6 +966,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
                     finishRestoreLocked(session, failedTypes)
                 } catch (_: SupersededCoreLaunch) {
                     pauseForCoreRestartLocked(session, "Main core changed before deferred tethering restore")
+                } catch (error: RouteRenewalFailed) {
+                    failRouteCreationLocked(error, recovering = true)
                 } catch (error: Throwable) {
                     deferredRestore = null
                     if (restoreWarning == RESULT_OK) restoreWarning = RESULT_ROUTING_FAILED
@@ -995,18 +1053,6 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
      * its selected upstream are visible. A successful start is consequently not returned to the
      * app until the downstream is active and its actual upstream is exactly [testInterfaceName].
      */
-    private fun startTetheringTypeLocked(type: Int, alreadyEnabled: Boolean, requireCurrentLaunch: () -> Unit): Int {
-        val firstResult = startTetheringTypeAttemptLocked(type, alreadyEnabled)
-        return retryWrongUpstream(firstResult) {
-            // Android confirmed the downstream stopped. Let its upstream selection settle,
-            // then verify the main launch still owns this retry before starting it again.
-            Log.w(TAG, "Waiting before retrying protected tethering type $type")
-            if (!sleepUnlessInterrupted(UPSTREAM_RETRY_DELAY_MILLIS)) return firstResult
-            requireCurrentLaunch()
-            startTetheringTypeAttemptLocked(type, alreadyEnabled = false)
-        }
-    }
-
     private fun startTetheringTypeAttemptLocked(type: Int, alreadyEnabled: Boolean): Int {
         val rejection = upstreamRejections.get()
         val bit = tetheringTypeBit(type)
@@ -1517,10 +1563,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         private const val TEST_NETWORK_TIMEOUT_SECONDS = 15L
         private const val TETHERING_STATE_TIMEOUT_SECONDS = 10L
         private const val UPSTREAM_SELECTION_TIMEOUT_SECONDS = 5L
-        // Android can take several seconds to dismantle a rejected downstream and reconsider the
-        // preferred test network. Keep the delay type-agnostic so Wi-Fi, USB and other downstreams
-        // all use the same delay between attempts.
-        private const val UPSTREAM_RETRY_DELAY_MILLIS = 8_000L
+        // Debounce rapid starts; safety depends on confirmed shutdown and publication, not this delay.
+        private const val UPSTREAM_RETRY_DELAY_MILLIS = 500L
         private const val TETHERING_STATE_POLL_MILLIS = 200L
         private const val RESTORE_RETRY_DELAY_MILLIS = 500L
 
@@ -1562,11 +1606,11 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
 
 private const val MAX_WRONG_UPSTREAM_RETRIES = 5
 
-internal inline fun retryWrongUpstream(firstResult: Int, retry: () -> Int): Int {
+internal inline fun retryWrongUpstream(firstResult: Int, soleTarget: Boolean, retry: (renewIfIdle: Boolean) -> Int?): Int {
     var result = firstResult
-    repeat(MAX_WRONG_UPSTREAM_RETRIES) {
+    for (attempt in 1..MAX_WRONG_UPSTREAM_RETRIES) {
         if (result != ShizukuTetheringService.RESULT_UNPROTECTED_UPSTREAM) return result
-        result = retry()
+        result = retry(soleTarget && attempt % 2 == 0) ?: return result
     }
     return result
 }
