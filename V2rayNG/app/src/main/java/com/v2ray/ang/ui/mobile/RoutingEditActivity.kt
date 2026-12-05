@@ -1,9 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
-import android.app.Activity
 import android.os.Bundle
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -23,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -115,17 +109,15 @@ fun RoutingEditScreen(
     onSave: (RulesetItem) -> Unit,
     onDelete: () -> Unit
 ) {
-    val context = LocalContext.current
-    val processSelectTitle = stringResource(R.string.routing_settings_process_select)
     val scrollState = rememberScrollState()
 
     var remarks by rememberSaveable { mutableStateOf(initial?.remarks ?: "") }
     var isRemarksError by rememberSaveable { mutableStateOf(false) }
     var locked by rememberSaveable { mutableStateOf(initial?.locked == true) }
-    var domain by rememberSaveable { mutableStateOf(initial?.domain?.joinToString(",") ?: "") }
-    var ip by rememberSaveable { mutableStateOf(initial?.ip?.joinToString(",") ?: "") }
-    var processText by rememberSaveable { mutableStateOf(initial?.process?.joinToString(",") ?: "") }
-    var protocol by rememberSaveable { mutableStateOf(initial?.protocol?.joinToString(",") ?: "") }
+    var domain by rememberSaveable { mutableStateOf(initial?.domain) }
+    var ip by rememberSaveable { mutableStateOf(initial?.ip) }
+    var process by rememberSaveable { mutableStateOf(initial?.process) }
+    var protocol by rememberSaveable { mutableStateOf(initial?.protocol) }
     var network by rememberSaveable { mutableStateOf(initial?.network ?: "") }
     var port by rememberSaveable { mutableStateOf(initial?.port ?: "") }
     var outboundTag by rememberSaveable {
@@ -135,40 +127,15 @@ fun RoutingEditScreen(
     var showOutboundDialog by rememberSaveable { mutableStateOf(false) }
     val selectedNetwork = network.ifBlank { "tcp,udp" }
 
-    val processPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val selectedPackages = AppPickerActivity.getSelectedPackages(result.data)
-            processText = selectedPackages.joinToString(",")
-        }
-    }
-
     fun buildRuleset(): RulesetItem {
         val rulesetItem = SettingsManager.getRoutingRuleset(position) ?: RulesetItem()
         rulesetItem.apply {
             this.remarks = remarks
             this.locked = locked
-            this.domain = domain.nullIfBlank()
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.takeIf { it.isNotEmpty() }
-            this.ip = ip.nullIfBlank()
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.takeIf { it.isNotEmpty() }
-            this.process = processText.nullIfBlank()
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.takeIf { it.isNotEmpty() }
-            this.protocol = protocol.nullIfBlank()
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.takeIf { it.isNotEmpty() }
+            this.domain = domain
+            this.ip = ip
+            this.process = process
+            this.protocol = protocol
             this.port = port.nullIfBlank()
             this.network = network.nullIfBlank()
             this.outboundTag = outboundTag.trim().ifEmpty { TAG_PROXY }
@@ -236,61 +203,41 @@ fun RoutingEditScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            FormTextField(
+            RoutingValueEditor(
                 label = stringResource(R.string.routing_settings_domain),
-                placeholder = stringResource(R.string.routing_settings_comma_tip),
-                value = domain,
-                onValueChange = { domain = it }
+                values = domain.orEmpty(),
+                onValuesChange = { domain = it.ifEmpty { null } }
             )
-            FormTextField(
+            RoutingValueEditor(
                 label = stringResource(R.string.routing_settings_ip),
-                placeholder = stringResource(R.string.routing_settings_comma_tip),
-                value = ip,
-                onValueChange = { ip = it }
-            )
-            FormTextField(
-                label = stringResource(R.string.routing_settings_process),
-                placeholder = stringResource(R.string.routing_settings_comma_tip),
-                value = processText,
-                onValueChange = { processText = it },
-                enabled = canUseProcess
+                values = ip.orEmpty(),
+                onValuesChange = { ip = it.ifEmpty { null } }
             )
             if (canUseProcess) {
-                TextButton(
-                    onClick = {
-                        val current = processText
-                            .split(",")
-                            .map { it.trim() }
-                            .filter { it.isNotEmpty() }
-                            .distinct()
-                        processPickerLauncher.launch(
-                            AppPickerActivity.createIntent(
-                                context = context,
-                                selectedPackages = current,
-                                title = processSelectTitle
-                            )
-                        )
-                    },
-                    modifier = Modifier.padding(start = 16.dp)
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_per_apps_24dp),
-                        contentDescription = null
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(processSelectTitle)
-                }
+                RoutingValueEditor(
+                    label = stringResource(R.string.routing_settings_process),
+                    values = process.orEmpty(),
+                    onValuesChange = { process = it.ifEmpty { null } },
+                    pickPackages = true
+                )
+            } else {
+                FormTextField(
+                    label = stringResource(R.string.routing_settings_process),
+                    value = process.orEmpty().joinToString(","),
+                    onValueChange = {},
+                    enabled = false
+                )
             }
             FormTextField(
                 label = stringResource(R.string.routing_settings_port),
                 value = port,
                 onValueChange = { port = it }
             )
-            FormTextField(
+            RoutingValueEditor(
                 label = stringResource(R.string.routing_settings_protocol),
-                placeholder = stringResource(R.string.routing_settings_protocol_tip),
-                value = protocol,
-                onValueChange = { protocol = it }
+                values = protocol.orEmpty(),
+                onValuesChange = { protocol = it.ifEmpty { null } },
+                entryHint = stringResource(R.string.routing_settings_protocol_tip)
             )
             FormDropdownField(
                 label = stringResource(R.string.routing_settings_network),

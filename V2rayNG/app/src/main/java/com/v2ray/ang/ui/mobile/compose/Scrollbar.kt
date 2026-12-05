@@ -160,8 +160,12 @@ fun Modifier.horizontalScrollbar(scrollState: ScrollState, config: ScrollbarConf
     }
 }
 
-fun Modifier.verticalScrollbar(lazyListState: LazyListState, config: ScrollbarConfig = ScrollbarConfig()): Modifier = composed {
-    val alpha = rememberScrollbarAlpha(lazyListState, config) {
+fun Modifier.verticalScrollbar(
+    lazyListState: LazyListState,
+    config: ScrollbarConfig = ScrollbarConfig(),
+    alwaysVisible: Boolean = false,
+): Modifier = composed {
+    val animatedAlpha = if (alwaysVisible) null else rememberScrollbarAlpha(lazyListState, config) {
         lazyListState.firstVisibleItemIndex to lazyListState.firstVisibleItemScrollOffset
     }
     val thumbColor = scrollbarThumbColor(config)
@@ -169,14 +173,15 @@ fun Modifier.verticalScrollbar(lazyListState: LazyListState, config: ScrollbarCo
         drawContent()
         val layout = lazyListState.layoutInfo
         val visible = layout.visibleItemsInfo
-        if (alpha.value <= 0f || visible.isEmpty()) return@drawWithContent
+        val alpha = animatedAlpha?.value ?: 1f
+        if (alpha <= 0f || visible.isEmpty()) return@drawWithContent
         val viewport = layout.viewportSize.height.toFloat()
         val averageItemHeight = visible.sumOf { it.size } / visible.size.toFloat()
         val scrolled = visible.first().index * averageItemHeight + layout.viewportStartOffset - visible.first().offset
         val contentLength = averageItemHeight * layout.totalItemsCount
         val thumb = calculateThumb(viewport, contentLength, scrolled, config.minThumbSize.toPx())
             ?: return@drawWithContent
-        drawVerticalScrollbar(thumb, alpha.value, config, thumbColor)
+        drawVerticalScrollbar(thumb, alpha, config, thumbColor)
     }
 }
 
