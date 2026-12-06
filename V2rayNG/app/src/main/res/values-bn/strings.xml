@@ -402,6 +402,12 @@
     <string name="routing_settings_domain_strategy">ডোমেইন কৌশল</string>
     <string name="routing_settings_title">রাউটিং সেটিংস</string>
     <string name="routing_settings_tips">সব নির্ধারিত মিলের শর্ত একসঙ্গে পূরণ হলেই কেবল নিয়মটি প্রয়োগ হবে (AND)। নিয়মগুলি ওপর থেকে নিচে পরীক্ষা করা হয়; প্রথম মিলে যাওয়া নিয়মটি প্রয়োগ করা হয়।</string>
+    <string name="routing_bulk_edit">একসঙ্গে সম্পাদনা</string>
+    <string name="routing_add_entry">এন্ট্রি যোগ করুন</string>
+    <string name="routing_no_matches">কোনও মিল নেই</string>
+    <string name="routing_delete_entry">%1$s মুছুন</string>
+    <string name="routing_comma_separated">কমা দিয়ে পৃথক</string>
+    <string name="routing_one_per_line">প্রতি লাইনে একটি এন্ট্রি</string>
     <string name="routing_settings_comma_tip">একাধিক এন্ট্রি কমা (,) দিয়ে আলাদা করুন।</string>
     <string name="routing_settings_save">সেভ করুন</string>
     <string name="routing_settings_delete">মুছে ফেলুন</string>

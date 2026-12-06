@@ -403,6 +403,12 @@
     <string name="routing_settings_domain_strategy">Domen strategiyası</string>
     <string name="routing_settings_title">Marşrutlaşdırma Tənzimləmələri</string>
     <string name="routing_settings_tips">Qayda yalnız bütün konfiqurasiya edilmiş uyğunlaşma şərtləri yerinə yetirildikdə (VƏ) tətbiq olunur. Qaydalar yuxarıdan aşağıya doğru yoxlanılır; uyğun gələn ilk qayda tətbiq edilir.</string>
+    <string name="routing_bulk_edit">Toplu redaktə</string>
+    <string name="routing_add_entry">Element əlavə et</string>
+    <string name="routing_no_matches">Uyğun nəticə yoxdur</string>
+    <string name="routing_delete_entry">%1$s elementini sil</string>
+    <string name="routing_comma_separated">Vergüllə ayrılmış</string>
+    <string name="routing_one_per_line">Hər sətirdə bir element</string>
     <string name="routing_settings_comma_tip">Çoxsaylı daxiletmələri vergüllə (,) ayırın.</string>
     <string name="routing_settings_save">Saxla</string>
     <string name="routing_settings_delete">Təmizlə</string>

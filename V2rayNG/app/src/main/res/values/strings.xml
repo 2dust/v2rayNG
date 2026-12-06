@@ -402,6 +402,12 @@
     <string name="routing_settings_domain_strategy">Domain strategy</string>
     <string name="routing_settings_title">Routing Settings</string>
     <string name="routing_settings_tips">A rule applies only when every configured matching condition is satisfied (AND). Rules are checked from top to bottom; the first matching rule is applied.</string>
+    <string name="routing_bulk_edit">Bulk text edit</string>
+    <string name="routing_add_entry">Add entry</string>
+    <string name="routing_no_matches">No matches</string>
+    <string name="routing_delete_entry">Delete %1$s</string>
+    <string name="routing_comma_separated">Comma-separated</string>
+    <string name="routing_one_per_line">One entry per line</string>
     <string name="routing_settings_comma_tip">Separate multiple entries with commas (,).</string>
     <string name="routing_settings_save">Save</string>
     <string name="routing_settings_delete">Clear</string>

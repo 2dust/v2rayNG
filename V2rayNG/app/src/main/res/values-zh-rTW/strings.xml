@@ -400,6 +400,12 @@
     <string name="routing_settings_domain_strategy">網域策略</string>
     <string name="routing_settings_title">路由設定</string>
     <string name="routing_settings_tips">一條規則只有在所有已設定的比對條件同時符合時才會生效（AND）。規則會由上而下檢查，並套用第一條符合的規則。</string>
+    <string name="routing_bulk_edit">批次編輯</string>
+    <string name="routing_add_entry">新增項目</string>
+    <string name="routing_no_matches">沒有符合的項目</string>
+    <string name="routing_delete_entry">刪除 %1$s</string>
+    <string name="routing_comma_separated">以逗號分隔</string>
+    <string name="routing_one_per_line">每行一個項目</string>
     <string name="routing_settings_comma_tip">多個項目請用逗號（,）分隔。</string>
     <string name="routing_settings_save">儲存</string>
     <string name="routing_settings_delete">清除</string>

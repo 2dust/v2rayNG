@@ -402,6 +402,12 @@
     <string name="routing_settings_domain_strategy">استراتژی دامنه</string>
     <string name="routing_settings_title">تنظیمات مسیریابی</string>
     <string name="routing_settings_tips">یک قانون فقط زمانی اعمال می‌شود که همهٔ شرط‌های تطبیق واردشده هم‌زمان برقرار باشند (AND). قوانین از بالا به پایین بررسی می‌شوند و نخستین قانون منطبق اعمال می‌شود.</string>
+    <string name="routing_bulk_edit">ویرایش گروهی</string>
+    <string name="routing_add_entry">افزودن مورد</string>
+    <string name="routing_no_matches">موردی یافت نشد</string>
+    <string name="routing_delete_entry">حذف %1$s</string>
+    <string name="routing_comma_separated">جداشده با ویرگول</string>
+    <string name="routing_one_per_line">هر مورد در یک خط</string>
     <string name="routing_settings_comma_tip">چند ورودی را با کاما (,) جدا کنید.</string>
     <string name="routing_settings_save">ذخیره</string>
     <string name="routing_settings_delete">حذف</string>

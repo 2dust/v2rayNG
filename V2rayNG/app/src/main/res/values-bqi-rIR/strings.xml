@@ -402,6 +402,12 @@
     <string name="routing_settings_domain_strategy">نشقه دامنه</string>
     <string name="routing_settings_title">سامووا تور جوستن</string>
     <string name="routing_settings_tips">ی قانووݩ تینا زمووی ائمال ابۊ ک پوی شرتا ی جۊر بیڌه و من ٱووڌه هوم زمووݩ برقرار بۊن  (AND). قانووا ز روء و بلم واجۊری ابۊن وو ٱولین قانووݩ ی جۊر، ائمال ابۊ.</string>
+    <string name="routing_bulk_edit">ویرایش گروهی</string>
+    <string name="routing_add_entry">اضافه کردن مورد</string>
+    <string name="routing_no_matches">موردی پیدا نبو</string>
+    <string name="routing_delete_entry">پاک کردن %1$s</string>
+    <string name="routing_comma_separated">جدا کردن با ویرگول</string>
+    <string name="routing_one_per_line">هر مورد تو یه خط</string>
     <string name="routing_settings_comma_tip">چنتا مقدار ن وا کاما (,) ز یک جوڌا کۊنین.</string>
     <string name="routing_settings_save">زفت کردن</string>
     <string name="routing_settings_delete">روفتن</string>

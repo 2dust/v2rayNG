@@ -410,6 +410,12 @@
     <string name="routing_settings_domain_strategy">استراتيجية النطاق</string>
     <string name="routing_settings_title">إعدادات التوجيه</string>
     <string name="routing_settings_tips">لا تُطبَّق القاعدة إلا إذا تحققت جميع شروط المطابقة المحددة معًا (AND). تُفحص القواعد من الأعلى إلى الأسفل، وتُطبَّق أول قاعدة متطابقة.</string>
+    <string name="routing_bulk_edit">تعديل جماعي</string>
+    <string name="routing_add_entry">إضافة عنصر</string>
+    <string name="routing_no_matches">لا توجد نتائج مطابقة</string>
+    <string name="routing_delete_entry">حذف %1$s</string>
+    <string name="routing_comma_separated">مفصولة بفواصل</string>
+    <string name="routing_one_per_line">عنصر واحد في كل سطر</string>
     <string name="routing_settings_comma_tip">افصل بين الإدخالات المتعددة بفواصل (,).</string>
     <string name="routing_settings_save">حفظ</string>
     <string name="routing_settings_delete">مسح</string>
