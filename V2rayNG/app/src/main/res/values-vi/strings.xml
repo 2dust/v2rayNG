@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">Xoá cấu hình lỗi</string>
     <string name="title_export_all">Xuất cấu hình vào bảng tạm</string>
     <string name="title_sub_setting">Gói đăng ký</string>
+    <string name="action_add_subscription">Thêm gói đăng ký</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_update_subscriptions">Cập nhật các gói đăng ký</string>
     <string name="sub_setting_remarks">Tên gói đăng ký</string>
     <string name="sub_setting_url">URL gói đăng ký (không bắt buộc)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -555,6 +558,7 @@
     <string name="acc_stop">Dừng dịch vụ</string>
     <string name="acc_back">Quay lại</string>
     <string name="acc_search">Tìm kiếm</string>
+    <string name="acc_invalid_field_value">Giá trị không hợp lệ</string>
     <string name="acc_add">Thêm cấu hình</string>
     <string name="acc_more">Tùy chọn khác</string>
     <string name="acc_selected_server">Selected</string>

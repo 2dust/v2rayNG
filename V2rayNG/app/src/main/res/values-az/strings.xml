@@ -353,6 +353,9 @@
     <string name="title_del_invalid_config">Yararsız konfiqurasiyaları sil</string>
     <string name="title_export_all">Konfiqurasiyaları mübadilə buferinə ixrac et</string>
     <string name="title_sub_setting">Abunəliklər</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -558,6 +561,7 @@
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>

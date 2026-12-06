@@ -350,6 +350,9 @@
     <string name="title_del_invalid_config">Excluir configurações inválidas</string>
     <string name="title_export_all">Exportar configurações para a área de transferência</string>
     <string name="title_sub_setting">Assinaturas</string>
+    <string name="action_add_subscription">Adicionar assinatura</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_update_subscriptions">Atualizar assinaturas</string>
     <string name="sub_setting_remarks">Observações</string>
     <string name="sub_setting_url">URL opcional</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -555,6 +558,7 @@
     <string name="acc_stop">Parar serviço</string>
     <string name="acc_back">Voltar</string>
     <string name="acc_search">Pesquisar</string>
+    <string name="acc_invalid_field_value">Valor inválido</string>
     <string name="acc_add">Adicionar configuração</string>
     <string name="acc_more">Mais opções</string>
     <string name="acc_selected_server">Selecionado</string>

@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">Удалить нерабочие профили</string>
     <string name="title_export_all">Экспорт профилей в буфер обмена</string>
     <string name="title_sub_setting">Группы</string>
+    <string name="action_add_subscription">Добавить подписку</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_update_subscriptions">Обновить подписки</string>
     <string name="sub_setting_remarks">Название</string>
     <string name="sub_setting_url">URL (необязательно)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -561,6 +564,7 @@
     <string name="acc_stop">Остановить службу</string>
     <string name="acc_back">Назад</string>
     <string name="acc_search">Поиск</string>
+    <string name="acc_invalid_field_value">Недопустимое значение</string>
     <string name="acc_add">Добавить профиль</string>
     <string name="acc_more">Дополнительные параметры</string>
     <string name="acc_selected_server">Выбран</string>

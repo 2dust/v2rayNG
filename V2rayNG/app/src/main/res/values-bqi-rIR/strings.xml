@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">پاک کردن کانفیگا نا موئتبر بونکۊ سکویی</string>
     <string name="title_export_all">و در کشیڌن کانفیگا من کلیپ بورد</string>
     <string name="title_sub_setting">اشتراکا</string>
+    <string name="action_add_subscription">ٱووردن اشتراک</string>
+    <string name="action_share">همرسانی</string>
+    <string name="action_update_subscriptions">ورۊ کردن اشتراکا</string>
     <string name="sub_setting_remarks">نیشتنا</string>
     <string name="sub_setting_url">نشۊوی اینترنتی اختیاری</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -557,6 +560,7 @@
     <string name="acc_stop">واڌاشتن سرویس</string>
     <string name="acc_back">وورگشتن</string>
     <string name="acc_search">پیتینیڌن</string>
+    <string name="acc_invalid_field_value">مقدار نا موئتبر هڌ</string>
     <string name="acc_add">ٱووردن کانفیگ</string>
     <string name="acc_more">گۊزینه یل قلوه</string>
     <string name="acc_selected_server">پسند وابیڌه</string>

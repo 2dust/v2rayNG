@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">حذف کانفیگ های نامعتبر گروه فعلی (ابتدا آزمایش کنید)</string>
     <string name="title_export_all">صادر کردن کانفیگ‌ها به کلیپ‌بورد</string>
     <string name="title_sub_setting">اشتراک‌ها</string>
+    <string name="action_add_subscription">افزودن اشتراک</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_update_subscriptions">به‌روزرسانی اشتراک‌ها</string>
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">URL اختیاری</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -557,6 +560,7 @@
     <string name="acc_stop">توقف سرویس</string>
     <string name="acc_back">بازگشت</string>
     <string name="acc_search">جستجو</string>
+    <string name="acc_invalid_field_value">مقدار نامعتبر</string>
     <string name="acc_add">افزودن کانفیگ</string>
     <string name="acc_more">گزینه‌های بیشتر</string>
     <string name="acc_selected_server">انتخاب شده</string>

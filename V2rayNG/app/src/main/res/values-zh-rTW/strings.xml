@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">刪除無效設定</string>
     <string name="title_export_all">將設定匯出至剪貼簿</string>
     <string name="title_sub_setting">訂閱分組</string>
+    <string name="action_add_subscription">新增訂閱</string>
+    <string name="action_share">分享</string>
+    <string name="action_update_subscriptions">更新訂閱</string>
     <string name="sub_setting_remarks">備註</string>
     <string name="sub_setting_url">URL（可選）</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -555,6 +558,7 @@
     <string name="acc_stop">停止服務</string>
     <string name="acc_back">返回</string>
     <string name="acc_search">搜尋</string>
+    <string name="acc_invalid_field_value">值無效</string>
     <string name="acc_add">新增設定</string>
     <string name="acc_more">更多選項</string>
     <string name="acc_selected_server">Selected</string>

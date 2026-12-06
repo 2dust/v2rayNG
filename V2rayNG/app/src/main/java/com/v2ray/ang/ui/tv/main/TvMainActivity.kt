@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.vm.MainViewModel
 import kotlin.math.roundToInt
@@ -23,8 +24,11 @@ class TvMainActivity : MainActivity() {
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, onAction) { destination ->
-                if (destination == MainDestination.Settings) startActivity(Intent(this, TvSettingsActivity::class.java))
-                else onNavigate(destination)
+                when (destination) {
+                    MainDestination.Settings -> startActivity(Intent(this, TvSettingsActivity::class.java))
+                    MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
+                    else -> onNavigate(destination)
+                }
             }
         }
     }

@@ -352,6 +352,9 @@
     <string name="title_del_invalid_config">حذف الإعدادات غير الصالحة</string>
     <string name="title_export_all">تصدير التكوينات إلى الحافظة</string>
     <string name="title_sub_setting">الاشتراكات</string>
+    <string name="action_add_subscription">إضافة اشتراك</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_update_subscriptions">تحديث الاشتراكات</string>
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">عنوان URL اختياري</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -565,6 +568,7 @@
     <string name="acc_stop">إيقاف الخدمة</string>
     <string name="acc_back">رجوع</string>
     <string name="acc_search">بحث</string>
+    <string name="acc_invalid_field_value">قيمة غير صالحة</string>
     <string name="acc_add">إضافة تكوين</string>
     <string name="acc_more">المزيد من الخيارات</string>
     <string name="acc_selected_server">Selected</string>
