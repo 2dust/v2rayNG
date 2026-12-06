@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ enum class MainDestination(@DrawableRes val iconRes: Int, @StringRes val labelRe
     Logcat(R.drawable.ic_logcat_24dp, R.string.title_logcat),
     CheckUpdate(R.drawable.ic_check_update_24dp, R.string.update_check_for_update),
     BackupRestore(R.drawable.ic_restore_24dp, R.string.title_configuration_backup_restore),
+    Tethering(R.drawable.ic_device_hub_24dp, R.string.title_tethering),
     About(R.drawable.ic_about_24dp, R.string.title_about)
 }
 
@@ -63,9 +65,14 @@ internal val drawerItems = primaryDrawerItems + listOf(
     MainDestination.About
 )
 
+private val tetheringDrawerItems = drawerItems.toMutableList().apply {
+    add(indexOf(MainDestination.BackupRestore) + 1, MainDestination.Tethering)
+}
+
 @Composable
 fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) -> Unit) {
     val drawerScrollState = rememberScrollState()
+    val items = if (booleanResource(R.bool.shizuku_tethering_enabled)) tetheringDrawerItems else drawerItems
 
     ModalDrawerSheet(
         drawerState = drawerState,
@@ -107,7 +114,7 @@ fun MainDrawerContent(drawerState: DrawerState, onNavigate: (MainDestination) ->
                     )
                 }
             }
-            drawerItems.forEachIndexed { index, item ->
+            items.forEachIndexed { index, item ->
                 if (index == primaryDrawerItems.size) AppDivider()
                 NavigationDrawerItem(
                     label = { Text(stringResource(item.labelRes)) },

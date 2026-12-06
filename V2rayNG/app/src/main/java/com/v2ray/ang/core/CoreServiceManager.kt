@@ -28,10 +28,13 @@ import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
+import com.v2ray.ang.shizuku.TetheringCoreLifecycle
+import com.v2ray.ang.shizuku.TetheringCoreSync
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
@@ -49,10 +52,13 @@ object CoreServiceManager {
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
     private val mMsgReceive = ReceiveMessageHandler()
     private var currentConfig: ProfileItem? = null
+    private var currentProfileId = ""
     private var processFinder: XrayProcessFinder? = null
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
+    private var receiverContext: Context? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val coreLifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var isReloading = false
@@ -86,9 +92,9 @@ object CoreServiceManager {
     /**
      * Refer to the official documentation for [registerReceiver](https://developer.android.com/reference/androidx/core/content/ContextCompat#registerReceiver(android.content.Context,android.content.BroadcastReceiver,android.content.IntentFilter,int):
      * `registerReceiver(Context, BroadcastReceiver, IntentFilter, int)`.
-     * Starts the V2Ray core service.
+     * Starts the V2Ray core service. VPN preparation runs only after admission and port selection.
      */
-    fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
+    fun startCoreLoop(prepareVpn: (() -> ParcelFileDescriptor)?): Boolean {
         if (isRunning()) {
             LogUtil.w(AppConfig.TAG, "StartCore-Manager: Core already running")
             return false
@@ -100,33 +106,40 @@ object CoreServiceManager {
             return false
         }
 
-        try {
-            doStartCoreLoop(service, vpnInterface)
-            return true
-        } catch (e: Exception) {
-            val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
-            NotificationManager.cancelNotification()
-            return false
+        return TetheringCoreLifecycle.runLaunch(service, permit = { !isRunning() }) { attempt ->
+            try {
+                doStartCoreLoop(service, prepareVpn, attempt)
+                true
+            } catch (e: Exception) {
+                TetheringCoreLifecycle.ifCurrent(attempt) {
+                    val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
+                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
+                    if (attempt != null) TetheringCoreSync.onStartFailed(service, message)
+                    releaseCoreResources(service, "start-failure", awaitNativeStop = attempt != null)
+                    unregisterCoreReceiver(service, "start-failure")
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
+                    NotificationManager.cancelNotification()
+                }
+                false
+            }
         }
     }
 
     @Throws(Exception::class)
-    private fun doStartCoreLoop(service: Service, vpnInterface: ParcelFileDescriptor?) {
-        val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE)
-        mFilter.addAction(Intent.ACTION_SCREEN_ON)
-        mFilter.addAction(Intent.ACTION_SCREEN_OFF)
-        mFilter.addAction(Intent.ACTION_USER_PRESENT)
-        ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
-
-        currentVpnInterface = vpnInterface
-        launchCore(service, vpnInterface)
-        startNetworkMonitor(service)
+    private fun doStartCoreLoop(service: Service, prepareVpn: (() -> ParcelFileDescriptor)?, attempt: Long?) {
+        TetheringCoreLifecycle.requireCurrent(attempt) {
+            registerCoreReceiver(TetheringCoreLifecycle.receiverContext(service))
+            // Select once, before the VPN builder and HEV read the port. Reloads reuse it.
+            SettingsManager.refreshRuntimeSocksPort()
+        }
+        val vpnInterface = prepareVpn?.invoke()
+        TetheringCoreLifecycle.requireCurrent(attempt) { currentVpnInterface = vpnInterface }
+        launchCore(service, vpnInterface, attempt)
+        TetheringCoreLifecycle.requireCurrent(attempt) { startNetworkMonitor(service) }
     }
 
     @Throws(Exception::class)
-    private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, isReload: Boolean = false) {
+    private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, attempt: Long?, isReload: Boolean = false) {
         val guid = MmkvManager.getSelectServer() ?: error("No server selected")
         val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
@@ -137,7 +150,7 @@ object CoreServiceManager {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
 
-        currentConfig = config
+        val usesHevTun = SettingsManager.isUsingHevTun()
         var tunFd = vpnInterface?.fd ?: 0
         val dialerMode = BrowserDialerMode.from(config.browserDialerMode)
         val dialerAddr = if (dialerMode != null) {
@@ -145,13 +158,17 @@ object CoreServiceManager {
         } else {
             ""
         }
-        if (SettingsManager.isUsingHevTun()) {
+        if (usesHevTun) {
             tunFd = 0
         }
 
-        NotificationManager.showNotification(currentConfig)
-        if (dialerAddr.isNotNullEmpty()) {
-            CoreNativeManager.reconcileBrowserDialer(dialerAddr)
+        TetheringCoreLifecycle.requireCurrent(attempt) {
+            currentProfileId = guid
+            currentConfig = config
+            NotificationManager.showNotification(currentConfig)
+            if (dialerAddr.isNotNullEmpty()) {
+                CoreNativeManager.reconcileBrowserDialer(dialerAddr)
+            }
         }
         coreController.startLoop(result.content, tunFd)
 
@@ -159,71 +176,107 @@ object CoreServiceManager {
             error("Core failed to start")
         }
 
-        if (browserDialer != null) {
-            browserDialer!!.stop()
-            browserDialer = null
-        }
-        when (dialerMode) {
-            BrowserDialerMode.OKHTTP -> {
-                browserDialer = DialerNativeService()
-                browserDialer!!.start(service, dialerAddr)
+        TetheringCoreLifecycle.requireCurrent(attempt) {
+            if (browserDialer != null) {
+                browserDialer!!.stop()
+                browserDialer = null
             }
+            when (dialerMode) {
+                BrowserDialerMode.OKHTTP -> {
+                    browserDialer = DialerNativeService()
+                    browserDialer!!.start(service, dialerAddr)
+                }
 
-            BrowserDialerMode.WEBVIEW -> {
-                browserDialer = DialerWebviewService()
-                browserDialer!!.start(service, dialerAddr)
+                BrowserDialerMode.WEBVIEW -> {
+                    browserDialer = DialerWebviewService()
+                    browserDialer!!.start(service, dialerAddr)
+                }
+
+                else -> {}
             }
-
-            else -> {}
+            if (attempt != null) TetheringCoreSync.onStarted(service, guid, config.remarks.orEmpty(), result.content, usesHevTun)
+            if (!isReload) {
+                MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+            }
+            NotificationManager.startSpeedNotification()
+            LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
         }
-
-        if (!isReload) {
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
-        }
-        NotificationManager.startSpeedNotification()
-        LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
     }
 
     /**
      * Stops the V2Ray core service.
-     * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
-     * @return True if the core was stopped successfully, false otherwise.
+     * Unregisters the service receiver, stops notifications, and shuts down plugins.
      */
-    fun stopCoreLoop(): Boolean {
+    fun stopCoreLoop() = TetheringCoreLifecycle.withLaunchLock {
         connectionTestScope.coroutineContext.cancelChildren()
-        val service = getService() ?: return false
-
-        networkMonitor?.unregister()
-        networkMonitor = null
-        currentVpnInterface = null
-
-        if (isRunning()) {
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    coreController.stopLoop()
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
-                }
-            }
+        val service = getService()
+        if (service == null) {
+            TetheringCoreLifecycle.clearLaunch()
+            return@withLaunchLock
         }
-
-        // Close existing browser dialer
-        CoreNativeManager.reconcileBrowserDialer("")
-        if (browserDialer != null) {
-            browserDialer!!.stop()
-            browserDialer = null
-        }
+        val awaitNativeStop = TetheringCoreLifecycle.onStopping(service)
+        val teardown = releaseCoreResources(service, "stop", awaitNativeStop)
 
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
+        if (!TetheringCoreLifecycle.onStopped(service, teardown)) unregisterCoreReceiver(service, "stop")
+    }
 
-        try {
-            service.unregisterReceiver(mMsgReceive)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
+    private fun registerCoreReceiver(context: Context) {
+        if (receiverContext != null) return
+        val coreFilter = IntentFilter(AppConfig.BROADCAST_ACTION_SERVICE).apply {
+            addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_SCREEN_OFF)
+            addAction(Intent.ACTION_USER_PRESENT)
         }
+        ContextCompat.registerReceiver(context, mMsgReceive, coreFilter, Utils.receiverFlags())
+        receiverContext = context
+    }
 
-        return true
+    private fun unregisterCoreReceiver(service: Service, phase: String) {
+        val context = receiverContext ?: return
+        receiverContext = null
+        runCatching { context.unregisterReceiver(mMsgReceive) }
+            .onFailure {
+                LogUtil.e(
+                    AppConfig.TAG,
+                    "Core lifecycle failure: mode=${service.javaClass.simpleName} phase=$phase " +
+                        "profileId=$currentProfileId operation=unregister receiver",
+                    it,
+                )
+            }
+    }
+
+    private fun releaseCoreResources(service: Service, phase: String, awaitNativeStop: Boolean): Deferred<Unit>? {
+        networkMonitor?.unregister()
+        networkMonitor = null
+        currentVpnInterface = null
+        val teardown = stopNativeCoreAsync(service, phase, awaitNativeStop)
+        CoreNativeManager.reconcileBrowserDialer("")
+        runCatching { browserDialer?.stop() }
+            .onFailure {
+                LogUtil.e(
+                    AppConfig.TAG,
+                    "Core lifecycle failure: mode=${service.javaClass.simpleName} phase=$phase " +
+                        "profileId=$currentProfileId operation=stop browser dialer",
+                    it,
+                )
+            }
+        browserDialer = null
+        return teardown
+    }
+
+    private fun stopNativeCoreAsync(service: Service, phase: String, awaitNativeStop: Boolean): Deferred<Unit>? {
+        val profileId = currentProfileId
+        fun logFailure(error: Throwable) = LogUtil.e(
+            AppConfig.TAG,
+            "Core lifecycle failure: mode=${service.javaClass.simpleName} phase=$phase " +
+                "profileId=$profileId operation=stop native core",
+            error,
+        )
+        return TetheringCoreLifecycle.scheduleNativeStop(coreLifecycleScope, isRunning(), awaitNativeStop, ::logFailure) {
+            if (isRunning()) coreController.stopLoop()
+        }
     }
 
     /**
@@ -239,7 +292,7 @@ object CoreServiceManager {
         networkMonitor = NetworkMonitor(
             connectivity = connectivity,
             onUnderlyingNetworksChanged = { networks -> serviceControl?.get()?.setUnderlyingNetworks(networks) },
-            onHandover = { reloadCore() },
+            onHandover = { reloadCore(it) },
         ).also { it.register() }
     }
 
@@ -252,30 +305,39 @@ object CoreServiceManager {
      *
      * @return True if the core is running again.
      */
-    private fun reloadCore(): Boolean {
+    private fun reloadCore(owner: NetworkMonitor): Boolean {
         if (isReloading) return false
         val service = getService() ?: return false
         if (!isRunning()) return false
 
-        return try {
-            val tunFd = currentVpnInterface
-
+        var tunFd: ParcelFileDescriptor? = null
+        fun admitHandover(): Boolean {
+            if (isReloading || owner !== networkMonitor || !owner.isRegistered || getService() !== service || !isRunning()) return false
+            tunFd = currentVpnInterface
             isReloading = true
-            connectionTestScope.coroutineContext.cancelChildren()
-            LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
+            return true
+        }
+        return TetheringCoreLifecycle.runLaunch(service, permit = ::admitHandover, reload = true) { attempt ->
+            try {
+                connectionTestScope.coroutineContext.cancelChildren()
+                LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
-            coreController.stopLoop()
-            launchCore(service, tunFd, isReload = true)
+                coreController.stopLoop()
+                launchCore(service, tunFd, attempt, isReload = true)
 
-            LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
-            true
-        } catch (e: Exception) {
-            val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
-            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
-            false
-        } finally {
-            isReloading = false
+                LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
+                true
+            } catch (e: Exception) {
+                TetheringCoreLifecycle.ifCurrent(attempt) {
+                    val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
+                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
+                    if (attempt != null) TetheringCoreSync.onStartFailed(service, message)
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
+                }
+                false
+            } finally {
+                isReloading = false
+            }
         }
     }
 
@@ -494,9 +556,17 @@ object CoreServiceManager {
                     // nothing to do
                 }
 
+                AppConfig.MSG_QUERY_HOTSPOT_CONFIG ->
+                    TetheringCoreSync.sendCurrentSnapshot(
+                        serviceControl.getService(), isRunning(), intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID),
+                    )
+
+                AppConfig.MSG_SYNC_HOTSPOT_CONFIG ->
+                    TetheringCoreSync.synchronizeCurrentLaunch(serviceControl.getService())
+
                 AppConfig.MSG_STATE_STOP -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Stop service")
-                    serviceControl.stopService()
+                    if (!TetheringCoreLifecycle.cancelPendingRestart()) serviceControl.stopService()
                 }
 
                 AppConfig.MSG_STATE_RESTART -> {
@@ -505,14 +575,20 @@ object CoreServiceManager {
                     // daemon before stopping it instead of relying on possibly stale UI state.
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
 
-                    val pendingResult = goAsync()
-                    CoroutineScope(Dispatchers.Default).launch {
-                        try {
-                            serviceControl.stopService()
-                            delay(500L)
-                            LauncherManager.startService(serviceControl.getService())
-                        } finally {
-                            pendingResult.finish()
+                    val reply = goAsync()
+                    val service = serviceControl.getService()
+                    val protectedRestart = TetheringCoreLifecycle.restartIfNeeded(serviceControl, reply, currentProfileId) {
+                        unregisterCoreReceiver(service, it)
+                    }
+                    if (!protectedRestart) {
+                        coreLifecycleScope.launch {
+                            try {
+                                serviceControl.stopService()
+                                delay(500L)
+                                LauncherManager.startService(service)
+                            } finally {
+                                reply.finish()
+                            }
                         }
                     }
                 }
