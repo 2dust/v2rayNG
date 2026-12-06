@@ -652,10 +652,16 @@ class MainViewModel(
                     when {
                         count > 0 -> {
                             toast(getString(R.string.title_import_config_count, count))
-                            setupGroupTab(forceRefresh = true)
+                            setupGroupTab(forceRefresh = true).join()
+                            if (countSub > 0) {
+                                MmkvManager.decodeSubscriptions().lastOrNull()?.guid?.let { subscriptionIdChanged(it) }
+                            }
                         }
 
-                        countSub > 0 -> setupGroupTab(forceRefresh = true)
+                        countSub > 0 -> {
+                            setupGroupTab(forceRefresh = true).join()
+                            MmkvManager.decodeSubscriptions().lastOrNull()?.guid?.let { subscriptionIdChanged(it) }
+                        }
                         else -> toastError(R.string.toast_failure)
                     }
                 } catch (cancelled: CancellationException) {
