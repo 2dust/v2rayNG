@@ -375,7 +375,36 @@ object AngConfigManager {
                 LogUtil.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
             }
             return 0
-        } else if (!server.contains("outbounds") && server.contains("protocol")) {
+        }
+        if (server.trim().startsWith("[") && server.contains("protocol")) {
+            try {
+                val pairs = CustomOutboundFmt.parseArray(server)
+                val configs = pairs.map { (config, rawOutbound) ->
+                    config.subscriptionId = subid
+                    config.description = generateDescription(config)
+                    ParsedProfile(config, rawOutbound)
+                }.toMutableList()
+                val chainRemarks = configs.map { it.profile.remarks }.reversed()
+
+                if (chainRemarks.size > 1) {
+                    val chainConfig = ProfileItem.create(EConfigType.PROXYCHAIN)
+                    chainConfig.remarks = System.currentTimeMillis().toString()
+                    chainConfig.proxyChainProfileList = chainRemarks
+                    chainConfig.description = chainRemarks.joinToString(" -> ")
+                    chainConfig.subscriptionId = subid
+                    configs.add(ParsedProfile(chainConfig))
+                }
+
+                commitProfiles(configs.reversed(), subid, append)
+                return configs.size
+            } catch (e: ProfileStorageException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to parse custom outbound chain", e)
+            }
+            return 0
+        }
+        if (!server.contains("outbounds") && server.contains("protocol")) {
             try {
                 val (config, rawOutbound) = CustomOutboundFmt.parse(server)
                 config.subscriptionId = subid
