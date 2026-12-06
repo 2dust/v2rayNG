@@ -143,6 +143,8 @@ class MainViewModel(
 
                 AppConfig.MSG_MEASURE_CONFIG_CANCEL -> MainServiceEvent.MeasureConfigCancelled(requestId)
 
+                AppConfig.MSG_SUB_UPDATE_FINISH -> MainServiceEvent.SubUpdateFinish
+
                 else -> null
             }
             event?.let { mainServiceEventChannel.trySend(it) }
@@ -284,6 +286,10 @@ class MainViewModel(
                     cancelPendingTestResults()
                     resetTestStatus()
                 }
+            }
+
+            MainServiceEvent.SubUpdateFinish -> {
+                setupGroupTab(forceRefresh = true)
             }
         }
     }
