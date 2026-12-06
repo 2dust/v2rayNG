@@ -31,6 +31,7 @@ import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
 import kotlin.random.Random
 
 object SettingsManager {
@@ -169,6 +170,27 @@ object SettingsManager {
 
         rulesetList.removeAt(index)
         MmkvManager.encodeRoutingRulesets(rulesetList)
+    }
+
+    internal fun getRoutingRuleset(id: String): RulesetItem? =
+        MmkvManager.decodeRoutingRulesets()?.firstOrNull { it.id == id }
+
+    internal fun saveRoutingRuleset(id: String?, draft: RulesetItem): Boolean {
+        val rules = MmkvManager.decodeRoutingRulesets() ?: mutableListOf()
+        if (id == null) {
+            rules.add(0, draft.copy(id = UUID.randomUUID().toString()))
+        } else if (!rules.updateRoutingRule(id, draft, canUseProcessRouting())) {
+            return false
+        }
+        return MmkvManager.encodeRoutingRulesets(rules)
+    }
+
+    internal fun removeRoutingRuleset(id: String): Boolean {
+        val rules = MmkvManager.decodeRoutingRulesets() ?: return false
+        val index = rules.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        rules.removeAt(index)
+        return MmkvManager.encodeRoutingRulesets(rules)
     }
 
     /**
@@ -620,4 +642,12 @@ object SettingsManager {
             }
         }
     }
+}
+
+internal fun MutableList<RulesetItem>.updateRoutingRule(id: String, draft: RulesetItem, canUseProcess: Boolean): Boolean {
+    val index = indexOfFirst { it.id == id }
+    if (index < 0) return false
+    val stored = this[index]
+    this[index] = draft.copy(id = stored.id, enabled = stored.enabled, process = if (canUseProcess) draft.process else stored.process)
+    return true
 }
