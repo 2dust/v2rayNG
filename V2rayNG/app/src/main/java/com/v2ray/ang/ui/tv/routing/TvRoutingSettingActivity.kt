@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.tv.routing
 
-import android.content.Intent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
@@ -12,7 +11,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.RoutingType
-import com.v2ray.ang.ui.mobile.RoutingEditActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.vm.RoutingSettingsViewModel
 import kotlinx.coroutines.launch
@@ -65,15 +63,8 @@ class TvRoutingSettingActivity : HelperBaseComponentActivity() {
 
     private fun openEditor(id: String?) {
         if (editorNavigation == RoutingEditorNavigation.Editing) return
-        val editor = Intent(this, RoutingEditActivity::class.java)
-        if (id != null) {
-            // Adapt to the existing editor contract here; list actions use stable rule IDs.
-            val position = viewModel.editablePosition(id)
-            if (position < 0) return
-            editor.putExtra("position", position)
-        }
         editorNavigation = RoutingEditorNavigation.Editing
-        editorLauncher.launch(editor)
+        editorLauncher.launch(TvRoutingEditActivity.createIntent(this, id))
     }
 }
 

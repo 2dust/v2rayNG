@@ -80,7 +80,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
 
     internal suspend fun awaitRuleEdits() = ruleStorage.withLock { Unit }
 
-    internal fun editablePosition(id: String): Int =
+    private fun editablePosition(id: String): Int =
         rulesets.editableRulePosition(id, isLoading.value)
 
     internal fun setRuleEnabled(id: String, enabled: Boolean) {
