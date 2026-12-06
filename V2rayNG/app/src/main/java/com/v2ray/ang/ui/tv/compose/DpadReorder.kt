@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -56,7 +57,7 @@ internal enum class DpadReorderPhase { Idle, Pressed, MovingAwaitRelease, Moving
 internal enum class DpadReorderActivation { None, Click, StartedMoving, Dropped }
 
 @Stable
-internal class DpadReorderState {
+internal class DpadReorderState(private val onMoveFinished: () -> Unit = {}) {
     internal var phase by mutableStateOf(DpadReorderPhase.Idle)
         private set
 
@@ -232,10 +233,12 @@ internal class DpadReorderState {
     }
 
     private fun reset() {
+        val finishedMove = isMoving
         phase = DpadReorderPhase.Idle
         activeKey = null
         repeatQuietUntilMillis = Long.MIN_VALUE
         movingIndex = -1
+        if (finishedMove) onMoveFinished()
     }
 }
 
@@ -251,9 +254,11 @@ internal class DpadReorderItem(
 @Composable
 internal fun rememberSyncedDpadReorderState(
     keys: List<*>,
+    onMoveFinished: () -> Unit = {},
     onMovingItem: suspend (key: Any, index: Int) -> Unit
 ): DpadReorderState {
-    val state = remember { DpadReorderState() }
+    val finishMove by rememberUpdatedState(onMoveFinished)
+    val state = remember { DpadReorderState { finishMove() } }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(state, lifecycleOwner) {
         // Row focus can move transiently while an item is reordered. End the interaction only
@@ -365,6 +370,7 @@ private class LongPressTimer(var job: Job? = null)
 @Composable
 internal fun Modifier.dpadLongPressToMove(
     item: DpadReorderItem,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ): Modifier {
     val coroutineScope = rememberCoroutineScope()
@@ -398,14 +404,15 @@ internal fun Modifier.dpadLongPressToMove(
         }
     }
 
-    DisposableEffect(item.state, item.key) {
+    DisposableEffect(item.state, item.key, enabled) {
         onDispose {
             cancelLongPressTimer()
             item.state.cancelPendingPress(item.key)
         }
     }
 
-    val movementModifier = pointerInput(item.state, item.key, item.index, onClick) {
+    val movementModifier = pointerInput(item.state, item.key, item.index, enabled, onClick) {
+        if (!enabled) return@pointerInput
         detectTapGestures(
             onTap = {
                 handleActivation(item.state.onPointerClick(item.key))
@@ -416,13 +423,15 @@ internal fun Modifier.dpadLongPressToMove(
         )
     }
         .semantics {
-            semanticsOnClick {
-                handleActivation(item.state.onPointerClick(item.key))
-                true
-            }
-            semanticsOnLongClick {
-                handleActivation(item.state.onPointerLongPress(item.key, item.index))
-                true
+            if (enabled) {
+                semanticsOnClick {
+                    handleActivation(item.state.onPointerClick(item.key))
+                    true
+                }
+                semanticsOnLongClick {
+                    handleActivation(item.state.onPointerLongPress(item.key, item.index))
+                    true
+                }
             }
         }
         .onFocusChanged {
@@ -434,7 +443,7 @@ internal fun Modifier.dpadLongPressToMove(
             }
         }
         .onPreviewKeyEvent { event ->
-            if (!isItemFocused) return@onPreviewKeyEvent false
+            if (!enabled || !isItemFocused) return@onPreviewKeyEvent false
 
             val isActivationKey = event.key.isDpadActivationKey()
             if (suppressedKeyUp == event.key) {

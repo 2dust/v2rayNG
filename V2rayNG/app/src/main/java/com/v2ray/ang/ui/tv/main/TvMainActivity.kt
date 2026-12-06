@@ -13,6 +13,7 @@ import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.vm.MainViewModel
+import com.v2ray.ang.ui.tv.routing.TvRoutingSettingActivity
 import kotlin.math.roundToInt
 
 /** Owns only the TV presentation; activity results and actions are shared with the phone. */
@@ -25,6 +26,7 @@ class TvMainActivity : MainActivity() {
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, onAction) { destination ->
                 when (destination) {
+                    MainDestination.Routing -> startActivity(Intent(this, TvRoutingSettingActivity::class.java))
                     MainDestination.Settings -> startActivity(Intent(this, TvSettingsActivity::class.java))
                     MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
                     else -> onNavigate(destination)

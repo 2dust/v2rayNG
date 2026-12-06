@@ -162,6 +162,9 @@
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.routing.TvRoutingSettingActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.SubSettingActivity"
             android:exported="false" />
         <activity
