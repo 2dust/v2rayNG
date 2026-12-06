@@ -807,13 +807,10 @@ object MmkvManager {
      * Encodes the routing rulesets.
      *
      * @param rulesetList The list of routing rulesets.
+     * @return Whether the encoding was successful.
      */
-    fun encodeRoutingRulesets(rulesetList: MutableList<RulesetItem>?) {
-        if (rulesetList.isNullOrEmpty())
-            encodeSettings(PREF_ROUTING_RULESET, "")
-        else
-            encodeSettings(PREF_ROUTING_RULESET, JsonUtil.toJson(rulesetList))
-    }
+    fun encodeRoutingRulesets(rulesetList: MutableList<RulesetItem>?): Boolean =
+        encodeSettings(PREF_ROUTING_RULESET, if (rulesetList.isNullOrEmpty()) "" else JsonUtil.toJson(rulesetList))
 
     //endregion
 
