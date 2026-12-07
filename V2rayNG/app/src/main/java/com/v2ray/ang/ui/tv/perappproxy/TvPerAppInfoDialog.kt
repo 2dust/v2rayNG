@@ -9,7 +9,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -26,7 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.v2ray.ang.R
-import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
+import com.v2ray.ang.ui.tv.compose.TvDialogButton
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import kotlinx.coroutines.launch
 
@@ -48,9 +47,7 @@ internal fun TvPerAppInfoDialog(onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.dpadFocusOutline(close, cornerRadius = 24.dp)) {
-                Text(stringResource(R.string.action_close))
-            }
+            TvDialogButton(stringResource(R.string.action_close), onDismiss, focusRequester = close)
         },
         modifier = Modifier.padding(horizontal = 48.dp, vertical = 24.dp).widthIn(max = 720.dp).fillMaxWidth()
             .onPreviewKeyEvent { event ->
