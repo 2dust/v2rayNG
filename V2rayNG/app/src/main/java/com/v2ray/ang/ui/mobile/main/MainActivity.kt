@@ -90,11 +90,18 @@ open class MainActivity : HelperBaseComponentActivity() {
         mainViewModel.onAction(MainAction.Initialize)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
+        handleRefreshIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false)) {
+        setIntent(intent)
+        handleRefreshIntent(intent)
+    }
+
+    private fun handleRefreshIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false) == true) {
+            intent.removeExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT)
             mainViewModel.onAction(MainAction.RefreshGroups)
         }
     }
