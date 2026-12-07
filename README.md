@@ -88,3 +88,7 @@ Telegram Group / Telegram 群组：
 Telegram Channel / Telegram 频道：
 
 [https://t.me/github_2dust](https://t.me/github_2dust)
+
+## Related MCP server
+
+- [DoH DNS Security Records MCP](https://mcpstamp.com/free-servers/doh-dns-security-records-mcp/) lets AI agents query SPF, DMARC, DKIM, and CAA records over DNS-over-HTTPS with zero API keys.
