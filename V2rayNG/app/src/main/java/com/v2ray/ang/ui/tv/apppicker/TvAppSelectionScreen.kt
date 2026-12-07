@@ -62,6 +62,11 @@ internal enum class PickerControl {
 
 internal class TvAppMenuAction(@StringRes val label: Int, val run: () -> Unit)
 
+internal class TvAppSelectionHeader(
+    val entry: FocusRequester,
+    val content: @Composable (back: FocusRequester, up: FocusRequester, moveToApps: () -> Boolean) -> Unit
+)
+
 @Composable
 internal fun TvAppSelectionScreen(
     title: String,
@@ -71,7 +76,8 @@ internal fun TvAppSelectionScreen(
     onBack: () -> Unit,
     onFilter: (String) -> Unit,
     onToggle: (String) -> Unit,
-    menuActions: List<TvAppMenuAction>
+    menuActions: List<TvAppMenuAction>,
+    header: TvAppSelectionHeader? = null
 ) {
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val query = rememberTextFieldState()
@@ -83,7 +89,8 @@ internal fun TvAppSelectionScreen(
     val visibleControls = PickerControl.visible(showSearch, query.text.isNotEmpty())
     val order = visibleControls.map(toolbar::getValue)
     val toolbarEntry = if (showSearch) input else back
-    val moveDown = { appFocus.requestAt(0) }
+    val moveToApps = { appFocus.requestAt(0) }
+    val moveDown = { header?.entry?.requestFocus() ?: moveToApps() }
     var lastControl by rememberSaveable { mutableStateOf(PickerControl.Back) }
     var lastPackage by rememberSaveable { mutableStateOf<String?>(null) }
     val restoreControl = remember { lastControl }
@@ -163,11 +170,12 @@ internal fun TvAppSelectionScreen(
                 PickerMenu(controlModifier(PickerControl.More), more, order[order.lastIndex - 1], menuActions)
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            header?.content?.invoke(back, toolbarEntry, moveToApps)
         }
     }) { innerPadding ->
         TvAppList(
             apps, selection, appFocus, back,
-            onMoveAboveList = { toolbarEntry.requestFocus() },
+            onMoveAboveList = { (header?.entry ?: toolbarEntry).requestFocus() },
             onAppFocused = { lastPackage = it },
             onToggle = onToggle,
             modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
