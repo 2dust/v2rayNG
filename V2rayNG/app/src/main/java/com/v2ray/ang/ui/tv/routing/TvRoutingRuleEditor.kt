@@ -160,7 +160,8 @@ internal fun TvRoutingRuleEditor(form: TvRoutingRuleForm, busy: Boolean, onBack:
         }
         fun entries(control: Control) = text(control).parseTvRoutingEntries().takeIf { it.isNotEmpty() }
         onSave(RulesetItem(
-            remarks = remarks, locked = locked, domain = entries(Control.Domain), ip = entries(Control.Ip),
+            remarks = remarks, locked = locked, domain = resolveTvRoutingDomains(text(Control.Domain), initial?.domain),
+            ip = entries(Control.Ip),
             process = if (canUseProcess) entries(Control.Process) else null,
             protocol = entries(Control.Protocol), port = text(Control.Port).nullIfBlank(), network = network.nullIfBlank(),
             outboundTag = outbound.trim().ifEmpty { AppConfig.TAG_PROXY }
@@ -293,3 +294,7 @@ private fun TvRoutingChoice(label: String, value: String, modifier: Modifier, ta
 }
 
 internal fun String.parseTvRoutingEntries(): List<String> = split(',').map(String::trim).filter(String::isNotEmpty)
+
+internal fun resolveTvRoutingDomains(text: String, original: List<String>?): List<String>? =
+    // The displayed comma-separated text cannot distinguish a delimiter from a comma inside a saved regexp.
+    if (text == original?.joinToString(",").orEmpty()) original else text.parseTvRoutingEntries().takeIf { it.isNotEmpty() }
