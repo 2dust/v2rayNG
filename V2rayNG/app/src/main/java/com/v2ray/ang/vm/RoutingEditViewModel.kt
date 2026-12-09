@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
+import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
@@ -32,17 +33,36 @@ class RoutingEditViewModel(application: Application) : BaseViewModel(application
         return SettingsManager.canUseProcessRouting()
     }
 
-    internal fun getRoutingRuleset(id: String): RulesetItem? = SettingsManager.getRoutingRuleset(id)
+    internal fun getRoutingRuleset(id: String): RulesetItem? =
+        MmkvManager.decodeRoutingRulesets()?.firstOrNull { it.id == id }
 
     internal fun saveRuleset(id: String?, draft: RulesetItem) {
         if (draft.remarks.isNullOrBlank()) return
         changeRuleset(id, RoutingEditViewModelEvent.SaveSuccess) {
-            SettingsManager.saveRoutingRuleset(id, draft)
+            persistRuleset(id, draft)
         }
     }
 
     internal fun deleteRuleset(id: String) = changeRuleset(id, RoutingEditViewModelEvent.DeleteSuccess) {
-        SettingsManager.removeRoutingRuleset(id)
+        removeStoredRuleset(id)
+    }
+
+    internal fun persistRuleset(id: String?, draft: RulesetItem): Boolean {
+        val rules = MmkvManager.decodeRoutingRulesets() ?: mutableListOf()
+        if (id == null) {
+            rules.add(0, draft.copy(id = UUID.randomUUID().toString()))
+        } else if (!rules.updateRoutingRule(id, draft, canUseProcessRouting())) {
+            return false
+        }
+        return MmkvManager.encodeRoutingRulesets(rules)
+    }
+
+    internal fun removeStoredRuleset(id: String): Boolean {
+        val rules = MmkvManager.decodeRoutingRulesets() ?: return false
+        val index = rules.indexOfFirst { it.id == id }
+        if (index < 0) return false
+        rules.removeAt(index)
+        return MmkvManager.encodeRoutingRulesets(rules)
     }
 
     private fun changeRuleset(id: String?, event: RoutingEditViewModelEvent, write: () -> Boolean) {
@@ -87,4 +107,12 @@ class RoutingEditViewModel(application: Application) : BaseViewModel(application
             }
         }
     }
+}
+
+internal fun MutableList<RulesetItem>.updateRoutingRule(id: String, draft: RulesetItem, canUseProcess: Boolean): Boolean {
+    val index = indexOfFirst { it.id == id }
+    if (index < 0) return false
+    val stored = this[index]
+    this[index] = draft.copy(id = stored.id, enabled = stored.enabled, process = if (canUseProcess) draft.process else stored.process)
+    return true
 }
