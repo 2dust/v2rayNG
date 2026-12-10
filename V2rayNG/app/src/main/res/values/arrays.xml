@@ -158,6 +158,7 @@
         <item>বাংলা</item>
         <item>لۊری بختیاری</item>
         <item>Português (Brasil)</item>
+        <item>پښتو</item>
     </string-array>
 
 
@@ -174,6 +175,7 @@
         <item>bn</item>
         <item>bqi-rIR</item>
         <item>pt-rBR</item>
+        <item>ps</item>
     </string-array>
 
     <string-array name="mux_xudp_quic_value" translatable="false">
