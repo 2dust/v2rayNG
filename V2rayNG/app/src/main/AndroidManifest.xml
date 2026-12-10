@@ -149,6 +149,10 @@
             android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.apppicker.TvAppPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
@@ -161,6 +165,13 @@
             android:name=".ui.mobile.RoutingEditActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
+        <activity
+            android:name=".ui.tv.routing.TvRoutingSettingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.routing.TvRoutingEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.SubSettingActivity"
             android:exported="false" />

@@ -411,6 +411,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">Importar conjunto de regras de QR code</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Exportar conjunto de regras para a área de transferência</string>
     <string name="routing_settings_locked">Bloqueado; mantenha esta regra ao importar predefinições</string>
+    <string name="routing_settings_enable_rule">Ativar regra</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (nome do pacote  -  compatível apenas ao usar Xray TUN, routeOnly ativado e Android 10+)</string>

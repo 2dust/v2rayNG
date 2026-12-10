@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.webkit.URLUtil
+import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.UrlContentRequest
@@ -15,13 +16,24 @@ import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 class RoutingSettingsViewModel(application: Application) : BaseViewModel(application) {
+    private companion object {
+        // A newly opened list must read after edits accepted by the previous Activity.
+        val ruleStorage = Mutex()
+    }
+
     private val rulesets: MutableList<RulesetItem> = mutableListOf()
 
     private val _rulesetsFlow = MutableStateFlow<List<RulesetItem>>(emptyList())
@@ -43,11 +55,71 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     fun getAll(): List<RulesetItem> = rulesets.toList()
 
     fun reload() {
+        replaceRules(readRules())
+    }
+
+    private fun readRules(): List<RulesetItem> {
         val loaded = MmkvManager.decodeRoutingRulesets() ?: mutableListOf()
         if (loaded.ensureUniqueIds()) MmkvManager.encodeRoutingRulesets(loaded)
+        return loaded
+    }
+
+    private fun replaceRules(loaded: List<RulesetItem>) {
         rulesets.clear()
         rulesets.addAll(loaded)
         _rulesetsFlow.value = rulesets.toList()
+    }
+
+    internal fun reloadInBackground() {
+        if (isLoading.value) return
+        launchLoading {
+            val loaded = ruleStorage.withLock { withContext(Dispatchers.IO) { readRules() } }
+            replaceRules(loaded)
+        }
+    }
+
+    internal suspend fun awaitRuleEdits() = ruleStorage.withLock { Unit }
+
+    private fun editablePosition(id: String): Int =
+        rulesets.editableRulePosition(id, isLoading.value)
+
+    internal fun setRuleEnabled(id: String, enabled: Boolean) {
+        val index = editablePosition(id)
+        val rule = rulesets.getOrNull(index) ?: return
+        if (rule.enabled == enabled) return
+        rulesets[index] = rule.copy(enabled = enabled)
+        publishRuleEdits()
+    }
+
+    internal fun removeRule(id: String) {
+        val index = editablePosition(id)
+        if (index < 0) return
+        rulesets.removeAt(index)
+        publishRuleEdits()
+    }
+
+    internal fun moveRule(id: String, offset: Int) {
+        val from = editablePosition(id)
+        if (rulesets.moveItem(from, from + offset)) publishRuleEdits()
+    }
+
+    private fun publishRuleEdits() {
+        val snapshot = rulesets.toMutableList()
+        _rulesetsFlow.value = snapshot
+        // Queue in key-event order and finish an accepted write even if Back closes the list.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                withContext(NonCancellable) {
+                    ruleStorage.withLock { withContext(Dispatchers.IO) { MmkvManager.encodeRoutingRulesets(snapshot) } }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to persist routing rule edits", e)
+                toastError(R.string.toast_failure)
+                if (_rulesetsFlow.value === snapshot) reloadInBackground()
+            }
+        }
     }
 
     fun update(position: Int, item: RulesetItem) {
@@ -141,3 +213,6 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         }
     }
 }
+
+internal fun List<RulesetItem>.editableRulePosition(id: String, loading: Boolean): Int =
+    if (loading) -1 else indexOfFirst { it.id == id }
