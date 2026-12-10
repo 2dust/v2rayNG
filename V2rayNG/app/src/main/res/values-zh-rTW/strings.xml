@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">新增檔案</string>
     <string name="menu_item_add_url">新增 URL</string>
     <string name="menu_item_scan_qrcode">掃描 QR Code</string>
+    <string name="action_start_scan">開始掃描</string>
+    <string name="action_stop_scan">停止掃描</string>
+    <string name="action_torch">手電筒</string>
+    <string name="action_select_image">選擇圖片</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下載檔案</string>
     <string name="title_user_asset_add_url">新增資源 URL</string>

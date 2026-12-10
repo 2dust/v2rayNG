@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">添加文件</string>
     <string name="menu_item_add_url">添加 URL</string>
     <string name="menu_item_scan_qrcode">扫描二维码</string>
+    <string name="action_start_scan">开始扫描</string>
+    <string name="action_stop_scan">停止扫描</string>
+    <string name="action_torch">手电筒</string>
+    <string name="action_select_image">选择图片</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下载文件</string>
     <string name="title_user_asset_add_url">添加资源 URL</string>

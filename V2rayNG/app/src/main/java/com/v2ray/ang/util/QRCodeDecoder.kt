@@ -9,10 +9,14 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
 import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ReaderException
 import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
+import java.nio.ByteBuffer
 import java.util.EnumMap
 
 /**
@@ -20,6 +24,19 @@ import java.util.EnumMap
  */
 object QRCodeDecoder {
     val HINTS: MutableMap<DecodeHintType, Any?> = EnumMap(DecodeHintType::class.java)
+
+    /** Decode the luminance plane of a camera frame, including cameras with padded rows. */
+    internal fun decodeCameraFrame(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int): String? {
+        if (width <= 0 || height <= 0 || rowStride < width || (height - 1L) * rowStride + width > buffer.remaining()) return null
+        val bytes = ByteArray(buffer.remaining())
+        buffer.duplicate().get(bytes)
+        val source = PlanarYUVLuminanceSource(bytes, rowStride, height, 0, 0, width, height, false)
+        return try {
+            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), HINTS).text
+        } catch (_: ReaderException) {
+            null
+        }
+    }
 
     /**
      * Creates a QR code bitmap from the given text.

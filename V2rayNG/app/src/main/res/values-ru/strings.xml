@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">Добавить файлы</string>
     <string name="menu_item_add_url">Добавить URL</string>
     <string name="menu_item_scan_qrcode">Сканировать QR-код</string>
+    <string name="action_start_scan">Начать сканирование</string>
+    <string name="action_stop_scan">Остановить сканирование</string>
+    <string name="action_torch">Фонарик</string>
+    <string name="action_select_image">Выбрать изображение</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">Загрузить файлы</string>
     <string name="title_user_asset_add_url">Добавить URL ресурса</string>

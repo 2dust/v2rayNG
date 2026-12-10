@@ -160,6 +160,9 @@
             android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.scanner.TvScannerActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.LogcatActivity"
             android:exported="false" />
         <activity
