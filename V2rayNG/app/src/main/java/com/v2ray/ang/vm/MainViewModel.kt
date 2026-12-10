@@ -42,6 +42,7 @@ import com.v2ray.ang.ui.mobile.main.MainUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 import com.v2ray.ang.ui.mobile.main.component.buildServerRowUiModel
+import com.v2ray.ang.ui.mobile.main.fastestWorkingServerGuid
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
@@ -209,6 +210,9 @@ class MainViewModel(
     private var testResultFlushJob: Job? = null
     private val pendingTestResults = linkedMapOf<String, Long>()
 
+    // Delays reported to the active connect-fastest request; unlike group state, never filtered or reloaded.
+    private val connectCandidateDelays = linkedMapOf<String, Long>()
+
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
 
@@ -257,6 +261,9 @@ class MainViewModel(
 
             is MainServiceEvent.MeasureConfigSuccess -> {
                 val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
+                if (request.connectFastest) {
+                    connectCandidateDelays[event.result.guid] = event.result.delayMillis
+                }
                 queueTestResult(event.result, request)
             }
 
@@ -388,6 +395,7 @@ class MainViewModel(
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
+            MainAction.TestAllAndConnectFastest -> testAllRealPing(connectFastest = true)
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
@@ -406,6 +414,7 @@ class MainViewModel(
 
             is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
             is MainAction.LocateHandled -> consumeLocateTarget(action.target)
+            is MainAction.ConnectTargetHandled -> consumeConnectTarget(action.guid)
             is MainAction.MoveServer -> moveServer(action)
             is MainAction.ShareQRCode -> {
                 val bitmap = share2QRCode(action.guid)
@@ -949,11 +958,12 @@ class MainViewModel(
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    fun testAllRealPing(onlyTcp: Boolean = false, connectFastest: Boolean = false) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
         val servers = currentServers()
         if (servers.isEmpty()) {
+            if (connectFastest) toastError(R.string.toast_no_working_config)
             return
         }
         val serverGuids = servers.map { it.guid }
@@ -969,7 +979,7 @@ class MainViewModel(
                 }
             )
         }
-        val request = testRequests.beginBulk(groupId)
+        val request = testRequests.beginBulk(groupId, connectFastest)
         val message = TestServiceMessage(
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
@@ -1003,6 +1013,7 @@ class MainViewModel(
         testResultFlushJob?.cancel()
         testResultFlushJob = null
         pendingTestResults.clear()
+        connectCandidateDelays.clear()
     }
 
     fun testCurrentServerRealPing() {
@@ -1012,11 +1023,40 @@ class MainViewModel(
     }
 
     private fun onTestsFinished(requestId: String) {
-        if (testRequests.completeBulk(requestId) == null) return
+        val request = testRequests.completeBulk(requestId) ?: return
         resetTestStatus()
+        if (request.connectFastest) connectFastestTestedServer(request.groupId)
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
             reloadAllGroups(_uiState.value.groups.map { it.id })
+        }
+    }
+
+    /** Selects the fastest profile of a finished bulk test and hands the service start to the Activity. */
+    private fun connectFastestTestedServer(groupId: String) {
+        val guid = fastestWorkingServerGuid(connectCandidateDelays)
+        connectCandidateDelays.clear()
+        if (guid == null) {
+            toastError(R.string.toast_no_working_config)
+            return
+        }
+        val target = LocateTarget(groupId, guid)
+        val state = uiState.value
+        if (state.isRunning && guid == state.selectedGuid) {
+            // Already connected through the fastest profile; a restart would only interrupt traffic.
+            toastSuccess(R.string.toast_success)
+            _uiState.update { it.copy(locateTarget = target) }
+            return
+        }
+        setSelectServer(guid)
+        _uiState.update {
+            it.copy(selectedGuid = guid, connectTarget = guid, locateTarget = target)
+        }
+    }
+
+    private fun consumeConnectTarget(guid: String) {
+        _uiState.update { state ->
+            if (state.connectTarget == guid) state.copy(connectTarget = null) else state
         }
     }
 

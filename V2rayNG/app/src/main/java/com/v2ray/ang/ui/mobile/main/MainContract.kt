@@ -29,6 +29,8 @@ data class MainUiState(
     val status: MainStatus = MainStatus.Disconnected,
     val searchQuery: String = "",
     val locateTarget: LocateTarget? = null,
+    /** GUID picked by a finished connect-fastest test; the Activity owns the service start. */
+    val connectTarget: String? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
     val shareQRCodeBitmap: Bitmap? = null
@@ -44,6 +46,7 @@ sealed interface MainAction {
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
+    data object TestAllAndConnectFastest : MainAction
     data object RemoveAllServers : MainAction
     data object RemoveDuplicateServers : MainAction
     data object RemoveInvalidServers : MainAction
@@ -71,6 +74,7 @@ sealed interface MainAction {
     data class ImportBatchConfig(val configText: String) : MainAction
 
     data class LocateHandled(val target: LocateTarget) : MainAction
+    data class ConnectTargetHandled(val guid: String) : MainAction
     data class MoveServer(val groupId: String, val fromGuid: String, val toGuid: String) : MainAction
     data object Exit : MainAction
 }
@@ -95,7 +99,7 @@ sealed class MainServiceEvent {
 
 /** Main-thread request ownership; a late reply must not complete a newer test. */
 internal class MainTestRequests {
-    data class Bulk(val id: String, val groupId: String)
+    data class Bulk(val id: String, val groupId: String, val connectFastest: Boolean = false)
 
     private var current: String? = null
     var bulk: Bulk? = null
@@ -114,7 +118,8 @@ internal class MainTestRequests {
         current = null
     }
 
-    fun beginBulk(groupId: String): Bulk = Bulk(UUID.randomUUID().toString(), groupId).also { bulk = it }
+    fun beginBulk(groupId: String, connectFastest: Boolean = false): Bulk =
+        Bulk(UUID.randomUUID().toString(), groupId, connectFastest).also { bulk = it }
 
     fun completeBulk(id: String): Bulk? {
         val request = bulk?.takeIf { it.id == id } ?: return null
@@ -126,3 +131,14 @@ internal class MainTestRequests {
         bulk = null
     }
 }
+
+/**
+ * Picks the profile to connect after a bulk real-delay test. Only a positive delay proves a
+ * profile works: zero is untested and a negative value is a failed probe. Equal delays keep the
+ * first reported profile.
+ */
+internal fun fastestWorkingServerGuid(delays: Map<String, Long>): String? =
+    delays.entries
+        .filter { it.value > 0L }
+        .minByOrNull { it.value }
+        ?.key

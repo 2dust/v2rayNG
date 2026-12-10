@@ -117,6 +117,7 @@
     <string name="toast_success">نجاح</string>
     <string name="toast_failure">فشل</string>
     <string name="toast_none_data">لا يوجد شيء</string>
+    <string name="toast_no_working_config">لم يتم العثور على تكوين يعمل</string>
     <string name="toast_incorrect_protocol">بروتوكول غير صحيح</string>
     <string name="toast_decoding_failed">فشل فك التشفير</string>
     <string name="title_file_chooser">حدد ملف التكوين</string>
@@ -373,6 +374,7 @@
     <string name="title_sub_update_more">تحديث الاشتراك (المزيد)</string>
     <string name="title_ping_all_server">اختبار تأخير TCP (TCPing)</string>
     <string name="title_real_ping_all_server">اختبار زمن الاستجابة الفعلي</string>
+    <string name="title_real_ping_connect_fastest">اختبار والاتصال بالأسرع</string>
     <string name="title_user_asset_setting">ملفات الأصول</string>
     <string name="title_sort_by_test_results">الفرز حسب نتائج الاختبار</string>
     <string name="title_filter_config">تصفية ملف التكوين</string>

@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
+import com.v2ray.ang.ui.mobile.main.fastestWorkingServerGuid
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -59,5 +60,32 @@ class MainTestRequestsTest {
         assertTrue(requests.isTesting)
         assertEquals(bulk, requests.completeBulk(bulk.id))
         assertFalse(requests.isTesting)
+    }
+
+    @Test
+    fun connectFastestBelongsOnlyToTheBulkRequestThatAskedForIt() {
+        val requests = MainTestRequests()
+        assertFalse(requests.beginBulk("group").connectFastest)
+        val connecting = requests.beginBulk("group", connectFastest = true)
+        assertTrue(connecting.connectFastest)
+        assertEquals(connecting, requests.completeBulk(connecting.id))
+        assertFalse(requests.beginBulk("group").connectFastest)
+    }
+
+    @Test
+    fun fastestWorkingServerIsTheLowestPositiveDelay() {
+        val delays = linkedMapOf("failed" to -1L, "slow" to 900L, "untested" to 0L, "fast" to 120L)
+        assertEquals("fast", fastestWorkingServerGuid(delays))
+    }
+
+    @Test
+    fun noServerIsPickedWhenEveryProbeFailedOrNeverRan() {
+        assertNull(fastestWorkingServerGuid(emptyMap()))
+        assertNull(fastestWorkingServerGuid(mapOf("failed" to -1L, "untested" to 0L)))
+    }
+
+    @Test
+    fun equalDelaysKeepTheFirstReportedServer() {
+        assertEquals("first", fastestWorkingServerGuid(linkedMapOf("first" to 50L, "second" to 50L)))
     }
 }
