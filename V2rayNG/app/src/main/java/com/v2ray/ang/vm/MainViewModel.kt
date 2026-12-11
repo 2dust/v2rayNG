@@ -475,7 +475,7 @@ class MainViewModel(
         val loadMutex = groupLoadMutexes.computeIfAbsent(groupId) { Mutex() }
         return loadMutex.withLock {
             if (!forceRefresh) {
-                cacheMutex.withLock { groupDataCache[groupId]?.let { return@withLock it } }
+                cacheMutex.withLock { groupDataCache[groupId] }?.let { return@withLock it }
             }
             val servers = buildServersCache(getServerGuidList(groupId))
             currentCoroutineContext().ensureActive()
