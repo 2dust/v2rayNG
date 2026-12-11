@@ -41,7 +41,12 @@ jobs:
       - name: Fetch AndroidLibXrayLite tag
         run: |
           pushd ${{ github.workspace }}/AndroidLibXrayLite
-          CURRENT_TAG=$(git describe --tags --abbrev=0)
+          # Same rule as build.yml: the downloaded aar must be the release for
+          # the submodule commit, not the nearest older tag.
+          if ! CURRENT_TAG=$(git describe --tags --exact-match 2>/dev/null); then
+            echo "::error::AndroidLibXrayLite is at $(git rev-parse --short HEAD), which is not a tagged release, so there is no aar that matches it. Tag and release it first."
+            exit 1
+          fi
           echo "Current tag in this repo: $CURRENT_TAG"
           echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
           popd
