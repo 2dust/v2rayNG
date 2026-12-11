@@ -121,6 +121,7 @@
     <string name="toast_success">Sucesso</string>
     <string name="toast_failure">Falha</string>
     <string name="toast_none_data">Nenhum dado disponível</string>
+    <string name="toast_no_working_config">Nenhuma configuração funcional encontrada</string>
     <string name="toast_incorrect_protocol">Protocolo incorreto</string>
     <string name="toast_decoding_failed">Falha na decodificação</string>
     <string name="title_file_chooser">Selecionar uma configuração</string>
@@ -371,6 +372,7 @@
     <string name="title_sub_update_more">Atualizar assinatura (mais)</string>
     <string name="title_ping_all_server">Testar latências TCP (TCPing)</string>
     <string name="title_real_ping_all_server">Testar latências reais</string>
+    <string name="title_real_ping_connect_fastest">Testar e conectar à mais rápida</string>
     <string name="title_user_asset_setting">Arquivos de recurso</string>
     <string name="title_sort_by_test_results">Ordenar por resultados do teste</string>
     <string name="title_filter_config">Filtrar configurações</string>

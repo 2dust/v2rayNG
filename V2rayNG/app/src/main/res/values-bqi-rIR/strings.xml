@@ -117,6 +117,7 @@
     <string name="toast_success">وا مووفقیت ٱنجوم وابی</string>
     <string name="toast_failure">شکست خرد</string>
     <string name="toast_none_data">هیچ داده ای وۊجۊڌ نڌاره</string>
+    <string name="toast_no_working_config">هیچ کانفیگ موئتبری وۊجۊڌ نڌاره</string>
     <string name="toast_incorrect_protocol">پوروتوکول نادوروست</string>
     <string name="toast_decoding_failed">رزم گوشایی ٱنجوم نوابی</string>
     <string name="title_file_chooser">پسند فایل کانفیگ</string>
@@ -373,6 +374,7 @@
     <string name="title_sub_update_more">ورۊ کردن اشتراک بونکۊ سکویی (بیشتر)</string>
     <string name="title_ping_all_server">آزمایش تئخیر TCP (TCPing)</string>
     <string name="title_real_ping_all_server">آزمایش تئخیر واقعی</string>
+    <string name="title_real_ping_connect_fastest">آزمایش وو منپیز و زل ترین کانفیگ</string>
     <string name="title_user_asset_setting">فایلا بونچک جوقرافیایی</string>
     <string name="title_sort_by_test_results">ترتیب و ری نتیجه یل پینگ</string>
     <string name="title_filter_config">فیلتر کردن کانفیگا</string>

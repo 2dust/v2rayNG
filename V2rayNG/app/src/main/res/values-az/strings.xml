@@ -117,6 +117,7 @@
     <string name="toast_success">Uğurlu</string>
     <string name="toast_failure">Uğursuz</string>
     <string name="toast_none_data">Əlçatan məlumat yoxdur</string>
+    <string name="toast_no_working_config">İşlək konfiqurasiya tapılmadı</string>
     <string name="toast_incorrect_protocol">Yanlış protokol</string>
     <string name="toast_decoding_failed">Dekodlaşdırma uğursuz oldu</string>
     <string name="title_file_chooser">Konfiqurasiya seçin</string>
@@ -374,6 +375,7 @@
     <string name="title_sub_update_more">Abunəliyi yenilə (Daha çox)</string>
     <string name="title_ping_all_server">TCP gecikmələrini sınaqdan keçir (TCPing)</string>
     <string name="title_real_ping_all_server">Real gecikmələri sınaqdan keçir</string>
+    <string name="title_real_ping_connect_fastest">Sınaqdan keçir və ən sürətlisinə qoşul</string>
     <string name="title_user_asset_setting">Resurs faylları</string>
     <string name="title_sort_by_test_results">Sınaq nəticələrinə görə çeşidlə</string>
     <string name="title_filter_config">Konfiqurasiyaları filtrdən keçir</string>

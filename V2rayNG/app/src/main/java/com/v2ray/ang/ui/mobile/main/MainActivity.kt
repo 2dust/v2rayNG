@@ -9,6 +9,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -46,6 +49,10 @@ import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 open class MainActivity : HelperBaseComponentActivity() {
 
@@ -88,6 +95,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mainViewModel.onAction(MainAction.Initialize)
+        observeConnectTarget()
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
         handleRefreshIntent(intent)
@@ -178,6 +186,26 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
         val intent = VpnService.prepare(this)
         if (intent == null) startV2Ray() else requestVpnPermission.launch(intent)
+    }
+
+    private fun observeConnectTarget() {
+        lifecycleScope.launch {
+            // VPN consent and a foreground-service start both need a visible Activity, so a
+            // target chosen while the app is in the background waits here until it returns.
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mainViewModel.uiState
+                    .map { it.connectTarget }
+                    .distinctUntilChanged()
+                    .filterNotNull()
+                    .collect { guid -> connectTestedServer(guid) }
+            }
+        }
+    }
+
+    /** The ViewModel already persisted the selection; the daemon decides between restart and start. */
+    private fun connectTestedServer(guid: String) {
+        mainViewModel.onAction(MainAction.ConnectTargetHandled(guid))
+        LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
     }
 
     private fun handleLayoutTestClick() {

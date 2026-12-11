@@ -117,6 +117,7 @@
     <string name="toast_success">成功</string>
     <string name="toast_failure">失败</string>
     <string name="toast_none_data">没有数据</string>
+    <string name="toast_no_working_config">未找到可用配置</string>
     <string name="toast_incorrect_protocol">不正确的协议</string>
     <string name="toast_decoding_failed">解码失败</string>
     <string name="title_file_chooser">选择一个配置</string>
@@ -373,6 +374,7 @@
     <string name="title_sub_update_more">更新订阅（更多）</string>
     <string name="title_ping_all_server">测试 TCP 延迟（TCPing）</string>
     <string name="title_real_ping_all_server">测试真连接延迟</string>
+    <string name="title_real_ping_connect_fastest">测试并连接最快配置</string>
     <string name="title_user_asset_setting">资源文件</string>
     <string name="title_sort_by_test_results">按测试结果排序</string>
     <string name="title_filter_config">过滤配置</string>

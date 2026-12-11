@@ -117,6 +117,7 @@
     <string name="toast_success">Thành công!</string>
     <string name="toast_failure">Đã xảy ra lỗi, vui lòng thử lại!</string>
     <string name="toast_none_data">Không có gì ở đây!</string>
+    <string name="toast_no_working_config">Không tìm thấy cấu hình nào hoạt động</string>
     <string name="toast_incorrect_protocol">Giao thức không hợp lệ.</string>
     <string name="toast_decoding_failed">Không thể giải mã!</string>
     <string name="title_file_chooser">Vui lòng chọn tệp cấu hình!</string>
@@ -373,6 +374,7 @@
     <string name="title_sub_update_more">Cập nhật gói đăng ký (Thêm)</string>
     <string name="title_ping_all_server">Kiểm tra độ trễ TCP (TCPing)</string>
     <string name="title_real_ping_all_server">Kiểm tra độ trễ thực</string>
+    <string name="title_real_ping_connect_fastest">Kiểm tra và kết nối cấu hình nhanh nhất</string>
     <string name="title_user_asset_setting">Tệp tài nguyên</string>
     <string name="title_sort_by_test_results">Sắp xếp theo kết quả kiểm tra</string>
     <string name="title_filter_config">Lọc cấu hình</string>
