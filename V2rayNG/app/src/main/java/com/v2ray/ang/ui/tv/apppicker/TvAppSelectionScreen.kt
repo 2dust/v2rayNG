@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,9 +64,11 @@ internal enum class PickerControl {
 internal class TvAppMenuAction(@StringRes val label: Int, val run: () -> Unit)
 
 internal class TvAppSelectionHeader(
-    val entry: FocusRequester,
-    val content: @Composable (back: FocusRequester, up: FocusRequester, moveToApps: () -> Boolean) -> Unit
-)
+    val controls: List<FocusRequester>,
+    val content: @Composable (back: FocusRequester, up: FocusRequester, moveToApps: () -> Boolean, onFocused: (FocusRequester) -> Unit) -> Unit
+) {
+    val entry get() = controls.first()
+}
 
 @Composable
 internal fun TvAppSelectionScreen(
@@ -92,8 +95,10 @@ internal fun TvAppSelectionScreen(
     val moveToApps = { appFocus.requestAt(0) }
     val moveDown = { header?.entry?.requestFocus() ?: moveToApps() }
     var lastControl by rememberSaveable { mutableStateOf(PickerControl.Back) }
+    var lastHeaderIndex by rememberSaveable { mutableIntStateOf(-1) }
     var lastPackage by rememberSaveable { mutableStateOf<String?>(null) }
     val restoreControl = remember { lastControl }
+    val restoreHeader = remember { header?.controls?.getOrNull(lastHeaderIndex) }
     val restorePackage = remember { lastPackage }
     var restorePending by remember { mutableStateOf(!editor.isEditing) }
 
@@ -107,6 +112,7 @@ internal fun TvAppSelectionScreen(
     fun track(control: PickerControl) = Modifier.onFocusChanged {
         if (it.hasFocus) {
             lastControl = control
+            lastHeaderIndex = -1
             lastPackage = null
         }
     }
@@ -120,7 +126,9 @@ internal fun TvAppSelectionScreen(
     LaunchedEffect(appFocus, loading) {
         if (restorePending && !(restorePackage != null && restorePackage !in appFocus.targets && loading)) {
             restorePending = false
-            if (restorePackage?.let(appFocus::request) != true) {
+            if (restoreHeader != null) {
+                requestFocusWhenReady(restoreHeader, back)
+            } else if (restorePackage?.let(appFocus::request) != true) {
                 val target = restoreControl.takeIf { it in visibleControls } ?: PickerControl.Back
                 requestFocusWhenReady(toolbar.getValue(target), back)
             }
@@ -170,13 +178,16 @@ internal fun TvAppSelectionScreen(
                 PickerMenu(controlModifier(PickerControl.More), more, order[order.lastIndex - 1], menuActions)
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            header?.content?.invoke(back, toolbarEntry, moveToApps)
+            header?.content?.invoke(back, toolbarEntry, moveToApps) {
+                lastHeaderIndex = header.controls.indexOf(it)
+                lastPackage = null
+            }
         }
     }) { innerPadding ->
         TvAppList(
             apps, selection, appFocus, back,
             onMoveAboveList = { (header?.entry ?: toolbarEntry).requestFocus() },
-            onAppFocused = { lastPackage = it },
+            onAppFocused = { lastPackage = it; lastHeaderIndex = -1 },
             onToggle = onToggle,
             modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)
                 .imePadding().padding(horizontal = 48.dp)

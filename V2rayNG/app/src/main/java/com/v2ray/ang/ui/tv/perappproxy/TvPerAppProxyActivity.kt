@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -81,9 +82,10 @@ class TvPerAppProxyActivity : BaseComponentActivity() {
             onFilter = viewModel::filterApps,
             onToggle = viewModel::toggle,
             menuActions = menu,
-            header = TvAppSelectionHeader(enableButton) { back, up, moveToApps ->
+            header = TvAppSelectionHeader(controls) { back, up, moveToApps, onFocused ->
                 @Composable
                 fun navigation(target: FocusRequester) = Modifier
+                    .onFocusChanged { if (it.isFocused) onFocused(target) }
                     .dpadOrderedFocusNavigation(target, controls, onBeforeFirst = { back.requestFocus() })
                     .dpadVerticalFocusNavigation(onMoveUp = { up.requestFocus() }, onMoveDown = moveToApps)
 
