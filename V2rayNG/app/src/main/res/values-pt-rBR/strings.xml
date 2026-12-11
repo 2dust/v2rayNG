@@ -190,6 +190,7 @@
     <string name="title_core_settings">Configurações do núcleo</string>
     <string name="title_vpn_settings">Configurações de VPN</string>
     <string name="title_pref_per_app_proxy">Proxy por app</string>
+    <string name="action_info">Informações</string>
     <string name="summary_pref_per_app_proxy">Geral: os apps marcados usam o proxy e os desmarcados conectam-se diretamente;\nModo de exceção: os apps marcados conectam-se diretamente e os desmarcados usam o proxy.\nA opção de selecionar automaticamente os apps que devem usar o proxy está no menu.</string>
     <string name="title_pref_is_booted">Conectar após iniciar o dispositivo</string>
     <string name="summary_pref_is_booted">Conecta automaticamente ao servidor selecionado após o dispositivo iniciar. O Android pode restringir inícios em segundo plano.</string>

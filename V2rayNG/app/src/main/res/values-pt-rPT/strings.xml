@@ -496,6 +496,7 @@
     <string name="action_edit">Editar</string>
     <string name="action_delete">Eliminar</string>
     <string name="action_close">Fechar</string>
+    <string name="action_info">Informações</string>
 
     <string name="share_subscription_qrcode">Código QR</string>
     <string name="share_subscription_clipboard">Exportar para a área de transferência</string>
