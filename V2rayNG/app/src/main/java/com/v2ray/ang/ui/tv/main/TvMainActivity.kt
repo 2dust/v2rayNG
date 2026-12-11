@@ -27,14 +27,15 @@ class TvMainActivity : MainActivity() {
         val scrollSpec = remember(platform) { PixelAlignedBringIntoViewSpec(platform) }
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, onAction) { destination ->
-                when (destination) {
-                    MainDestination.PerAppProxy -> startActivity(Intent(this, TvPerAppProxyActivity::class.java))
-                    MainDestination.Routing -> startActivity(Intent(this, TvRoutingSettingActivity::class.java))
-                    MainDestination.Settings -> startActivity(Intent(this, TvSettingsActivity::class.java))
-                    MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
-                    MainDestination.UserAssets -> startActivity(Intent(this, TvUserAssetActivity::class.java))
-                    else -> onNavigate(destination)
+                val activityClass = when (destination) {
+                    MainDestination.PerAppProxy -> TvPerAppProxyActivity::class.java
+                    MainDestination.Routing -> TvRoutingSettingActivity::class.java
+                    MainDestination.Settings -> TvSettingsActivity::class.java
+                    MainDestination.Subscriptions -> TvSubSettingActivity::class.java
+                    MainDestination.UserAssets -> TvUserAssetActivity::class.java
+                    else -> return@TvMainScreen onNavigate(destination)
                 }
+                settingsActivityLauncher.launch(Intent(this, activityClass))
             }
         }
     }
