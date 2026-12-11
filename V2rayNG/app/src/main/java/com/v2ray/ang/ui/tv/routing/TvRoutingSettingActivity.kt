@@ -11,12 +11,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.RoutingType
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.tv.scanner.TvQrScanContract
 import com.v2ray.ang.vm.RoutingSettingsViewModel
 import kotlinx.coroutines.launch
 
-class TvRoutingSettingActivity : HelperBaseComponentActivity() {
+class TvRoutingSettingActivity : BaseComponentActivity() {
     private val viewModel: RoutingSettingsViewModel by viewModels()
+    private val qrScanner = registerForActivityResult(TvQrScanContract()) { result ->
+        if (result != null) viewModel.importRulesets(result)
+    }
     private var editorNavigation by mutableStateOf(RoutingEditorNavigation.Idle)
     private val editorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         editorNavigation = RoutingEditorNavigation.Returned
@@ -47,9 +51,7 @@ class TvRoutingSettingActivity : HelperBaseComponentActivity() {
             is TvRoutingListAction.Preset -> afterEdits { viewModel.importPredefined(action.preset.type) }
             TvRoutingListAction.ImportClipboard -> afterEdits { viewModel.importFromClipboard() }
             TvRoutingListAction.ExportClipboard -> afterEdits { viewModel.exportToClipboard() }
-            TvRoutingListAction.ImportQrCode -> afterEdits {
-                launchQRCodeScanner { result -> if (result != null) viewModel.importRulesets(result) }
-            }
+            TvRoutingListAction.ImportQrCode -> afterEdits { qrScanner.launch(Unit) }
         }
     }
 
