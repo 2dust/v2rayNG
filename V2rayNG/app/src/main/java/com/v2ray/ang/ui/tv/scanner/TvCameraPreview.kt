@@ -59,11 +59,12 @@ internal fun TvCameraPreview(onResult: (String) -> Unit, onCameraChanged: (Camer
                 // External cameras need not advertise either of the built-in lens facings.
                 else -> CameraSelector.Builder().addCameraFilter { cameras -> cameras.take(1) }.build()
             }
+            val decoder = QRCodeDecoder.CameraFrameDecoder()
             analysis.setAnalyzer(executor) { frame ->
                 frame.use {
                     if (found.get()) return@use
                     val plane = it.planes[0]
-                    val text = QRCodeDecoder.decodeCameraFrame(plane.buffer, it.width, it.height, plane.rowStride)
+                    val text = decoder.decode(plane.buffer, it.width, it.height, plane.rowStride)
                     if (!text.isNullOrEmpty() && found.compareAndSet(false, true)) {
                         main.execute {
                             if (isActive && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) result(text)

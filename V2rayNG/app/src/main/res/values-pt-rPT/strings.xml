@@ -569,6 +569,10 @@
     <string name="acc_remove">Remover membro da cadeia de proxy</string>
     <string name="acc_add_member">Adicionar membro à cadeia de proxy</string>
     <string name="acc_start_scanner">Iniciar leitor de QR</string>
+    <string name="action_start_scan">Iniciar leitura</string>
+    <string name="action_stop_scan">Parar leitura</string>
+    <string name="action_torch">Lanterna</string>
+    <string name="action_select_image">Selecionar imagem</string>
     <string name="acc_stop_scanner">Parar leitor de QR</string>
     <string name="acc_turn_torch_on">Ligar lanterna</string>
     <string name="acc_turn_torch_off">Desligar lanterna</string>

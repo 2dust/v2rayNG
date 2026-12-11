@@ -25,16 +25,29 @@ import java.util.EnumMap
 object QRCodeDecoder {
     val HINTS: MutableMap<DecodeHintType, Any?> = EnumMap(DecodeHintType::class.java)
 
-    /** Decode the luminance plane of a camera frame, including cameras with padded rows. */
-    internal fun decodeCameraFrame(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int): String? {
-        if (width <= 0 || height <= 0 || rowStride < width || (height - 1L) * rowStride + width > buffer.remaining()) return null
-        val bytes = ByteArray(buffer.remaining())
-        buffer.duplicate().get(bytes)
-        val source = PlanarYUVLuminanceSource(bytes, rowStride, height, 0, 0, width, height, false)
-        return try {
-            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source)), HINTS).text
-        } catch (_: ReaderException) {
-            null
+    /** One instance per serial camera analyzer. ZXing can read the packed luminance plane directly. */
+    internal class CameraFrameDecoder {
+        private val reader = QRCodeReader()
+        private var pixels = ByteArray(0)
+
+        fun decode(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int): String? {
+            if (width <= 0 || height <= 0 || rowStride < width || (height - 1L) * rowStride + width > buffer.remaining()) return null
+            if (pixels.size != width * height) pixels = ByteArray(width * height)
+            val plane = buffer.duplicate()
+            if (rowStride == width) {
+                plane.get(pixels)
+            } else {
+                for (row in 0 until height) {
+                    plane.position(buffer.position() + row * rowStride)
+                    plane.get(pixels, row * width, width)
+                }
+            }
+            val source = PlanarYUVLuminanceSource(pixels, width, height, 0, 0, width, height, false)
+            return try {
+                reader.decode(BinaryBitmap(HybridBinarizer(source)), HINTS).text
+            } catch (_: ReaderException) {
+                null
+            }
         }
     }
 
