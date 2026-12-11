@@ -1,12 +1,15 @@
 package com.v2ray.ang.ui.tv.main
 
 import android.content.Intent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import com.v2ray.ang.core.LauncherManager
+import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
@@ -17,8 +20,13 @@ import com.v2ray.ang.vm.MainViewModel
 import com.v2ray.ang.ui.tv.routing.TvRoutingSettingActivity
 import kotlin.math.roundToInt
 
-/** Owns only the TV presentation; activity results and actions are shared with the phone. */
 class TvMainActivity : MainActivity() {
+    private val settingsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        mainViewModel.refreshUiSettings()
+        if (SettingsChangeManager.consumeSetupGroupTab()) mainViewModel.onAction(MainAction.RefreshGroups)
+        if (SettingsChangeManager.consumeRestartService()) LauncherManager.restartService(this)
+    }
+
     @OptIn(ExperimentalFoundationApi::class)
     @Composable
     override fun MainContent(mainViewModel: MainViewModel, onAction: (MainAction) -> Unit, onNavigate: (MainDestination) -> Unit) {
@@ -27,10 +35,10 @@ class TvMainActivity : MainActivity() {
         CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
             TvMainScreen(mainViewModel, onAction) { destination ->
                 when (destination) {
-                    MainDestination.Routing -> startActivity(Intent(this, TvRoutingSettingActivity::class.java))
-                    MainDestination.Settings -> startActivity(Intent(this, TvSettingsActivity::class.java))
-                    MainDestination.Subscriptions -> startActivity(Intent(this, TvSubSettingActivity::class.java))
-                    MainDestination.UserAssets -> startActivity(Intent(this, TvUserAssetActivity::class.java))
+                    MainDestination.Routing -> settingsLauncher.launch(Intent(this, TvRoutingSettingActivity::class.java))
+                    MainDestination.Settings -> settingsLauncher.launch(Intent(this, TvSettingsActivity::class.java))
+                    MainDestination.Subscriptions -> settingsLauncher.launch(Intent(this, TvSubSettingActivity::class.java))
+                    MainDestination.UserAssets -> settingsLauncher.launch(Intent(this, TvUserAssetActivity::class.java))
                     else -> onNavigate(destination)
                 }
             }
