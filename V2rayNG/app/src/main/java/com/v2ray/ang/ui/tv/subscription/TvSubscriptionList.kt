@@ -90,7 +90,8 @@ internal fun TvSubscriptionList(
         }
     }
     val list = rememberLazyListState()
-    val requestRow = rememberLazyDpadFocus(remember(rowTargets) { rowTargets.values.map { it.values.toList() } }) { list.scrollToItem(it) }
+    val focusRows = remember(ids, rowTargets) { ids.map { rowTargets.getValue(it).values.toList() } }
+    val requestRow = rememberLazyDpadFocus(focusRows) { list.scrollToItem(it) }
     fun targetFor(id: String?, control: SubscriptionControl) = rowTargets[id]?.let {
         it[control] ?: it[SubscriptionControl.Edit]
     }
