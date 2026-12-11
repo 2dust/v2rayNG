@@ -16,6 +16,7 @@ enum class Language(val code: String, val languageTag: String) {
     BANGLA("bn", "bn"),
     BAKHTIARI("bqi-rIR", "bqi-IR"),
     PORTUGUESE_BR("pt-rBR", "pt-BR"),
+    PORTUGUESE_PT("pt-rPT", "pt-PT"),
     PASHTO("ps", "ps");
 
     val locale: Locale?
@@ -54,7 +55,7 @@ enum class Language(val code: String, val languageTag: String) {
                 "az" -> AZERBAIJANI
                 "bn" -> BANGLA
                 "bqi" -> BAKHTIARI
-                "pt" -> PORTUGUESE_BR
+                "pt" -> if (locale.country == "PT") PORTUGUESE_PT else PORTUGUESE_BR
                 "ps" -> PASHTO
                 else -> AUTO
             }
