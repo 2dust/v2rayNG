@@ -214,7 +214,7 @@ fun MainScreen(
                             )
                     ) {
                         AristaSourcePicker(
-                            onImport = { configText -> onAction(MainAction.ImportBatchConfig(configText)) },
+                            onImport = { configText -> onAction(MainAction.ImportAristaConfigs(configText)) },
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -237,7 +237,7 @@ fun MainScreen(
                         if (groups.isNotEmpty()) {
                             HorizontalPager(
                                 state = pagerState,
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.weight(1f).fillMaxWidth(),
                                 userScrollEnabled = true,
                                 beyondViewportPageCount = 1,
                                 key = { page -> groups.getOrNull(page)?.id ?: "group-page-$page" }
