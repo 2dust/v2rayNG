@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - master
+      - arista-vpn-redesign
   pull_request:
     branches:
       - master
+      - arista-vpn-redesign
   workflow_dispatch:
 
 permissions:
@@ -22,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: ./V2rayNG
+        working-directory: ./AristaVPN
 
     steps:
       - name: Checkout repository
@@ -52,12 +54,12 @@ jobs:
           repository: '2dust/AndroidLibXrayLite'
           tag: ${{ env.CURRENT_TAG }}
           fileName: 'libv2ray.aar'
-          out-file-path: V2rayNG/app/libs/
+          out-file-path: AristaVPN/app/libs/
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          build-root-directory: ./V2rayNG
+          build-root-directory: ./AristaVPN
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -73,6 +75,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: V2rayNG/app/build/reports/tests/
+          path: AristaVPN/app/build/reports/tests/
           retention-days: 7
 

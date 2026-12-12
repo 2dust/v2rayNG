@@ -3,7 +3,7 @@
 *.jks
 
 # Ignore output JSON file
-V2rayNG/app/release/output.json
+AristaVPN/app/release/output.json
 
 # Ignore IDE and build system directories
 .idea/
@@ -18,12 +18,12 @@ V2rayNG/app/release/output.json
 # Ignore build directories and captures
 /build
 /captures
-V2rayNG/app/build
-V2rayNG/build
-V2rayNG/local.properties
+AristaVPN/app/build
+AristaVPN/build
+AristaVPN/local.properties
 
 # Ignore prebuilt native libraries (built from submodules by compile-hevtun.sh / AndroidLibXrayLite)
-V2rayNG/app/libs
+AristaVPN/app/libs
 
 # Ignore APK and AAR files
 *.apk
@@ -36,7 +36,7 @@ signing.properties
 *.so
 
 # Ignore Google services JSON
-V2rayNG/app/google-services.json
+AristaVPN/app/google-services.json
 
 # Additional common Android/Java ignores
 *.log

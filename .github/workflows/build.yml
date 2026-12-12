@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag: v0.2. Leave empty to build only."
+        description: "Release tag: v0.3. Leave empty to build only."
         required: false
         type: string
   push:
@@ -62,7 +62,7 @@ jobs:
         key: libhevtun-${{ runner.os }}-${{ env.NDK_HOME }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
 
     - name: Copy libhevtun
-      run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
+      run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/AristaVPN/app
 
     - name: Fetch AndroidLibXrayLite tag
       run: |
@@ -78,7 +78,7 @@ jobs:
         repository: '2dust/AndroidLibXrayLite'
         tag: ${{ env.CURRENT_TAG }}
         fileName: 'libv2ray.aar'
-        out-file-path: V2rayNG/app/libs/
+        out-file-path: AristaVPN/app/libs/
 
     - name: Setup Java
       uses: actions/setup-java@v6
@@ -151,7 +151,7 @@ jobs:
         KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
       run: |
         set -euo pipefail
-        cd "${{ github.workspace }}/V2rayNG"
+        cd "${{ github.workspace }}/AristaVPN"
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
 
@@ -167,7 +167,7 @@ jobs:
     - name: Verify the three release APKs
       run: |
         set -euo pipefail
-        APK_DIR="${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release"
+        APK_DIR="${{ github.workspace }}/AristaVPN/app/build/outputs/apk/playstore/release"
         test -f "$APK_DIR/AristaVPN_0.3_arm64-v8a.apk"
         test -f "$APK_DIR/AristaVPN_0.3_armeabi-v7a.apk"
         test -f "$APK_DIR/AristaVPN_0.3_universal.apk"
@@ -176,7 +176,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: release-arm64-v8a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_0.3_arm64-v8a.apk
+        path: ${{ github.workspace }}/AristaVPN/app/build/outputs/apk/playstore/release/AristaVPN_0.3_arm64-v8a.apk
         if-no-files-found: error
         retention-days: 1
 
@@ -184,7 +184,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: release-armeabi-v7a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_0.3_armeabi-v7a.apk
+        path: ${{ github.workspace }}/AristaVPN/app/build/outputs/apk/playstore/release/AristaVPN_0.3_armeabi-v7a.apk
         if-no-files-found: error
         retention-days: 1
 
@@ -192,7 +192,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: release-universal
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_0.3_universal.apk
+        path: ${{ github.workspace }}/AristaVPN/app/build/outputs/apk/playstore/release/AristaVPN_0.3_universal.apk
         if-no-files-found: error
         retention-days: 1
 
