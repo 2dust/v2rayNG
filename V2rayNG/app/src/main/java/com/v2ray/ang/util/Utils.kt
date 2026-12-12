@@ -93,17 +93,23 @@ object Utils {
     private fun tryDecodeBase64(text: String?): String? {
         if (text.isNullOrEmpty()) return null
 
-        try {
-            return Base64.decode(text, Base64.NO_WRAP).toString(Charsets.UTF_8)
+        // android.util.Base64 maps the other alphabet's characters to SKIP, the same
+        // value as whitespace, so the standard decoder drops '-' and '_' and returns
+        // a corrupted string instead of throwing. A later URL_SAFE attempt never runs.
+        // The two alphabets differ only by '+'/'-' and '/'/'_'. A string carrying both
+        // pairs is not one payload; leave it for the caller. Drop this selection if
+        // Base64.decode starts rejecting the other alphabet's characters.
+        val urlSafe = text.indexOf('-') >= 0 || text.indexOf('_') >= 0
+        val standard = text.indexOf('+') >= 0 || text.indexOf('/') >= 0
+        if (urlSafe && standard) return null
+
+        val flags = if (urlSafe) Base64.NO_WRAP.or(Base64.URL_SAFE) else Base64.NO_WRAP
+        return try {
+            Base64.decode(text, flags).toString(Charsets.UTF_8)
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode standard base64", e)
+            LogUtil.e(AppConfig.TAG, "Failed to decode base64", e)
+            null
         }
-        try {
-            return Base64.decode(text, Base64.NO_WRAP.or(Base64.URL_SAFE)).toString(Charsets.UTF_8)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode URL-safe base64", e)
-        }
-        return null
     }
 
     /**
