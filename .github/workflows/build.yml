@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - master
+      - arista-vpn-redesign
 
 permissions:
   contents: read
@@ -153,7 +154,7 @@ jobs:
             gpg --batch --yes --local-user "$KEY" --detach-sign --output "release-files/$(basename "$apk").sig" "$apk"
           done
 
-          gpg --armor --export "$KEY" > release-files/v2rayN-public-key.asc
+          gpg --armor --export "$KEY" > release-files/arista-vpn-public-key.asc
 
       - name: Upload APKs, signatures and public key to release
         uses: svenstaro/upload-release-action@v2
