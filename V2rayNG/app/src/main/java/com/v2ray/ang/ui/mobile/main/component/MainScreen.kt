@@ -410,7 +410,7 @@ private fun AristaSourcePicker(
                                             connection.readTimeout = 20000
                                             connection.setRequestProperty("User-Agent", "AristaVPN-Android")
                                             if (connection.responseCode !in 200..299) {
-                                                throw IllegalStateException("\${source.label}/\${protocol.label}: HTTP ${connection.responseCode}")
+                                                throw IllegalStateException("${source.label}/${protocol.label}: HTTP ${connection.responseCode}")
                                             }
                                             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                                             body.lineSequence().map(String::trim)
