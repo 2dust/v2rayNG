@@ -30,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
@@ -318,6 +319,7 @@ private fun AristaSourcePicker(
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     androidx.compose.material3.Surface(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -381,11 +383,11 @@ private fun AristaSourcePicker(
                 onClick = {
                     if (loading) return@Button
                     if (!telegram && !github) {
-                        status = stringResource(com.v2ray.ang.R.string.arista_source_required)
+                        status = context.getString(com.v2ray.ang.R.string.arista_source_required)
                         return@Button
                     }
                     if (selectedProtocols.isEmpty()) {
-                        status = stringResource(com.v2ray.ang.R.string.arista_protocol_required)
+                        status = context.getString(com.v2ray.ang.R.string.arista_protocol_required)
                         return@Button
                     }
                     val selectedSources = buildList {
@@ -394,7 +396,7 @@ private fun AristaSourcePicker(
                     }
                     val selectedProtocolItems = AristaProtocol.entries.filter { it.name in selectedProtocols }
                     loading = true
-                    status = stringResource(com.v2ray.ang.R.string.arista_fetching_configs)
+                    status = context.getString(com.v2ray.ang.R.string.arista_fetching_configs)
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
@@ -428,7 +430,7 @@ private fun AristaSourcePicker(
                                 }
                                 if (lines.isEmpty()) {
                                     throw IllegalStateException(
-                                        failedFiles.firstOrNull() ?: stringResource(com.v2ray.ang.R.string.arista_no_valid_configs)
+                                        failedFiles.firstOrNull() ?: context.getString(com.v2ray.ang.R.string.arista_no_valid_configs)
                                     )
                                 }
                                 "OK|$successfulFiles|${failedFiles.size}|${lines.joinToString("\n")}"
@@ -442,15 +444,15 @@ private fun AristaSourcePicker(
                             if (text.isNotBlank()) {
                                 onImport(text)
                                 status = if (failedCount == 0) {
-                                    stringResource(com.v2ray.ang.R.string.arista_fetch_success, count)
+                                    context.getString(com.v2ray.ang.R.string.arista_fetch_success, count)
                                 } else {
-                                    stringResource(com.v2ray.ang.R.string.arista_fetch_partial, count, failedCount)
+                                    context.getString(com.v2ray.ang.R.string.arista_fetch_partial, count, failedCount)
                                 }
                             } else {
-                                status = stringResource(com.v2ray.ang.R.string.arista_sources_empty)
+                                status = context.getString(com.v2ray.ang.R.string.arista_sources_empty)
                             }
                         }.onFailure { error ->
-                            status = error.message ?: stringResource(com.v2ray.ang.R.string.arista_fetch_failed)
+                            status = error.message ?: context.getString(com.v2ray.ang.R.string.arista_fetch_failed)
                         }
                         loading = false
                     }
