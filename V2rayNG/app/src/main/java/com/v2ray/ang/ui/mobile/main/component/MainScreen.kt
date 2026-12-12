@@ -389,20 +389,21 @@ private fun AristaSourcePicker(
                         status = "حداقل یک پروتکل را انتخاب کنید."
                         return@Button
                     }
+                    val selectedSources = buildList {
+                        if (telegram) add(AristaSource.Telegram)
+                        if (github) add(AristaSource.GitHub)
+                    }
+                    val selectedProtocolItems = AristaProtocol.entries.filter { it.name in selectedProtocols }
                     loading = true
                     status = "در حال دریافت کانفیگ‌ها..."
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
-                                val sources = buildList {
-                                    if (telegram) add(AristaSource.Telegram)
-                                    if (github) add(AristaSource.GitHub)
-                                }
-                                val protocols = AristaProtocol.entries.filter { it.name in selectedProtocols }
                                 val lines = linkedSetOf<String>()
+                                val failedFiles = mutableListOf<String>()
                                 var successfulFiles = 0
-                                sources.forEach { source ->
-                                    protocols.forEach { protocol ->
+                                selectedSources.forEach { source ->
+                                    selectedProtocolItems.forEach { protocol ->
                                         val url = "https://raw.githubusercontent.com/newtest2354-commits/AristaPanel/refs/heads/main/configs.txt/${source.path}/${protocol.path}/ALL.txt"
                                         val connection = URL(url).openConnection() as HttpURLConnection
                                         try {
@@ -410,30 +411,42 @@ private fun AristaSourcePicker(
                                             connection.connectTimeout = 12000
                                             connection.readTimeout = 20000
                                             connection.setRequestProperty("User-Agent", "AristaVPN-Android")
-                                            if (connection.responseCode !in 200..299) {
-                                                throw IllegalStateException("${source.label}/${protocol.label}: HTTP ${connection.responseCode}")
+                                            val responseCode = connection.responseCode
+                                            if (responseCode !in 200..299) {
+                                                throw IllegalStateException("HTTP $responseCode")
                                             }
                                             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                                             body.lineSequence().map(String::trim)
                                                 .filter { it.isNotEmpty() && !it.startsWith("#") }
                                                 .forEach(lines::add)
                                             successfulFiles++
+                                        } catch (error: Exception) {
+                                            failedFiles += "${source.label}/${protocol.label}: ${error.message.orEmpty()}"
                                         } finally {
                                             connection.disconnect()
                                         }
                                     }
                                 }
-                                if (lines.isEmpty()) throw IllegalStateException("هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد.")
-                                "OK|$successfulFiles|${lines.joinToString("\n")}"
+                                if (lines.isEmpty()) {
+                                    throw IllegalStateException(
+                                        failedFiles.firstOrNull() ?: "هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد."
+                                    )
+                                }
+                                "OK|$successfulFiles|${failedFiles.size}|${lines.joinToString("\n")}"
                             }
                         }
                         result.onSuccess { payload ->
-                            val parts = payload.split("|", limit = 3)
+                            val parts = payload.split("|", limit = 4)
                             val count = parts.getOrNull(1).orEmpty()
-                            val text = parts.getOrNull(2).orEmpty()
+                            val failedCount = parts.getOrNull(2)?.toIntOrNull() ?: 0
+                            val text = parts.getOrNull(3).orEmpty()
                             if (text.isNotBlank()) {
                                 onImport(text)
-                                status = "دریافت از $count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
+                                status = if (failedCount == 0) {
+                                    "دریافت از $count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
+                                } else {
+                                    "از $count فایل دریافت شد؛ $failedCount فایل در دسترس نبود."
+                                }
                             } else {
                                 status = "پاسخ منابع خالی بود."
                             }
