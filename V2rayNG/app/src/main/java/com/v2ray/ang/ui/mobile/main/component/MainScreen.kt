@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.main.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -15,6 +16,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,6 +33,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
@@ -209,6 +216,11 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
+                        AristaSourcePicker(
+                            onImport = { configText -> onAction(MainAction.ImportBatchConfig(configText)) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         if (groups.size > 1) {
                             GroupTabBar(
                                 groups = groups,
@@ -268,6 +280,181 @@ fun MainScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
+                )
+            }
+        }
+    }
+}
+
+
+private enum class AristaSource(val label: String, val path: String) {
+    Telegram("Telegram", "telegram"),
+    GitHub("GitHub", "github")
+}
+
+private enum class AristaProtocol(val label: String, val path: String) {
+    VLESS("VLESS", "vless"),
+    VMess("VMess", "vmess"),
+    Trojan("Trojan", "trojan"),
+    Shadowsocks("Shadowsocks", "ss"),
+    Hysteria2("Hysteria2", "hysteria2")
+}
+
+@Composable
+private fun AristaSourcePicker(
+    onImport: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var telegram by rememberSaveable { mutableStateOf(true) }
+    var github by rememberSaveable { mutableStateOf(true) }
+    var selectedProtocols by rememberSaveable {
+        mutableStateOf(AristaProtocol.entries.map { it.name }.toSet())
+    }
+    var loading by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    androidx.compose.material3.Surface(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+        ) {
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
+                androidx.compose.material3.Text(
+                    text = "اتصال هوشمند آریستا",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
+                )
+                androidx.compose.material3.Text(
+                    text = "منابع و پروتکل‌های موردنظر را انتخاب کنید.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            androidx.compose.foundation.layout.Row(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.FilterChip(
+                    selected = telegram,
+                    onClick = { telegram = !telegram },
+                    label = { androidx.compose.material3.Text("Telegram") }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = github,
+                    onClick = { github = !github },
+                    label = { androidx.compose.material3.Text("GitHub") }
+                )
+            }
+
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp),
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)
+            ) {
+                AristaProtocol.entries.forEach { protocol ->
+                    val selected = protocol.name in selectedProtocols
+                    androidx.compose.material3.FilterChip(
+                        selected = selected,
+                        onClick = {
+                            selectedProtocols = if (selected) selectedProtocols - protocol.name
+                            else selectedProtocols + protocol.name
+                        },
+                        label = { androidx.compose.material3.Text(protocol.label) }
+                    )
+                }
+            }
+
+            androidx.compose.material3.Button(
+                onClick = {
+                    if (loading) return@Button
+                    if (!telegram && !github) {
+                        status = "حداقل یک منبع را انتخاب کنید."
+                        return@Button
+                    }
+                    if (selectedProtocols.isEmpty()) {
+                        status = "حداقل یک پروتکل را انتخاب کنید."
+                        return@Button
+                    }
+                    loading = true
+                    status = "در حال دریافت کانفیگ‌ها..."
+                    scope.launch {
+                        val result = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val sources = buildList {
+                                    if (telegram) add(AristaSource.Telegram)
+                                    if (github) add(AristaSource.GitHub)
+                                }
+                                val protocols = AristaProtocol.entries.filter { it.name in selectedProtocols }
+                                val lines = linkedSetOf<String>()
+                                var successfulFiles = 0
+                                sources.forEach { source ->
+                                    protocols.forEach { protocol ->
+                                        val url = "https://raw.githubusercontent.com/newtest2354-commits/AristaPanel/refs/heads/main/configs.txt/\${source.path}/\${protocol.path}/ALL.txt"
+                                        val connection = URL(url).openConnection() as HttpURLConnection
+                                        try {
+                                            connection.requestMethod = "GET"
+                                            connection.connectTimeout = 12000
+                                            connection.readTimeout = 20000
+                                            connection.setRequestProperty("User-Agent", "AristaVPN-Android")
+                                            if (connection.responseCode !in 200..299) {
+                                                throw IllegalStateException("\${source.label}/\${protocol.label}: HTTP \${connection.responseCode}")
+                                            }
+                                            val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                                            body.lineSequence().map(String::trim)
+                                                .filter { it.isNotEmpty() && !it.startsWith("#") }
+                                                .forEach(lines::add)
+                                            successfulFiles++
+                                        } finally {
+                                            connection.disconnect()
+                                        }
+                                    }
+                                }
+                                if (lines.isEmpty()) throw IllegalStateException("هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد.")
+                                "OK|\$successfulFiles|\${lines.joinToString("\n")}"
+                            }
+                        }
+                        result.onSuccess { payload ->
+                            val parts = payload.split("|", limit = 3)
+                            val count = parts.getOrNull(1).orEmpty()
+                            val text = parts.getOrNull(2).orEmpty()
+                            if (text.isNotBlank()) {
+                                onImport(text)
+                                status = "دریافت از \$count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
+                            } else {
+                                status = "پاسخ منابع خالی بود."
+                            }
+                        }.onFailure { error ->
+                            status = error.message ?: "دریافت کانفیگ‌ها ناموفق بود."
+                        }
+                        loading = false
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+            ) {
+                if (loading) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                    androidx.compose.foundation.layout.Spacer(Modifier.size(9.dp))
+                    androidx.compose.material3.Text("در حال دریافت...")
+                } else {
+                    androidx.compose.material3.Text("دریافت و افزودن کانفیگ‌ها")
+                }
+            }
+
+            if (status.isNotBlank()) {
+                androidx.compose.material3.Text(
+                    text = status,
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
