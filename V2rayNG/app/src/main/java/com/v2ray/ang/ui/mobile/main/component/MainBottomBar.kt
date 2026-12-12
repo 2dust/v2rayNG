@@ -115,7 +115,7 @@ fun MainBottomBar(
                         .matchParentSize()
                         .shadow(elevation = 3.dp, shape = CircleShape)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
                         .clickable(onClick = { onAction(MainAction.TestCurrentServer) })
                 )
                 CompositionLocalProvider(LocalLayoutDirection provides textLayoutDirection) {
