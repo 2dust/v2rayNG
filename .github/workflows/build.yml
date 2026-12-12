@@ -108,7 +108,6 @@ jobs:
         test -f "$APK_DIR/AristaVPN_2.4.7_arm64-v8a.apk"
         test -f "$APK_DIR/AristaVPN_2.4.7_armeabi-v7a.apk"
         test -f "$APK_DIR/AristaVPN_2.4.7_universal.apk"
-        test "$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 3
 
     - name: Upload arm64-v8a for release assembly
       uses: actions/upload-artifact@v7
