@@ -622,4 +622,5 @@
     <string name="arista_status_connecting_best">آزمایش تمام شد؛ در حال اتصال به بهترین سرور…</string>
     <string name="arista_status_connecting_attempt">در حال اتصال به سرور %1$d از %2$d…</string>
     <string name="arista_status_testing_connection">کانفیگ‌ها اضافه شدند؛ در حال آزمایش کیفیت اتصال…</string>
+    <string name="arista_live_speed">آپلود %1$s   دانلود %2$s</string>
 </resources>
