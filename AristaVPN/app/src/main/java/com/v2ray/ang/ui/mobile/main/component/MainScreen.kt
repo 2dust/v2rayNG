@@ -403,7 +403,7 @@ private fun AristaSourcePicker(
                                 var successfulFiles = 0
                                 selectedSources.forEach { source ->
                                     selectedProtocolItems.forEach { protocol ->
-                                        val url = "https://raw.githubusercontent.com/newtest235-commits/AristaPanel/refs/heads/main/configs.txt/${source.path}/${protocol.path}/ALL.txt"
+                                        val url = "https://raw.githubusercontent.com/newtest2354-commits/AristaPanel/refs/heads/main/configs.txt/${source.path}/${protocol.path}/ALL.txt"
                                         val connection = URL(url).openConnection() as HttpURLConnection
                                         try {
                                             connection.requestMethod = "GET"
