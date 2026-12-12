@@ -331,12 +331,12 @@ private fun AristaSourcePicker(
         ) {
             Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(3.dp)) {
                 androidx.compose.material3.Text(
-                    text = "اتصال هوشمند آریستا",
+                    text = stringResource(com.v2ray.ang.R.string.arista_home_title),
                     style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
                 )
                 androidx.compose.material3.Text(
-                    text = "منابع و پروتکل‌های موردنظر را انتخاب کنید.",
+                    text = stringResource(com.v2ray.ang.R.string.arista_home_subtitle),
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -348,12 +348,12 @@ private fun AristaSourcePicker(
                 androidx.compose.material3.FilterChip(
                     selected = telegram,
                     onClick = { telegram = !telegram },
-                    label = { androidx.compose.material3.Text("Telegram") }
+                    label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_telegram)) }
                 )
                 androidx.compose.material3.FilterChip(
                     selected = github,
                     onClick = { github = !github },
-                    label = { androidx.compose.material3.Text("GitHub") }
+                    label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_github)) }
                 )
             }
 
@@ -381,11 +381,11 @@ private fun AristaSourcePicker(
                 onClick = {
                     if (loading) return@Button
                     if (!telegram && !github) {
-                        status = "حداقل یک منبع را انتخاب کنید."
+                        status = stringResource(com.v2ray.ang.R.string.arista_source_required)
                         return@Button
                     }
                     if (selectedProtocols.isEmpty()) {
-                        status = "حداقل یک پروتکل را انتخاب کنید."
+                        status = stringResource(com.v2ray.ang.R.string.arista_protocol_required)
                         return@Button
                     }
                     val selectedSources = buildList {
@@ -394,7 +394,7 @@ private fun AristaSourcePicker(
                     }
                     val selectedProtocolItems = AristaProtocol.entries.filter { it.name in selectedProtocols }
                     loading = true
-                    status = "در حال دریافت کانفیگ‌ها..."
+                    status = stringResource(com.v2ray.ang.R.string.arista_fetching_configs)
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
                             runCatching {
@@ -428,7 +428,7 @@ private fun AristaSourcePicker(
                                 }
                                 if (lines.isEmpty()) {
                                     throw IllegalStateException(
-                                        failedFiles.firstOrNull() ?: "هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد."
+                                        failedFiles.firstOrNull() ?: stringResource(com.v2ray.ang.R.string.arista_no_valid_configs)
                                     )
                                 }
                                 "OK|$successfulFiles|${failedFiles.size}|${lines.joinToString("\n")}"
@@ -442,15 +442,15 @@ private fun AristaSourcePicker(
                             if (text.isNotBlank()) {
                                 onImport(text)
                                 status = if (failedCount == 0) {
-                                    "دریافت از $count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
+                                    stringResource(com.v2ray.ang.R.string.arista_fetch_success, count)
                                 } else {
-                                    "از $count فایل دریافت شد؛ $failedCount فایل در دسترس نبود."
+                                    stringResource(com.v2ray.ang.R.string.arista_fetch_partial, count, failedCount)
                                 }
                             } else {
-                                status = "پاسخ منابع خالی بود."
+                                status = stringResource(com.v2ray.ang.R.string.arista_sources_empty)
                             }
                         }.onFailure { error ->
-                            status = error.message ?: "دریافت کانفیگ‌ها ناموفق بود."
+                            status = error.message ?: stringResource(com.v2ray.ang.R.string.arista_fetch_failed)
                         }
                         loading = false
                     }
@@ -465,9 +465,9 @@ private fun AristaSourcePicker(
                         strokeWidth = 2.dp
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.size(9.dp))
-                    androidx.compose.material3.Text("در حال دریافت...")
+                    androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_fetching))
                 } else {
-                    androidx.compose.material3.Text("دریافت و افزودن کانفیگ‌ها")
+                    androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_fetch_and_add))
                 }
             }
 
