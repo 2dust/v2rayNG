@@ -51,6 +51,7 @@ private val CONNECT_PANEL_MAX_WIDTH = 340.dp
 @Composable
 fun MainBottomBar(
     displayText: String,
+    speedText: String,
     isRunning: Boolean,
     isLoading: Boolean,
     isDarkTheme: Boolean,
@@ -101,6 +102,18 @@ fun MainBottomBar(
                     modifier = Modifier
                         .size(30.dp)
                         .graphicsLayer { rotationZ = if (isLoading) loadingRotation.value else 0f }
+                )
+            }
+
+            if (isRunning) {
+                Text(
+                    text = speedText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
