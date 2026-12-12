@@ -1045,6 +1045,7 @@ class MainViewModel(
             sortByTestResultsForSub(groupId)
             cacheMutex.withLock { groupDataCache.remove(groupId) }
             val sortedServers = loadGroup(groupId, forceRefresh = true)
+            updateGroupUi(groupId, sortedServers)
             autoConnectCandidates = sortedServers
                 .filter { it.testDelayMillis > 0L }
                 .sortedBy { it.testDelayMillis }
@@ -1107,6 +1108,7 @@ class MainViewModel(
                     setupGroupTab(forceRefresh = true).join()
                     val groupId = uiState.value.selectedGroupId
                     val servers = loadGroup(groupId, forceRefresh = true)
+                    updateGroupUi(groupId, servers)
                     if (servers.isEmpty()) {
                         autoConnectActive = false
                         toastError(R.string.toast_failure)
