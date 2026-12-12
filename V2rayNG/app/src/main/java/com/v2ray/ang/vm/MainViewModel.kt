@@ -123,6 +123,9 @@ class MainViewModel(
                 )
 
                 AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess
+                AppConfig.MSG_STATE_STOP_FAILURE -> MainServiceEvent.StateStopFailure(
+                    safeIntent.getStringExtra("content")
+                )
                 AppConfig.MSG_MEASURE_DELAY_RESULT -> safeIntent
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
@@ -260,6 +263,16 @@ class MainViewModel(
                 if (autoConnectActive) {
                     autoConnectRetryPending = true
                     _uiState.update { it.copy(status = MainStatus.AutoConnect("این سرور پاسخ نداد؛ تلاش برای سرور بعدی...")) }
+                }
+            }
+
+            is MainServiceEvent.StateStopFailure -> {
+                cancelAutoConnect()
+                updateRunningState(false)
+                if (!event.message.isNullOrBlank()) {
+                    toastError(event.message)
+                } else {
+                    toastError(R.string.toast_services_failure)
                 }
             }
 
