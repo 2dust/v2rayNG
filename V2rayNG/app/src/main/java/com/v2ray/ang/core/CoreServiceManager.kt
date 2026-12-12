@@ -213,6 +213,7 @@ object CoreServiceManager {
                     completeStop()
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
+                    MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_FAILURE, e.message.orEmpty())
                 }
             }
         } else {
