@@ -216,6 +216,8 @@ class MainViewModel(
     private var autoConnectCandidates: List<String> = emptyList()
     private var autoConnectIndex = 0
     private var autoConnectActive = false
+    private var autoConnectRetryPending = false
+    private var autoConnectRetryJob: Job? = null
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -255,10 +257,20 @@ class MainViewModel(
                     toastError(R.string.toast_services_failure)
                 }
                 updateRunningState(false)
-                if (autoConnectActive) startNextAutoConnectCandidate()
+                if (autoConnectActive) autoConnectRetryPending = true
             }
 
-            MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.StateStopSuccess -> {
+                updateRunningState(false)
+                if (autoConnectActive && autoConnectRetryPending) {
+                    autoConnectRetryPending = false
+                    autoConnectRetryJob?.cancel()
+                    autoConnectRetryJob = viewModelScope.launch {
+                        delay(500)
+                        if (autoConnectActive) startNextAutoConnectCandidate()
+                    }
+                }
+            }
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning) return
                 _uiState.update { it.copy(isTesting = false, status = MainStatus.ConnectionTest(event.result)) }
@@ -1064,6 +1076,9 @@ class MainViewModel(
 
     fun cancelAutoConnect() {
         autoConnectActive = false
+        autoConnectRetryPending = false
+        autoConnectRetryJob?.cancel()
+        autoConnectRetryJob = null
         autoConnectCandidates = emptyList()
         autoConnectIndex = 0
     }
@@ -1073,6 +1088,9 @@ class MainViewModel(
     private fun importAristaConfigs(configText: String) {
         if (autoConnectActive) return
         autoConnectActive = true
+        autoConnectRetryPending = false
+        autoConnectRetryJob?.cancel()
+        autoConnectRetryJob = null
         autoConnectCandidates = emptyList()
         autoConnectIndex = 0
         launchLoading {
