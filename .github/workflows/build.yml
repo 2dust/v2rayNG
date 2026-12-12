@@ -93,13 +93,53 @@ jobs:
         fileName: "android_keystore.jks"
         encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
-    - name: Build Play Store APKs
+    - name: Validate Android signing credentials
+      env:
+        KEYSTORE_FILE: ${{ steps.android_keystore.outputs.filePath }}
+        KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
       run: |
-        cd ${{ github.workspace }}/V2rayNG
+        set -euo pipefail
+        test -s "$KEYSTORE_FILE"
+
+        ENTRY_INFO="$(keytool -list -v \
+          -keystore "$KEYSTORE_FILE" \
+          -storepass "$KEYSTORE_PASSWORD" \
+          -alias "$KEY_ALIAS" 2>&1)"
+
+        printf '%s\\n' "$ENTRY_INFO" | grep -q 'Entry type: PrivateKeyEntry'
+
+        keytool -certreq \
+          -keystore "$KEYSTORE_FILE" \
+          -storepass "$KEYSTORE_PASSWORD" \
+          -keypass "$KEY_PASSWORD" \
+          -alias "$KEY_ALIAS" \
+          -file "$RUNNER_TEMP/keystore-validation.csr" >/dev/null
+
+        rm -f "$RUNNER_TEMP/keystore-validation.csr"
+        echo "Keystore, alias, and private key validation passed."
+
+    - name: Build Play Store APKs
+      env:
+        KEYSTORE_FILE: ${{ steps.android_keystore.outputs.filePath }}
+        KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
+        KEY_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
+        KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
+      run: |
+        set -euo pipefail
+        cd "${{ github.workspace }}/V2rayNG"
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
+
         ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
-        ./gradlew assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
+
+        ./gradlew assemblePlaystoreRelease \
+          -PNDK_VERSION="$NDK_VERSION" \
+          "-Pandroid.injected.signing.store.file=$KEYSTORE_FILE" \
+          "-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD" \
+          "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" \
+          "-Pandroid.injected.signing.key.password=$KEY_PASSWORD"
 
     - name: Verify the three release APKs
       run: |
@@ -149,9 +189,11 @@ jobs:
           merge-multiple: true
 
       - name: Sign release APKs
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
         run: |
           set -euo pipefail
-          printf '%s' "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --batch --import
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
           KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
           test -n "$KEY"
           mkdir -p release-files
