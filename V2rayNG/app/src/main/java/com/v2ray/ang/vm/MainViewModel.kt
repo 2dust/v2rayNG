@@ -53,8 +53,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -213,8 +211,8 @@ class MainViewModel(
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
-    private val _autoConnectRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
-    val autoConnectRequests = _autoConnectRequests.asSharedFlow()
+    private val autoConnectRequestsChannel = Channel<String>(Channel.UNLIMITED)
+    val autoConnectRequests = autoConnectRequestsChannel.receiveAsFlow()
     private var autoConnectCandidates: List<String> = emptyList()
     private var autoConnectIndex = 0
     private var autoConnectActive = false
@@ -1061,7 +1059,7 @@ class MainViewModel(
         }
         val guid = autoConnectCandidates[autoConnectIndex++]
         updateSelectedGuid(guid)
-        _autoConnectRequests.tryEmit(guid)
+        autoConnectRequestsChannel.trySend(guid)
     }
 
     fun onAutoConnectPermissionDenied() {
