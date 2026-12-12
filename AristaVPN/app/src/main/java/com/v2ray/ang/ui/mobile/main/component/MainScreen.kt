@@ -42,6 +42,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.extension.toSpeedString
+import com.v2ray.ang.handler.NotificationManager as ServiceNotificationManager
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
@@ -58,6 +60,7 @@ fun MainScreen(
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
+    val trafficSpeed by ServiceNotificationManager.trafficSpeed.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
     val displayText = mainViewModel.formatStatus(uiState.status)
     val selectedGuid = uiState.selectedGuid
@@ -283,6 +286,7 @@ fun MainScreen(
                     }
                 MainBottomBar(
                     displayText = displayText,
+                    speedText = stringResource(com.v2ray.ang.R.string.arista_live_speed, trafficSpeed.uploadBytesPerSecond.toSpeedString(), trafficSpeed.downloadBytesPerSecond.toSpeedString()),
                     isRunning = isRunning,
                     isLoading = isLoading || isAristaDownloading,
                     isDarkTheme = isDarkTheme,
