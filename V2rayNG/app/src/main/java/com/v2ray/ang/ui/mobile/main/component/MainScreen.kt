@@ -16,7 +16,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -34,7 +33,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
@@ -352,20 +350,23 @@ private fun AristaSourcePicker(
                 )
             }
 
-            androidx.compose.foundation.layout.FlowRow(
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp),
-                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)
-            ) {
-                AristaProtocol.entries.forEach { protocol ->
-                    val selected = protocol.name in selectedProtocols
-                    androidx.compose.material3.FilterChip(
-                        selected = selected,
-                        onClick = {
-                            selectedProtocols = if (selected) selectedProtocols - protocol.name
-                            else selectedProtocols + protocol.name
-                        },
-                        label = { androidx.compose.material3.Text(protocol.label) }
-                    )
+            Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(2.dp)) {
+                AristaProtocol.entries.chunked(3).forEach { rowProtocols ->
+                    androidx.compose.foundation.layout.Row(
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp)
+                    ) {
+                        rowProtocols.forEach { protocol ->
+                            val selected = protocol.name in selectedProtocols
+                            androidx.compose.material3.FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedProtocols = if (selected) selectedProtocols - protocol.name
+                                    else selectedProtocols + protocol.name
+                                },
+                                label = { androidx.compose.material3.Text(protocol.label) }
+                            )
+                        }
+                    }
                 }
             }
 
