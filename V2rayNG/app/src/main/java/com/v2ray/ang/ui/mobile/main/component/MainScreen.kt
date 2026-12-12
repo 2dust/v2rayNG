@@ -205,7 +205,6 @@ fun MainScreen(
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
 
             Box(Modifier.fillMaxSize()) {
-                {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -280,7 +279,6 @@ fun MainScreen(
                             )
                         }
                     }
-                }
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
