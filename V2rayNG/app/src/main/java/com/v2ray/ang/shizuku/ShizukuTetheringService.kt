@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.DeadObjectException
 import android.os.IBinder
 import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import android.util.Log
 import androidx.annotation.Keep
 import androidx.annotation.RequiresApi
@@ -25,6 +27,7 @@ import libv2ray.Libv2ray
 import rikka.shizuku.Shizuku
 import rikka.shizuku.SystemServiceHelper
 import java.io.File
+import java.io.RandomAccessFile
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.NetworkInterface
@@ -109,7 +112,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     private var restoreWarning = RESULT_OK
     private val statusListener = AtomicReference<ITetheringStatusListener?>()
     private var nativeController: CoreController? = null
-    private var hevConfigFile: File? = null
+    private var hevConfigFile: ParcelFileDescriptor? = null
     // Tethering callbacks can acknowledge a start before the downstream appears in the active
     // type list. Retain that in-flight intent so concurrent shutdown and failed-start cleanup
     // still issue stopTethering instead of mistaking the downstream for already stopped.
@@ -128,7 +131,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         stillUnsafe = { !upstreamMonitor.upstream.matches(testInterfaceName) },
     )
     @Volatile private var coreLifetime: LifetimeWatch? = null
-    private var stagedAssetFingerprint = ""
+    private var stagedAssets: Map<String, String?>? = null
 
     private val routingActive: Boolean
         get() = routingState == ROUTING_STATE_ACTIVE_HEV ||
@@ -357,6 +360,20 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             setRoutingError("Unable to determine active tethering before enabling its protected route")
             return RESULT_ROUTING_FAILED
         }
+        // After an APK replacement or reboot, a saved hotspot token may be all that
+        // remains. Do not turn it into a checked switch with no hotspot to restore.
+        if (recovering && routingIntent == RoutingIntent.FRESH && activeTypes == 0 &&
+            TetheringMode.fromSessionToken(syncToken) == TetheringMode.HOTSPOT
+        ) {
+            val held = coreLease.duplicateTestNetwork()
+            if (held == null) {
+                coreLease.reportInitialHotspotRollback(syncToken, true)
+                routingIntent = RoutingIntent.IDLE
+                notifyStatusChanged()
+                return RESULT_OK
+            }
+            held.tun.close()
+        }
         val launchId = parameters.launchId
         val engineConfig = runCatching {
             readEngineConfig(coreLease, launchId)
@@ -364,17 +381,10 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             setRoutingError(rootCauseMessage(it))
             return RESULT_ROUTING_FAILED
         }
-        val launchConfig = HotspotRoutingLaunchConfig(
-            useHev = parameters.useHev,
-            profileName = parameters.profileName,
-            engineContent = engineConfig,
-            dnsServers = parameters.dnsServers,
-            ipv6Enabled = parameters.ipv6Enabled,
-            xudpKey = parameters.xudpKey,
-        )
+        val launchConfig = HotspotRoutingLaunchConfig(parameters, engineConfig)
         val newSession = routingSession ?: RoutingSession(
             token = syncToken,
-            xudpKey = launchConfig.xudpKey,
+            xudpKey = parameters.xudpKey,
             lastKnownTetheringTypes = activeTypes,
             // A fresh recovery restores observed downstreams, not a hotspot the user may
             // already have turned off in Android settings.
@@ -468,7 +478,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         try {
             replacementAfterCleanup?.let(::watchCoreLifetimeLocked)
             setPreferTestNetworks(true)
-            val handle = createTestNetwork(config.dnsServers, config.ipv6Enabled)
+            val handle = createTestNetwork(config.parameters.dnsServers, config.parameters.ipv6Enabled)
             startRoutingEngineLocked(config, handle.tun, requireCurrentLaunch)
         } catch (error: SupersededCoreLaunch) {
             // The published TUN is usable, even though only a newer launch may start its engine.
@@ -638,11 +648,9 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         val recovering = routingIntent == RoutingIntent.FRESH || routingIntent.retryingRecovery
         if (!recovering && routingIntent != RoutingIntent.MANAGED) return@enqueueCoreUpdate
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !coreLease.isCurrentLaunch(launchId)) return@enqueueCoreUpdate
+        val parameters = HotspotRoutingParameters(launchId, useHev, profileName, dnsServers.toList(), ipv6Enabled, xudpKey)
         if (recovering) {
-            startRoutingLocked(
-                HotspotRoutingParameters(launchId, useHev, profileName, dnsServers.toList(), ipv6Enabled, xudpKey),
-                token, coreLease, recovering = true,
-            )
+            startRoutingLocked(parameters, token, coreLease, recovering = true)
             acknowledgeAppliedLaunch(coreLease, launchId, applyRequestId)
             return@enqueueCoreUpdate
         }
@@ -652,14 +660,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         runCatching {
             val needsApply = session.appliedLaunchId != launchId || !isRoutingReadyLocked()
             val launchConfig by lazy(LazyThreadSafetyMode.NONE) {
-                HotspotRoutingLaunchConfig(
-                    useHev = useHev,
-                    profileName = profileName,
-                    engineContent = readEngineConfig(coreLease, launchId),
-                    dnsServers = dnsServers.toList(),
-                    ipv6Enabled = ipv6Enabled,
-                    xudpKey = session.xudpKey,
-                )
+                HotspotRoutingLaunchConfig(parameters.copy(xudpKey = session.xudpKey), readEngineConfig(coreLease, launchId))
             }
             if (needsApply) {
                 // Read and validate the configuration before changing the lease owner.
@@ -828,10 +829,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         session: RoutingSession,
         requireCurrentLaunch: () -> Unit,
     ) {
-        Log.i(
-            TAG,
-            "Synchronizing hotspot routing to profile ${launchConfig.profileName.ifBlank { "<unnamed>" }}",
-        )
+        val parameters = launchConfig.parameters
+        Log.i(TAG, "Synchronizing hotspot routing to profile ${parameters.profileName.ifBlank { "<unnamed>" }}")
         val currentlyActive = getActiveTetheringTypes()
         check(currentlyActive >= 0) { "Unable to read downstream state before synchronizing routing" }
         session.lastKnownTetheringTypes = currentlyActive
@@ -839,8 +838,8 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         requireCurrentLaunch()
         val localRoute = route as? RouteHold.Local
         val switchedInPlace = localRoute != null &&
-            launchConfig.dnsServers == localRoute.dnsServers &&
-            launchConfig.ipv6Enabled == localRoute.ipv6Enabled &&
+            parameters.dnsServers == localRoute.dnsServers &&
+            parameters.ipv6Enabled == localRoute.ipv6Enabled &&
             (routingActive || routingState == ROUTING_STATE_WAITING) &&
             runCatching {
                 // Reusing the TUN avoids changing Android's selected tethering upstream during an
@@ -1417,13 +1416,13 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     ) {
         requireCurrentLaunch()
         val fd = tun.fd
-        if (config.useHev) {
+        if (config.parameters.useHev) {
             startHev(config.engineContent, fd)
         } else {
             val lease = checkNotNull(coreLifetime?.lease) { "Core asset lease is unavailable" }
-            startNativeXray(config.engineContent, fd, stageNativeAssets(lease), config.xudpKey)
+            startNativeXray(config.engineContent, fd, stageNativeAssets(lease), config.parameters.xudpKey)
         }
-        setRoutingActiveLocked(config)
+        setRoutingActiveLocked(config.parameters)
     }
 
     /**
@@ -1434,30 +1433,33 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
      */
     private fun stageNativeAssets(coreLease: ICoreTetheringLease): String {
         val directory = File(SHELL_RUNTIME_DIR, ASSET_DIRECTORY_NAME).apply { mkdirs() }
-        check(directory.isDirectory) { "Unable to create tethering asset directory" }
-        val names = coreLease.listAssetFiles().toList()
+        check(OsConstants.S_ISDIR(Os.lstat(directory.path).st_mode)) { "Invalid tethering asset directory" }
+        Os.chmod(directory.path, OsConstants.S_IRWXU)
+        val inventory = coreLease.assetInventory()
+        val names = inventory.keySet()
         require(names.all { it.isNotBlank() && File(it).name == it }) { "Invalid core asset name" }
-        val fingerprint = coreLease.assetFingerprint()
-        if (fingerprint == stagedAssetFingerprint && names.all { File(directory, it).isFile }) {
+        val assets = names.associateWith { inventory.getString(it) }
+        if (assets == stagedAssets && names.all { File(directory, it).isFile }) {
             return directory.absolutePath
         }
 
+        stagedAssets = null
         directory.listFiles()?.filter { it.isFile && it.name !in names }?.forEach { it.delete() }
         names.forEach { name ->
             val target = File(directory, name)
-            val temporary = File(directory, ".$name.tmp")
+            val temporary = File.createTempFile("asset-", null, directory)
             runCatching {
+                Os.chmod(temporary.path, OsConstants.S_IRUSR or OsConstants.S_IWUSR)
                 ParcelFileDescriptor.AutoCloseInputStream(coreLease.openAssetFile(name)).use { input ->
                     temporary.outputStream().use { output -> input.copyTo(output) }
                 }
-                check(!target.exists() || target.delete()) { "Unable to replace tethering asset $name" }
                 check(temporary.renameTo(target)) { "Unable to install tethering asset $name" }
             }.onFailure {
                 temporary.delete()
                 throw it
             }
         }
-        stagedAssetFingerprint = fingerprint
+        stagedAssets = assets
         return directory.absolutePath
     }
 
@@ -1472,7 +1474,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         return config
     }
 
-    private fun setRoutingActiveLocked(config: HotspotRoutingLaunchConfig) {
+    private fun setRoutingActiveLocked(config: HotspotRoutingParameters) {
         routingProfileName = config.profileName
         routingState = if (config.useHev) ROUTING_STATE_ACTIVE_HEV else ROUTING_STATE_ACTIVE_NATIVE
         // A live daemon Binder does not imply a live VPN. If the Stop broadcast was lost,
@@ -1506,15 +1508,21 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         nativeController = null
         runCatching { if (hevConfigFile != null) TProxyService.stopExternalTunnel() }
             .onFailure { Log.w(TAG, "Unable to stop hotspot HEV", it) }
-        hevConfigFile?.let { runCatching { it.delete() } }
+        hevConfigFile?.let { runCatching { it.close() } }
         hevConfigFile = null
     }
 
     private fun startHev(config: String, fd: Int) {
-        val file = File(SHELL_RUNTIME_DIR, "v2rayng-hotspot-${android.os.Process.myPid()}.yaml")
-        file.writeText(config)
-        hevConfigFile = file
-        check(TProxyService.startExternalTunnel(file.absolutePath, fd)) { "Unable to start HEV tethering engine" }
+        // Stock HEV opens the path on its worker thread. Unlink before writing credentials,
+        // then keep the descriptor alive until the worker stops, even if startup is delayed.
+        val file = File.createTempFile("v2rayng-hotspot-", null, File(SHELL_RUNTIME_DIR))
+        val descriptor = RandomAccessFile(file, "rw").use {
+            check(file.delete()) { "Unable to unlink the HEV configuration" }
+            it.write(config.toByteArray())
+            ParcelFileDescriptor.dup(it.fd)
+        }
+        hevConfigFile = descriptor
+        check(TProxyService.startExternalTunnel("/proc/self/fd/${descriptor.fd}", fd)) { "Unable to start HEV tethering engine" }
     }
 
     private fun startNativeXray(
@@ -1577,7 +1585,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     companion object {
         private const val TAG = "ShizukuTethering"
         // Bump for service or AIDL changes even when a developer replaces code in place.
-        private const val USER_SERVICE_VERSION = 20_260_782
+        private const val USER_SERVICE_VERSION = 20_260_783
         private const val TETHERING_SERVICE = "tethering"
         private const val TEST_NETWORK_SERVICE = "test_network"
         private val TETHERING_IPV6_PREFIX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

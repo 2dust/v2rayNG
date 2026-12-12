@@ -365,11 +365,12 @@ private class CoreTetheringLease(private val onLaunchApplied: (String, String, S
         }
     }
 
-    override fun assetFingerprint(): String = assetFiles().joinToString("|") {
-        "${it.name}:${it.length()}:${it.lastModified()}"
+    override fun assetInventory(): Bundle = Bundle().apply {
+        val files = checkNotNull(launch?.assetDirectory?.listFiles()) { "Core asset directory is unavailable" }
+        for (file in files) {
+            if (file.isFile) putString(file.name, "${file.length()}:${file.lastModified()}")
+        }
     }
-
-    override fun listAssetFiles(): Array<String> = assetFiles().map { it.name }.toTypedArray()
 
     override fun openAssetFile(name: String): ParcelFileDescriptor {
         require(name.isNotBlank() && File(name).name == name) { "Invalid asset name" }
@@ -378,11 +379,6 @@ private class CoreTetheringLease(private val onLaunchApplied: (String, String, S
         require(file.isFile) { "Core asset is unavailable: $name" }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     }
-
-    private fun assetFiles(): List<File> = launch?.assetDirectory?.listFiles()
-        ?.filter { it.isFile }
-        ?.sortedBy { it.name }
-        .orEmpty()
 
     @Synchronized
     override fun holdTestNetwork(network: TetheringNetworkLease) {

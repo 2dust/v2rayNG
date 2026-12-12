@@ -20,8 +20,9 @@ data class HotspotRoutingSnapshot(
     // otherwise the configured addresses remain ordinary routed DNS destinations.
     val vpnDnsServers: List<String> = emptyList(),
     val socksPort: Int = 0,
-    val socksUsername: String? = null,
-    val socksPassword: String? = null,
+    // Only the daemon builds the HEV configuration. Never serialize credentials into broadcasts.
+    @Transient val socksUsername: String? = null,
+    @Transient val socksPassword: String? = null,
     val mtu: Int = 0,
     val hevTcpTimeoutSeconds: Int = 0,
     val hevUdpTimeoutSeconds: Int = 0,

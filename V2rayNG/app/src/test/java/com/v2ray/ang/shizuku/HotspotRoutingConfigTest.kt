@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
+import java.io.ObjectOutputStream
 
 class HotspotRoutingConfigTest {
 
@@ -52,6 +54,9 @@ class HotspotRoutingConfigTest {
         assertTrue(config.contains("port: 10808"))
         assertTrue(config.contains("username: 'user'"))
         assertTrue(config.contains("password: 'password'"))
+        val broadcast = ByteArrayOutputStream()
+        ObjectOutputStream(broadcast).use { it.writeObject(snapshot) }
+        assertFalse(broadcast.toString("ISO-8859-1").contains("password"))
         assertTrue(config.contains("tcp-read-write-timeout: 5000"))
         assertTrue(config.contains("udp-read-write-timeout: 7000"))
         assertTrue(config.contains("log-level: 'warn'"))

@@ -1,5 +1,6 @@
 package com.v2ray.ang.shizuku;
 
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import com.v2ray.ang.shizuku.TetheringNetworkLease;
 
@@ -9,8 +10,7 @@ interface ICoreTetheringLease {
     boolean isCurrentLaunch(String launchId);
     void holdTestNetwork(in TetheringNetworkLease network);
     void releaseTestNetwork(String token);
-    String assetFingerprint();
-    String[] listAssetFiles();
+    Bundle assetInventory();
     ParcelFileDescriptor openAssetFile(String name);
     @nullable TetheringNetworkLease duplicateTestNetwork();
     oneway void confirmRoutingLaunch(String token, String launchId, String applyRequestId);

@@ -9,13 +9,9 @@ import com.v2ray.ang.service.HevTunnelSettings
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
 
-internal data class HotspotRoutingLaunchConfig(
-    val useHev: Boolean,
-    val profileName: String,
+internal class HotspotRoutingLaunchConfig(
+    val parameters: HotspotRoutingParameters,
     val engineContent: String,
-    val dnsServers: List<String>,
-    val ipv6Enabled: Boolean,
-    val xudpKey: String,
 )
 
 internal data class HotspotRoutingParameters(
@@ -71,10 +67,9 @@ internal object HotspotRoutingConfig {
         require(tunInbounds.size() > 0) { "The running Xray configuration has no TUN inbound" }
 
         // The normal core already owns its SOCKS/HTTP listener ports. The hotspot core only
-        // needs the TUN inbound; all outbounds, DNS, routing, balancing and observatory sections
-        // are intentionally preserved byte-for-byte at the JSON model level.
+        // needs the TUN inbound. Preserve the rest of the running configuration.
         root.add("inbounds", tunInbounds)
-        return JsonUtil.toJsonPretty(root) ?: error("Unable to serialize the hotspot configuration")
+        return root.toString()
     }
 
     private fun buildHevConfig(snapshot: HotspotRoutingSnapshot): String {
