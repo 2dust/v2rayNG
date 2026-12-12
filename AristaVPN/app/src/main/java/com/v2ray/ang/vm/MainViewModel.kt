@@ -262,7 +262,7 @@ class MainViewModel(
                 updateRunningState(false)
                 if (autoConnectActive) {
                     autoConnectRetryPending = true
-                    _uiState.update { it.copy(status = MainStatus.AutoConnect("این سرور پاسخ نداد؛ تلاش برای سرور بعدی...")) }
+                    _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_retrying_server))) }
                 }
             }
 
@@ -682,7 +682,7 @@ class MainViewModel(
     }
 
     private fun importBatchConfig(configText: String) {
-        _uiState.update { it.copy(status = MainStatus.AutoConnect("کانفیگ‌ها دریافت شدند؛ در حال افزودن و آماده‌سازی...")) }
+        _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_preparing_configs))) }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -1019,7 +1019,7 @@ class MainViewModel(
         _uiState.update {
             it.copy(
                 isTesting = true,
-                status = if (autoConnectActive) MainStatus.AutoConnect("در حال تست کیفیت و تأخیر سرورها...") else MainStatus.Testing
+                status = if (autoConnectActive) MainStatus.AutoConnect(getString(R.string.arista_status_testing_servers)) else MainStatus.Testing
             )
         }
         bulkTestJob = viewModelScope.launch {
@@ -1060,7 +1060,7 @@ class MainViewModel(
             val groupId = uiState.value.selectedGroupId
             loadGroup(groupId, forceRefresh = true)
             if (!autoConnectActive) return@launch
-            _uiState.update { it.copy(status = MainStatus.AutoConnect("در حال مرتب‌سازی سرورها بر اساس نتیجهٔ تست...")) }
+            _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_sorting_servers))) }
             sortByTestResultsForSub(groupId)
             cacheMutex.withLock { groupDataCache.remove(groupId) }
             val sortedServers = loadGroup(groupId, forceRefresh = true)
@@ -1076,7 +1076,7 @@ class MainViewModel(
                 toastError(R.string.toast_failure)
                 return@launch
             }
-            _uiState.update { it.copy(status = MainStatus.AutoConnect("تست کامل شد؛ در حال اتصال به بهترین سرور...")) }
+            _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_connecting_best))) }
             startNextAutoConnectCandidate()
         }
     }
@@ -1093,7 +1093,7 @@ class MainViewModel(
         val attempt = autoConnectIndex + 1
         val total = autoConnectCandidates.size
         val guid = autoConnectCandidates[autoConnectIndex++]
-        _uiState.update { it.copy(status = MainStatus.AutoConnect("در حال اتصال به سرور $attempt از $total...")) }
+        _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_connecting_attempt, attempt, total))) }
         updateSelectedGuid(guid)
         autoConnectRequestsChannel.trySend(guid)
     }
@@ -1137,7 +1137,7 @@ class MainViewModel(
                         toastError(R.string.toast_failure)
                         return@withContext
                     }
-                    _uiState.update { it.copy(status = MainStatus.AutoConnect("کانفیگ‌ها اضافه شدند؛ در حال تست کیفیت اتصال...")) }
+                    _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_testing_connection))) }
                     testAllRealPing()
                 } catch (cancelled: CancellationException) {
                     autoConnectActive = false
