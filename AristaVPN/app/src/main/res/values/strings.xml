@@ -616,4 +616,11 @@
     <string name="arista_sources_empty">The sources returned an empty response.</string>
     <string name="arista_fetch_failed">Configuration download failed.</string>
     <string name="arista_empty_state">Choose a source and protocol, then download configurations to get started.</string>
+    <string name="arista_status_retrying_server">This server did not respond; trying the next server…</string>
+    <string name="arista_status_preparing_configs">Configurations received; adding and preparing…</string>
+    <string name="arista_status_testing_servers">Testing server quality and latency…</string>
+    <string name="arista_status_sorting_servers">Sorting servers by test results…</string>
+    <string name="arista_status_connecting_best">Testing complete; connecting to the best server…</string>
+    <string name="arista_status_connecting_attempt">Connecting to server %1$d of %2$d…</string>
+    <string name="arista_status_testing_connection">Configurations added; testing connection quality…</string>
 </resources>
