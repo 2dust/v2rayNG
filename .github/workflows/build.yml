@@ -101,21 +101,44 @@ jobs:
         KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
       run: |
         set -euo pipefail
-        test -s "$KEYSTORE_FILE"
 
-        ENTRY_INFO="$(keytool -list -v \
+        if [[ -z "$KEYSTORE_FILE" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+          echo "::error::One or more Android signing secrets are empty or unavailable."
+          exit 1
+        fi
+
+        if [[ ! -s "$KEYSTORE_FILE" ]]; then
+          echo "::error::Decoded keystore file is missing or empty."
+          exit 1
+        fi
+
+        echo "Checking keystore password and alias..."
+        if ! ENTRY_INFO="$(keytool -list -v \
           -keystore "$KEYSTORE_FILE" \
           -storepass "$KEYSTORE_PASSWORD" \
-          -alias "$KEY_ALIAS" 2>&1)"
+          -alias "$KEY_ALIAS" 2>&1)"; then
+          echo "::error::Keystore password or alias validation failed. keytool output:"
+          printf '%s\\n' "$ENTRY_INFO"
+          exit 1
+        fi
 
-        printf '%s\\n' "$ENTRY_INFO" | grep -q 'Entry type: PrivateKeyEntry'
+        if ! printf '%s\\n' "$ENTRY_INFO" | grep -q 'Entry type: PrivateKeyEntry'; then
+          echo "::error::The configured alias does not identify a PrivateKeyEntry."
+          printf '%s\\n' "$ENTRY_INFO"
+          exit 1
+        fi
 
-        keytool -certreq \
+        echo "Checking private-key password..."
+        if ! KEY_CHECK_OUTPUT="$(keytool -certreq \
           -keystore "$KEYSTORE_FILE" \
           -storepass "$KEYSTORE_PASSWORD" \
           -keypass "$KEY_PASSWORD" \
           -alias "$KEY_ALIAS" \
-          -file "$RUNNER_TEMP/keystore-validation.csr" >/dev/null
+          -file "$RUNNER_TEMP/keystore-validation.csr" 2>&1)"; then
+          echo "::error::Private-key password validation failed. keytool output:"
+          printf '%s\\n' "$KEY_CHECK_OUTPUT"
+          exit 1
+        fi
 
         rm -f "$RUNNER_TEMP/keystore-validation.csr"
         echo "Keystore, alias, and private key validation passed."
