@@ -189,7 +189,7 @@ object CoreServiceManager {
      * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
      * @return True if the core was stopped successfully, false otherwise.
      */
-    fun stopCoreLoop(): Boolean {
+    fun stopCoreLoop(onStopped: (() -> Unit)? = null): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
         val service = getService() ?: return false
 
@@ -197,24 +197,34 @@ object CoreServiceManager {
         networkMonitor = null
         currentVpnInterface = null
 
+        val completeStop = {
+            try {
+                onStopped?.invoke()
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to complete service-owned cleanup", e)
+            }
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
+        }
+
         if (isRunning()) {
-            CoroutineScope(Dispatchers.IO).launch {
+            connectionTestScope.launch {
                 try {
                     coreController.stopLoop()
+                    completeStop()
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
                 }
             }
+        } else {
+            completeStop()
         }
 
-        // Close existing browser dialer
         CoreNativeManager.reconcileBrowserDialer("")
         if (browserDialer != null) {
             browserDialer!!.stop()
             browserDialer = null
         }
 
-        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
 
         try {
