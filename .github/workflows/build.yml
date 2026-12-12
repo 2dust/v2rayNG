@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag, for example v2.4.5-test. Leave empty to build only."
+        description: "Release tag, for example v2.4.6-test. Leave empty to build only."
         required: false
         type: string
   push:
@@ -105,16 +105,16 @@ jobs:
       run: |
         set -euo pipefail
         APK_DIR="${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release"
-        test -f "$APK_DIR/AristaVPN_2.4.5_arm64-v8a.apk"
-        test -f "$APK_DIR/AristaVPN_2.4.5_armeabi-v7a.apk"
-        test -f "$APK_DIR/AristaVPN_2.4.5_universal.apk"
+        test -f "$APK_DIR/AristaVPN_2.4.6_arm64-v8a.apk"
+        test -f "$APK_DIR/AristaVPN_2.4.6_armeabi-v7a.apk"
+        test -f "$APK_DIR/AristaVPN_2.4.6_universal.apk"
         test "$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 3
 
     - name: Upload arm64-v8a for release assembly
       uses: actions/upload-artifact@v7
       with:
         name: release-arm64-v8a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_arm64-v8a.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.6_arm64-v8a.apk
         if-no-files-found: error
         retention-days: 1
 
@@ -122,7 +122,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: release-armeabi-v7a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_armeabi-v7a.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.6_armeabi-v7a.apk
         if-no-files-found: error
         retention-days: 1
 
@@ -130,7 +130,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: release-universal
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_universal.apk
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.6_universal.apk
         if-no-files-found: error
         retention-days: 1
 
@@ -156,9 +156,9 @@ jobs:
           KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
           test -n "$KEY"
           mkdir -p release-files
-          cp release/AristaVPN_2.4.5_arm64-v8a.apk release-files/arm64-v8a.apk
-          cp release/AristaVPN_2.4.5_armeabi-v7a.apk release-files/armeabi-v7a.apk
-          cp release/AristaVPN_2.4.5_universal.apk release-files/universal.apk
+          cp release/AristaVPN_2.4.6_arm64-v8a.apk release-files/arm64-v8a.apk
+          cp release/AristaVPN_2.4.6_armeabi-v7a.apk release-files/armeabi-v7a.apk
+          cp release/AristaVPN_2.4.6_universal.apk release-files/universal.apk
           for apk in release-files/*.apk; do
             gpg --batch --yes --local-user "$KEY" --detach-sign --output "$apk.sig" "$apk"
           done
