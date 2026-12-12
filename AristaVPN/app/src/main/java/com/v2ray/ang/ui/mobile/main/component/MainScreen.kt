@@ -270,7 +270,7 @@ fun MainScreen(
                             }
                         } else {
                             androidx.compose.material3.Text(
-                                text = "برای شروع، منابع و پروتکل‌ها را انتخاب و کانفیگ‌ها را دریافت کنید.",
+                                text = stringResource(com.v2ray.ang.R.string.arista_empty_state),
                                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
