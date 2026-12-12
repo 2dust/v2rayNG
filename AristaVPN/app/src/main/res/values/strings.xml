@@ -615,4 +615,5 @@
     <string name="arista_fetch_partial">Downloaded from %1$s files; %2$d files were unavailable.</string>
     <string name="arista_sources_empty">The sources returned an empty response.</string>
     <string name="arista_fetch_failed">Configuration download failed.</string>
+    <string name="arista_empty_state">Choose a source and protocol, then download configurations to get started.</string>
 </resources>
