@@ -1062,11 +1062,13 @@ class MainViewModel(
         autoConnectRequestsChannel.trySend(guid)
     }
 
-    fun onAutoConnectPermissionDenied() {
+    fun cancelAutoConnect() {
         autoConnectActive = false
         autoConnectCandidates = emptyList()
         autoConnectIndex = 0
     }
+
+    fun onAutoConnectPermissionDenied() = cancelAutoConnect()
 
     private fun importAristaConfigs(configText: String) {
         if (autoConnectActive) return
