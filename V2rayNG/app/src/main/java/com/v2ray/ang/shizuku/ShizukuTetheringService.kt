@@ -595,9 +595,9 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
 
     private fun pauseForCoreRestartLocked(session: RoutingSession, reason: String) {
         if (routingIntent != RoutingIntent.MANAGED) return
+        stopRoutingEngineLocked()
         val activeTypes = getActiveTetheringTypes()
         if (activeTypes >= 0) session.lastKnownTetheringTypes = activeTypes
-        stopRoutingEngineLocked()
         if (route is RouteHold.Local) {
             routingState = ROUTING_STATE_WAITING
             Log.i(
@@ -1462,11 +1462,16 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     private fun setRoutingActiveLocked(config: HotspotRoutingLaunchConfig) {
         routingProfileName = config.profileName
         routingState = if (config.useHev) ROUTING_STATE_ACTIVE_HEV else ROUTING_STATE_ACTIVE_NATIVE
-        // HEV's JNI API has no exit callback. Observe the native worker while an engine is owned,
-        // rather than telling an idle screen that an exited worker is still routing traffic.
+        // A live daemon Binder does not imply a live VPN. If the Stop broadcast was lost,
+        // use the existing worker health check to retire an obsolete launch as well.
         engineHealthCheck = coreUpdates.scheduleWithFixedDelay({
             synchronized(this) {
                 val previous = routingState
+                val session = routingSession
+                val id = session?.appliedLaunchId
+                if (id != null && !runCatching { coreLifetime?.lease?.isCurrentLaunch(id) == true }.getOrDefault(false)) {
+                    pauseForCoreRestartLocked(session, "Main core launch no longer current")
+                }
                 if (currentRoutingStateLocked() != previous) notifyStatusChanged()
                 if (routingState == ROUTING_STATE_ERROR) engineHealthCheck?.cancel(false)
             }

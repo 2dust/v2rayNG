@@ -9,6 +9,7 @@ import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.WebDavManager
+import com.v2ray.ang.shizuku.TetheringSyncIntent
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
 import kotlinx.coroutines.Dispatchers
@@ -218,6 +219,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             return Pair(false, "")
         }
 
+        MmkvManager.setBackupTetheringToken(backupDir, null)
         return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
             Pair(true, outputZipFilePath)
         } else {
@@ -233,7 +235,11 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                     return@withContext false
                 }
 
-                val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                val count = synchronized(TetheringSyncIntent.operationLock) {
+                    val token = MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN)
+                    MmkvManager.setBackupTetheringToken(backupDir.absolutePath, token)
+                    MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                }
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
                 count > 0

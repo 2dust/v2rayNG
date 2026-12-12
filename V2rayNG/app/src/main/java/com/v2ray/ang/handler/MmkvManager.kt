@@ -15,6 +15,7 @@ import com.tencent.mmkv.MMKVRecoverStrategic
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
+import com.v2ray.ang.AppConfig.PREF_SHIZUKU_SYNC_TOKEN
 import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.entities.AssetUrlCache
@@ -31,6 +32,7 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import java.io.File
 
 internal class ProfileStorageException(message: String) : IllegalStateException(message)
 
@@ -76,6 +78,20 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+
+    // Only edit the staged copy. A backup must neither export a live session nor replace
+    // the token used by the running daemon, even briefly, during restore.
+    internal fun setBackupTetheringToken(directory: String, token: String?) {
+        if (!File(directory, ID_SETTING).isFile) return
+        val copy = MMKV.mmkvWithID(ID_SETTING, MMKV.SINGLE_PROCESS_MODE, null, directory)
+        try {
+            if (token.isNullOrEmpty()) copy.removeValueForKey(PREF_SHIZUKU_SYNC_TOKEN)
+            else check(copy.encode(PREF_SHIZUKU_SYNC_TOKEN, token))
+            copy.sync()
+        } finally {
+            copy.close()
+        }
+    }
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {
