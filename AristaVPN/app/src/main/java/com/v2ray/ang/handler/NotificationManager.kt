@@ -24,9 +24,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.min
 
 object NotificationManager {
+    data class TrafficSpeed(val uploadBytesPerSecond: Long = 0L, val downloadBytesPerSecond: Long = 0L)
+
+    private val _trafficSpeed = MutableStateFlow(TrafficSpeed())
+    val trafficSpeed: StateFlow<TrafficSpeed> = _trafficSpeed.asStateFlow()
+
     private const val NOTIFICATION_ID = 1
     private const val NOTIFICATION_PENDING_INTENT_CONTENT = 0
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
@@ -44,7 +52,6 @@ object NotificationManager {
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
         if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
 
         var lastZeroSpeed = false
@@ -136,6 +143,7 @@ object NotificationManager {
         mBuilder = null
         speedNotificationJob?.cancel()
         speedNotificationJob = null
+        _trafficSpeed.value = TrafficSpeed()
         mNotificationManager = null
     }
 
@@ -146,7 +154,10 @@ object NotificationManager {
         speedNotificationJob?.let {
             it.cancel()
             speedNotificationJob = null
-            updateNotification("", 0, 0)
+            _trafficSpeed.value = TrafficSpeed()
+            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
+                updateNotification("", 0, 0)
+            }
         }
     }
 
@@ -266,7 +277,11 @@ object NotificationManager {
         val proxyTotal = proxyUplink + proxyDownlink
         val directTotal = directUplink + directDownlink
         val zeroSpeed = proxyTotal + directTotal == 0L
-        if (!zeroSpeed || !lastZeroSpeed) {
+        _trafficSpeed.value = TrafficSpeed(
+            uploadBytesPerSecond = ((proxyUplink + directUplink) / sinceLastQueryInSeconds).toLong().coerceAtLeast(0L),
+            downloadBytesPerSecond = ((proxyDownlink + directDownlink) / sinceLastQueryInSeconds).toLong().coerceAtLeast(0L)
+        )
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true && (!zeroSpeed || !lastZeroSpeed)) {
             val text = StringBuilder()
             appendSpeedString(
                 text, AppConfig.TAG_PROXY,
