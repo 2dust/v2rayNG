@@ -66,25 +66,25 @@ private val LightColor = lightColorScheme(
 )
 
 private val DarkColor = darkColorScheme(
-    primary = Color(0xFFC0C0C0), // Silver Gray
-    onPrimary = Color(0xFF102A56), // Dark Gray
+    primary = Color(0xFF60A5FA), // Arista Blue
+    onPrimary = Color(0xFF082F63), // Deep Blue
     primaryContainer = Color(0xFF1E3A8A), // Gray
     onPrimaryContainer = Color(0xFFDBEAFE), // Arista Blue Tint
-    secondary = Color(0xFFf97910), // Orange
-    onSecondary = Color(0xFF4E2600), // Dark Brown
-    secondaryContainer = Color(0xFF6F3800), // Brown
-    onSecondaryContainer = Color(0xFFFFE8D6), // Pale Orange
-    tertiary = Color(0xFF5EEAD4), // Mint Green
-    onTertiary = Color(0xFF042F2E), // Dark Teal
-    tertiaryContainer = Color(0xFF115E59), // Teal
-    onTertiaryContainer = Color(0xFFA0F2D0), // Light Green
+    secondary = Color(0xFF2DD4BF), // Arista Turquoise
+    onSecondary = Color(0xFF073B3A), // Deep Teal
+    secondaryContainer = Color(0xFF134E4A), // Deep Teal Container
+    onSecondaryContainer = Color(0xFFCCFBF1), // Pale Teal
+    tertiary = Color(0xFFA78BFA), // Arista Violet
+    onTertiary = Color(0xFF25104F), // Deep Violet
+    tertiaryContainer = Color(0xFF4C1D95), // Violet Container
+    onTertiaryContainer = Color(0xFFEDE9FE), // Light Violet
     error = Color(0xFFFFB4AB), // Light Red
     errorContainer = Color(0xFF93000A), // Dark Red
     onError = Color(0xFF690005), // Deep Red
     onErrorContainer = Color(0xFFFFDAD6), // Light Red
-    background = Color(0xFF1C1B1F), // Near Black
+    background = Color(0xFF0B1220), // Arista Navy
     onBackground = Color(0xFFE7EEFC), // Light Gray
-    surface = Color(0xFF1C1B1F), // Near Black
+    surface = Color(0xFF111C2E), // Arista Surface
     onSurface = Color(0xFFE6E1E5), // Light Gray
     surfaceVariant = Color(0xFF29364F), // Dark Gray
     onSurfaceVariant = Color(0xFFB8C6DF), // Light Gray
@@ -95,11 +95,11 @@ private val DarkColor = darkColorScheme(
     inversePrimary = Color(0xFF000000), // Black
     scrim = Color(0xFF000000), // Black
     surfaceTint = Color(0xFFC0C0C0), // Silver Gray
-    surfaceContainerLowest = Color(0xFF0F0F12), // Near Black
-    surfaceContainerLow = Color(0xFF1A191D), // Dark Gray
-    surfaceContainer = Color(0xFF1E1D21), // Dark Gray
-    surfaceContainerHigh = Color(0xFF282729), // Dark Gray
-    surfaceContainerHighest = Color(0xFF333234), // Dark Gray
+    surfaceContainerLowest = Color(0xFF080F1C), // Deep Navy
+    surfaceContainerLow = Color(0xFF142238), // Navy
+    surfaceContainer = Color(0xFF192A43), // Navy
+    surfaceContainerHigh = Color(0xFF20344F), // Navy
+    surfaceContainerHighest = Color(0xFF2B4260), // Navy
 )
 
 // Semantic Colors
@@ -119,7 +119,7 @@ object ThemeManager {
     val themeMode: StateFlow<String> = _themeMode.asStateFlow()
 
     private val _dynamicColorEnabled = MutableStateFlow(
-        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, true)
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_DYNAMIC_COLOR, false)
     )
     val dynamicColorEnabled: StateFlow<Boolean> = _dynamicColorEnabled.asStateFlow()
 
