@@ -134,6 +134,21 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun handleMainAction(action: MainAction) {
         when (action) {
+            MainAction.ToggleService,
+            MainAction.TestCurrentServer,
+            MainAction.TestAllServers,
+            MainAction.TestRealAllServers,
+            MainAction.RestartService,
+            MainAction.ImportQRcode,
+            MainAction.ImportConfigLocal,
+            is MainAction.ImportManually,
+            is MainAction.ImportBatchConfig,
+            is MainAction.SelectServer,
+            is MainAction.SelectGroup,
+            MainAction.Exit -> mainViewModel.cancelAutoConnect()
+            else -> Unit
+        }
+        when (action) {
             MainAction.ToggleService -> handleFabAction()
             MainAction.TestCurrentServer -> handleLayoutTestClick()
             MainAction.ImportQRcode -> importQRcode()
