@@ -88,16 +88,19 @@ object UpdateCheckerManager {
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        val fDroid = "fdroid"
-
-        val assetsByAbi = release.assets.filter {
-            (it.name.contains(abi, true))
+        val expectedName = when (abi.lowercase()) {
+            "arm64-v8a" -> "arm64-v8a.apk"
+            "armeabi-v7a", "armeabi" -> "armeabi-v7a.apk"
+            "x86", "x86_64" -> "universal.apk"
+            else -> "universal.apk"
         }
-
-        val asset = if (BuildConfig.APPLICATION_ID.contains(fDroid, ignoreCase = true)) {
-            assetsByAbi.firstOrNull { it.name.contains(fDroid) }
-        } else {
-            assetsByAbi.firstOrNull { !it.name.contains(fDroid) }
+        val asset = release.assets.firstOrNull {
+            it.name.equals(expectedName, ignoreCase = true)
+        } ?: release.assets.firstOrNull {
+            it.name.equals("universal.apk", ignoreCase = true)
+        } ?: release.assets.firstOrNull {
+            it.name.contains(abi, ignoreCase = true) &&
+                !it.name.endsWith(".sig", ignoreCase = true)
         }
 
         return asset?.browserDownloadUrl
