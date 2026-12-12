@@ -53,6 +53,8 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -211,6 +213,11 @@ class MainViewModel(
 
     private val testRequests = MainTestRequests()
     private var bulkTestJob: Job? = null
+    private val _autoConnectRequests = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val autoConnectRequests = _autoConnectRequests.asSharedFlow()
+    private var autoConnectCandidates: List<String> = emptyList()
+    private var autoConnectIndex = 0
+    private var autoConnectActive = false
 
     private val initialPageReady = CompletableDeferred<Unit>()
 
@@ -236,6 +243,9 @@ class MainViewModel(
             MainServiceEvent.StateRunning -> updateRunningState(true, clearTestingText = false)
             MainServiceEvent.StateNotRunning -> updateRunningState(false, clearTestingText = false)
             MainServiceEvent.StateStartSuccess -> {
+                autoConnectActive = false
+                autoConnectCandidates = emptyList()
+                autoConnectIndex = 0
                 toastSuccess(R.string.toast_services_success)
                 updateRunningState(true)
             }
@@ -247,6 +257,7 @@ class MainViewModel(
                     toastError(R.string.toast_services_failure)
                 }
                 updateRunningState(false)
+                if (autoConnectActive) startNextAutoConnectCandidate()
             }
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
@@ -399,6 +410,7 @@ class MainViewModel(
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.Search -> filterConfig(action.query)
             is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
+            is MainAction.ImportAristaConfigs -> importAristaConfigs(action.configText)
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
@@ -1016,7 +1028,82 @@ class MainViewModel(
         resetTestStatus()
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
-            reloadAllGroups(_uiState.value.groups.map { it.id })
+            setupGroupTab(forceRefresh = true).join()
+            val groupId = uiState.value.selectedGroupId
+            loadGroup(groupId, forceRefresh = true)
+            if (!autoConnectActive) return@launch
+            sortByTestResultsForSub(groupId)
+            cacheMutex.withLock { groupDataCache.remove(groupId) }
+            val sortedServers = loadGroup(groupId, forceRefresh = true)
+            autoConnectCandidates = sortedServers
+                .filter { it.testDelayMillis > 0L }
+                .sortedBy { it.testDelayMillis }
+                .map { it.guid }
+                .distinct()
+            autoConnectIndex = 0
+            if (autoConnectCandidates.isEmpty()) {
+                autoConnectActive = false
+                toastError(R.string.toast_failure)
+                return@launch
+            }
+            startNextAutoConnectCandidate()
+        }
+    }
+
+    private fun startNextAutoConnectCandidate() {
+        if (!autoConnectActive) return
+        if (autoConnectIndex >= autoConnectCandidates.size) {
+            autoConnectActive = false
+            autoConnectCandidates = emptyList()
+            autoConnectIndex = 0
+            toastError(R.string.toast_services_failure)
+            return
+        }
+        val guid = autoConnectCandidates[autoConnectIndex++]
+        updateSelectedGuid(guid)
+        _autoConnectRequests.tryEmit(guid)
+    }
+
+    fun onAutoConnectPermissionDenied() {
+        autoConnectActive = false
+        autoConnectCandidates = emptyList()
+        autoConnectIndex = 0
+    }
+
+    private fun importAristaConfigs(configText: String) {
+        if (autoConnectActive) return
+        autoConnectActive = true
+        autoConnectCandidates = emptyList()
+        autoConnectIndex = 0
+        launchLoading {
+            withContext(ioDispatcher) {
+                try {
+                    val (count, countSub) = importBatchConfigFromText(
+                        configText, uiState.value.selectedGroupId, true
+                    )
+                    if (count <= 0 && countSub <= 0) {
+                        autoConnectActive = false
+                        toastError(R.string.toast_failure)
+                        return@withContext
+                    }
+                    setupGroupTab(forceRefresh = true).join()
+                    val groupId = uiState.value.selectedGroupId
+                    val servers = loadGroup(groupId, forceRefresh = true)
+                    if (servers.isEmpty()) {
+                        autoConnectActive = false
+                        toastError(R.string.toast_failure)
+                        return@withContext
+                    }
+                    testAllRealPing()
+                } catch (cancelled: CancellationException) {
+                    autoConnectActive = false
+                    throw cancelled
+                } catch (error: Exception) {
+                    autoConnectActive = false
+                    LogUtil.e(AppConfig.TAG, "Arista import workflow failed", error)
+                    toastError(R.string.toast_failure)
+                }
+            }
         }
     }
 
