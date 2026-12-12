@@ -33,23 +33,32 @@ class TetheringEmergencyStopsTest {
     }
 
     @Test
-    fun retryExhaustionStillRequiresOffAndIgnoresOldReplies() {
+    fun unconfirmedStopContinuesUntilOffAndIgnoresOldReplies() {
         val checks = ArrayDeque<() -> Unit>()
         val replies = ArrayDeque<(Boolean) -> Unit>()
         val unconfirmed = mutableListOf<Int>()
         var stopped = false
+        var unsafe = true
         TetheringEmergencyStops(
             requestStop = { _, reply -> replies.addLast(reply) },
             isStopped = { stopped },
             onUnconfirmed = { unconfirmed.add(it) },
+            stillUnsafe = { unsafe },
             schedule = checks::addLast,
         ).use { stops ->
             stops.request(0)
             stops.request(0)
             assertEquals(1, replies.size)
             replies.removeFirst()(true)
-            while (checks.isNotEmpty()) checks.removeFirst().invoke()
+            repeat(3) { checks.removeFirst().invoke() }
             assertEquals(2, replies.size) // Two retry requests, neither replied.
+            assertTrue(stops.hasUnconfirmedStop())
+            checks.removeFirst().invoke()
+            assertEquals(3, replies.size)
+            unsafe = false
+            checks.removeFirst().invoke()
+            assertFalse(stops.hasUnconfirmedStop())
+            assertEquals(3, replies.size)
             assertEquals(listOf(0), unconfirmed)
             assertTrue(stops.wasAccepted(0))
             assertFalse(stops.admitStart(0) { error("Android did not confirm Off") })
@@ -59,6 +68,7 @@ class TetheringEmergencyStopsTest {
             assertTrue(stops.admitStart(0) {})
             stopped = false
             stops.request(0)
+            checks.removeFirst().invoke() // stale slow retry
             replies.removeFirst()(true)
             assertFalse(stops.wasAccepted(0))
             assertEquals(State.VERIFYING, stops.state(0))

@@ -536,6 +536,7 @@
     <string name="shizuku_hotspot_operation_failed">کار هات‌اسپات نامووفق وابی (خوتا %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">وختی Android اتصال ن عوض اکرد، تترینگ لغو وابی. یه کم وارِسین و دوواره امتحان کنین.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android هَنی تأیید نکرده ک تترینگ قبلی واداشت وابی. فعلن نؽشه تترینگ ن امن روشن کرد.</string>
+    <string name="shizuku_tethering_unsafe">ممکنه ترافیک دسگایل وسته ز v2rayNG رد نبو. همین ایسا تترینگ ن تو تنظیمات Android خاموش کنین.</string>
     <string name="title_profile_storage_cleanup">ترمیم جاگه زفت کردن پوروفایلا</string>
     <string name="summary_profile_storage_cleanup">پاک کردن داده یل پوروفایلایی ک دی و کار گرؽڌه نؽبۊن</string>
     <string name="message_profile_storage_cleanup">داده یل پوروفایلایی ک دی من هیچ بونکۊیی و کار گرؽڌه نؽبۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟ پوروفایل پسند وابیڌه وو داده یلی ک نتری وا موتمعنی بفهمی دی و کار گرؽڌه نؽبۊن پاک نؽبۊن.</string>

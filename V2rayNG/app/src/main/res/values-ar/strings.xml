@@ -544,6 +544,7 @@
     <string name="shizuku_hotspot_operation_failed">فشلت عملية نقطة الاتصال (الخطأ %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">أُلغي الربط أثناء تبديل Android للاتصال. انتظر قليلًا ثم حاول مرة أخرى.</string>
     <string name="shizuku_tethering_stop_unconfirmed">لم يؤكد Android إيقاف الربط السابق بعد. لا يمكن بدء الربط بأمان الآن.</string>
+    <string name="shizuku_tethering_unsafe">قد تتصل الأجهزة المرتبطة بالإنترنت دون المرور عبر v2rayNG. أوقف الربط الآن في إعدادات Android.</string>
     <string name="title_profile_storage_cleanup">إصلاح بيانات ملفات التعريف</string>
     <string name="summary_profile_storage_cleanup">حذف بيانات ملفات التعريف غير المستخدمة</string>
     <string name="message_profile_storage_cleanup">هل تريد حذف بيانات ملفات التعريف التي لم تعد مستخدمة في أي مجموعة؟ سيُحتفظ بملف التعريف المحدد وأي بيانات يتعذر التأكد من أنها غير مستخدمة.</string>

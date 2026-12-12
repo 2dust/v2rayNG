@@ -125,6 +125,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             active != null && active and bit == 0 && startingTetheringTypes and bit == 0
         },
         onUnconfirmed = { Log.e(TAG, "Emergency stop remains unconfirmed for tethering type $it") },
+        stillUnsafe = { !upstreamMonitor.upstream.matches(testInterfaceName) },
     )
     @Volatile private var coreLifetime: LifetimeWatch? = null
     private var stagedAssetFingerprint = ""
@@ -278,6 +279,9 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     }
 
     private fun consumeWarningLocked(): Int {
+        // Keep the actionable warning visible until Android confirms Off. Only then can
+        // we tell the user that the unsafe connection was cancelled.
+        if (emergencyStops.hasUnconfirmedStop()) return RESULT_UNSAFE_DOWNSTREAM
         if (wrongUpstreamWarningTypes.getAndSet(0) != 0) return RESULT_UNPROTECTED_UPSTREAM
         return restoreWarning.also { restoreWarning = RESULT_OK }
     }
@@ -1138,20 +1142,20 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         false
     }
 
-    private fun createUpstreamMonitor(): TetheringUpstreamMonitor {
+    private fun createUpstreamMonitor(onChanged: () -> Unit = ::onTetheringChanged): TetheringUpstreamMonitor {
         return if (usesPublicTetheringApi()) {
             TetheringApi36.observeUpstream(
                 tetheringManager,
                 connectivityManager,
                 executor,
-                ::onTetheringChanged,
+                onChanged,
             )
         } else {
             TetheringPlatformCompat.observeUpstreamLegacy(
                 tetheringManager,
                 connectivityManager,
                 executor,
-                ::onTetheringChanged,
+                onChanged,
             )
         }
     }
@@ -1234,19 +1238,28 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     private fun stopTetheringTypeLocked(type: Int): Int {
         val bit = tetheringTypeBit(type)
         stoppingTetheringTypes = stoppingTetheringTypes or bit
-        val stopResult = changeTetheringEnabled(type, false)
         val startMayStillBePending = startingTetheringTypes and bit != 0
-        if (awaitTetheringTypeState(type, enabled = false) &&
-            (!startMayStillBePending || stopResult == RESULT_OK || emergencyStops.wasAccepted(type))
+        val neverObservedOn = startMayStillBePending && observedTetheringTypes?.and(bit) != bit
+        val stopResult = changeTetheringEnabled(type, false)
+        if ((!startMayStillBePending || stopResult == RESULT_OK || emergencyStops.wasAccepted(type)) &&
+            (!neverObservedOn || confirmFreshStop(type)) && awaitTetheringTypeState(type, enabled = false)
         ) {
             startingTetheringTypes = startingTetheringTypes and bit.inv()
             stoppingTetheringTypes = stoppingTetheringTypes and bit.inv()
             emergencyStops.confirm(type)
             return RESULT_OK
         }
-        Log.e(TAG, "Timed out waiting for tethering type $type to stop")
+        Log.e(TAG, "Could not confirm tethering type $type stopped")
         return if (stopResult == RESULT_OK) RESULT_INTERNAL_ERROR else stopResult
     }
+
+    // If Start timed out, the cached empty list can predate both requests. Only this
+    // ambiguous path needs an independent snapshot registered after Stop.
+    private fun confirmFreshStop(type: Int): Boolean = runCatching {
+        createUpstreamMonitor {}.use { monitor ->
+            monitor.awaitInterfaces(CALLBACK_TIMEOUT_SECONDS).none { it.type == type }
+        }
+    }.onFailure { Log.w(TAG, "Unable to verify shutdown after a pending Start", it) }.getOrDefault(false)
 
     private fun awaitTetheringTypeState(type: Int, enabled: Boolean): Boolean {
         val bit = tetheringTypeBit(type)
@@ -1606,6 +1619,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         const val RESULT_WAITING_FOR_CORE = -7
         const val RESULT_STOP_PENDING = -8
         const val RESULT_STOP_UNCONFIRMED = -9
+        const val RESULT_UNSAFE_DOWNSTREAM = -10
         const val RECONCILE_PENDING = 0
         const val RECONCILE_ENABLED = 1
         const val RECONCILE_CLEARED = 2
@@ -1654,10 +1668,11 @@ internal class TetheringEmergencyStops(
     private val requestStop: (Int, (Boolean) -> Unit) -> Unit,
     private val isStopped: (Int) -> Boolean,
     private val onUnconfirmed: (Int) -> Unit,
+    private val stillUnsafe: () -> Boolean = { true },
     private val schedule: ((() -> Unit) -> Unit)? = null,
 ) : AutoCloseable {
     // WAITING_FOR_REPLY requires both a verified Off and at least one outstanding reply.
-    enum class State { VERIFYING, WAITING_FOR_REPLY, RETRY_EXHAUSTED }
+    enum class State { VERIFYING, WAITING_FOR_REPLY, SLOW_RETRY }
 
     private class Attempt {
         var accepted = false
@@ -1678,6 +1693,7 @@ internal class TetheringEmergencyStops(
     }
 
     fun state(type: Int) = synchronized(lock) { attempts[type]?.state }
+    fun hasUnconfirmedStop() = synchronized(lock) { attempts.keys.any { !isStopped(it) } && stillUnsafe() }
     fun wasAccepted(type: Int) = synchronized(lock) { attempts[type]?.accepted == true }
 
     // Reserve Start under the same short lock used to submit emergency Stops. Never wait for
@@ -1702,7 +1718,7 @@ internal class TetheringEmergencyStops(
     private fun confirmLocked(type: Int, attempt: Attempt) {
         // API 36+ submits Stop asynchronously. Give replies the bounded verification window
         // to arrive, but a lost reply must not veto Start forever after Android confirms Off.
-        if (attempt.submitted == 0 || attempt.state == State.RETRY_EXHAUSTED) attempts.remove(type)
+        if (attempt.submitted == 0 || attempt.state == State.SLOW_RETRY) attempts.remove(type)
         else attempt.state = State.WAITING_FOR_REPLY
     }
 
@@ -1726,29 +1742,34 @@ internal class TetheringEmergencyStops(
         val verify = {
             synchronized(lock) {
                 if (attempts[type] === attempt) {
-                    val lastCheck = checksLeft == 1
                     when {
                         isStopped(type) -> {
-                            if (lastCheck) attempts.remove(type) else confirmLocked(type, attempt)
+                            if (checksLeft <= 1) attempts.remove(type) else confirmLocked(type, attempt)
                         }
-                        lastCheck -> {
-                            attempt.state = State.RETRY_EXHAUSTED
+                        checksLeft == 1 -> {
+                            attempt.state = State.SLOW_RETRY
                             onUnconfirmed(type)
                         }
+                        // A rejected Stop may produce no further Android callbacks. Keep
+                        // checking at a low rate, but do not stop a recovered route.
+                        checksLeft == 0 -> if (stillUnsafe()) sendLocked(type, attempt)
                         else -> {
                             attempt.state = State.VERIFYING
                             sendLocked(type, attempt)
                         }
                     }
-                    if (!lastCheck && attempts[type] === attempt) {
-                        verifyLater(type, attempt, checksLeft - 1)
+                    if (attempts[type] === attempt) {
+                        verifyLater(type, attempt, (checksLeft - 1).coerceAtLeast(0))
                     }
                 }
             }
             Unit
         }
         if (schedule != null) schedule.invoke(verify)
-        else runCatching { worker.schedule(verify, STOP_CHECK_MILLIS, TimeUnit.MILLISECONDS) }
+        else runCatching {
+            val delay = if (checksLeft == 0) SLOW_RETRY_MILLIS else STOP_CHECK_MILLIS
+            worker.schedule(verify, delay, TimeUnit.MILLISECONDS)
+        }
     }
 
     override fun close() = synchronized(lock) {
@@ -1759,5 +1780,6 @@ internal class TetheringEmergencyStops(
     private companion object {
         const val MAX_STOP_CHECKS = 3
         const val STOP_CHECK_MILLIS = 500L
+        const val SLOW_RETRY_MILLIS = 5_000L
     }
 }

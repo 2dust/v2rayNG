@@ -534,6 +534,7 @@
     <string name="shizuku_hotspot_operation_failed">Thao tác với điểm phát sóng không thành công (lỗi %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">Chia sẻ kết nối đã bị hủy trong lúc Android chuyển đổi kết nối. Hãy đợi một lát rồi thử lại.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android chưa xác nhận đã dừng lần chia sẻ kết nối trước. Chưa thể bật lại một cách an toàn.</string>
+    <string name="shizuku_tethering_unsafe">Thiết bị đã kết nối có thể truy cập Internet mà không qua v2rayNG. Hãy tắt ngay tính năng chia sẻ kết nối trong phần cài đặt Android.</string>
     <string name="title_profile_storage_cleanup">Sửa dữ liệu cấu hình</string>
     <string name="summary_profile_storage_cleanup">Xóa dữ liệu cấu hình không còn được sử dụng</string>
     <string name="message_profile_storage_cleanup">Xóa dữ liệu cấu hình không còn được nhóm nào sử dụng? Cấu hình đang chọn và dữ liệu không thể xác định chắc chắn là không còn được sử dụng sẽ được giữ lại.</string>

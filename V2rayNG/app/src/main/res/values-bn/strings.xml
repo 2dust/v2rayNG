@@ -536,6 +536,7 @@
     <string name="shizuku_hotspot_operation_failed">হটস্পট অপারেশন ব্যর্থ হয়েছে (ত্রুটি %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">Android সংযোগ পরিবর্তন করার সময় টেথারিং বাতিল হয়েছে। একটু অপেক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android এখনও নিশ্চিত করেনি যে আগের টেথারিং বন্ধ হয়েছে। এখনই নিরাপদে আবার চালু করা যাবে না।</string>
+    <string name="shizuku_tethering_unsafe">সংযুক্ত ডিভাইসের ট্রাফিক v2rayNG এড়িয়ে যেতে পারে। এখনই Android সেটিংসে টেথারিং বন্ধ করুন।</string>
     <string name="title_profile_storage_cleanup">প্রোফাইল স্টোরেজ মেরামত করুন</string>
     <string name="summary_profile_storage_cleanup">অব্যবহৃত প্রোফাইল ডেটা মুছে ফেলুন</string>
     <string name="message_profile_storage_cleanup">কোনো গ্রুপে আর ব্যবহৃত হয় না এমন প্রোফাইল ডেটা মুছে ফেলবেন? নির্বাচিত প্রোফাইল এবং নিরাপদে অব্যবহৃত বলে নির্ধারণ করা যায় না এমন ডেটা রাখা হবে।</string>

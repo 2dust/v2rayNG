@@ -540,6 +540,7 @@
     <string name="shizuku_hotspot_operation_failed">Не удалось выполнить операцию с точкой доступа (ошибка %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">Раздача была отменена, пока Android переключал подключение. Немного подождите и попробуйте ещё раз.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android ещё не подтвердил остановку предыдущей раздачи. Пока безопасно запустить раздачу не получится.</string>
+    <string name="shizuku_tethering_unsafe">Трафик подключённых устройств может идти в обход v2rayNG. Немедленно отключите раздачу интернета в настройках Android.</string>
     <string name="title_profile_storage_cleanup">Исправить хранилище профилей</string>
     <string name="summary_profile_storage_cleanup">Удалить данные неиспользуемых профилей</string>
     <string name="message_profile_storage_cleanup">Удалить данные профилей, которые больше не используются ни в одной группе? Выбранный профиль и данные, которые нельзя с уверенностью отнести к неиспользуемым, будут сохранены.</string>

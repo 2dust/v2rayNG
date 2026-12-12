@@ -654,5 +654,6 @@
     <string name="shizuku_hotspot_operation_failed">Falha na operação do ponto de acesso (erro %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">O compartilhamento foi cancelado enquanto o Android trocava de conexão. Aguarde um instante e tente novamente.</string>
     <string name="shizuku_tethering_stop_unconfirmed">O Android ainda não confirmou que o compartilhamento anterior foi interrompido. Não é seguro iniciar um novo compartilhamento por enquanto.</string>
+    <string name="shizuku_tethering_unsafe">Os dispositivos conectados podem acessar a internet sem passar pelo v2rayNG. Desative agora o compartilhamento de internet nas configurações do Android.</string>
 
 </resources>

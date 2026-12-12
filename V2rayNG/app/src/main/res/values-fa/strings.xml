@@ -536,6 +536,7 @@
     <string name="shizuku_hotspot_operation_failed">عملیات نقطه اتصال ناموفق بود (خطای %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">هنگام تغییر اتصال توسط Android، تترینگ لغو شد. کمی صبر کنید و دوباره تلاش کنید.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android هنوز توقف تترینگ قبلی را تأیید نکرده است. فعلاً نمی‌توان تترینگ را با اطمینان دوباره فعال کرد.</string>
+    <string name="shizuku_tethering_unsafe">ممکن است ترافیک دستگاه‌های متصل از v2rayNG عبور نکند. همین حالا تترینگ را در تنظیمات Android خاموش کنید.</string>
     <string name="title_profile_storage_cleanup">ترمیم فضای ذخیره‌سازی پروفایل‌ها</string>
     <string name="summary_profile_storage_cleanup">حذف داده‌های پروفایل بلااستفاده</string>
     <string name="message_profile_storage_cleanup">داده‌های پروفایلی که دیگر در هیچ گروهی استفاده نمی‌شوند حذف شوند؟ پروفایل انتخاب‌شده و داده‌هایی که نمی‌توان با اطمینان بلااستفاده بودنشان را تشخیص داد حفظ خواهند شد.</string>

@@ -651,6 +651,7 @@
     <string name="shizuku_hotspot_operation_failed">Qaynar nöqtə əməliyyatı uğursuz oldu (xəta %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">Android bağlantıları dəyişdirərkən internet paylaşımı ləğv edildi. Bir az gözləyin, sonra yenidən cəhd edin.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android əvvəlki internet paylaşımının dayandırıldığını hələ təsdiqləməyib. Paylaşımı təhlükəsiz başlatmaq hələ mümkün deyil.</string>
+    <string name="shizuku_tethering_unsafe">Qoşulmuş cihazlar v2rayNG-dən yan keçə bilər. Android ayarlarında internet paylaşımını dərhal söndürün.</string>
 
     <string name="action_exit">Çıxış</string>
     <string name="action_back">Geri</string>

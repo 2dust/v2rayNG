@@ -536,6 +536,7 @@
     <string name="shizuku_hotspot_operation_failed">Hotspot operation failed (error %1$d)</string>
     <string name="shizuku_tethering_wrong_upstream">Tethering was cancelled while Android was switching connections. Wait a moment, then try again.</string>
     <string name="shizuku_tethering_stop_unconfirmed">Android has not confirmed the previous tethering stop. Tethering cannot start safely yet.</string>
+    <string name="shizuku_tethering_unsafe">Connected devices may bypass v2rayNG. Turn off tethering in Android settings now.</string>
     <string name="title_profile_storage_cleanup">Repair profile storage</string>
     <string name="summary_profile_storage_cleanup">Remove unused profile data</string>
     <string name="message_profile_storage_cleanup">Delete profile data that is no longer used by any group? Selected profiles and data that cannot be safely classified will be kept.</string>
