@@ -76,21 +76,23 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_PROXY_SET, newBlacklist.toMutableSet())
     }
 
-    // Per‑app proxy switch
     fun setPerAppProxyEnabled(enabled: Boolean) {
-        if (_perAppProxyEnabled.value != enabled) {
-            _perAppProxyEnabled.value = enabled
-            MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_PROXY, enabled)
-            SettingsChangeManager.makeRestartService()
-        }
+        saveRoutingSwitch(AppConfig.PREF_PER_APP_PROXY, _perAppProxyEnabled, enabled)
     }
 
     fun setBypassAppsEnabled(enabled: Boolean) {
-        if (_bypassApps.value != enabled) {
-            _bypassApps.value = enabled
-            MmkvManager.encodeSettings(AppConfig.PREF_BYPASS_APPS, enabled)
-            SettingsChangeManager.makeRestartService()
+        saveRoutingSwitch(AppConfig.PREF_BYPASS_APPS, _bypassApps, enabled)
+    }
+
+    private fun saveRoutingSwitch(key: String, state: MutableStateFlow<Boolean>, enabled: Boolean) {
+        if (state.value == enabled) return
+        if (!MmkvManager.encodeSettings(key, enabled)) {
+            LogUtil.e(AppConfig.TAG, "Failed to save per-app routing setting: $key")
+            toastError(R.string.toast_failure)
+            return
         }
+        state.value = enabled
+        SettingsChangeManager.makeRestartService()
     }
 
     // Load and filter apps
@@ -263,7 +265,10 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     }
 
     private fun enablePerAppProxyAndRestart() {
-        setPerAppProxyEnabled(true)
-        SettingsChangeManager.makeRestartService()
+        if (_perAppProxyEnabled.value) {
+            SettingsChangeManager.makeRestartService()
+        } else {
+            setPerAppProxyEnabled(true)
+        }
     }
 }
