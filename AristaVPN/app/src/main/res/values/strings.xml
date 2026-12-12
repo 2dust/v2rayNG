@@ -600,4 +600,19 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
+    <!-- Arista home -->
+    <string name="arista_home_title">Smart connection</string>
+    <string name="arista_home_subtitle">Choose the sources and protocols to use.</string>
+    <string name="arista_source_telegram">Telegram</string>
+    <string name="arista_source_github">GitHub</string>
+    <string name="arista_source_required">Select at least one source.</string>
+    <string name="arista_protocol_required">Select at least one protocol.</string>
+    <string name="arista_fetching_configs">Downloading configurations…</string>
+    <string name="arista_fetch_and_add">Download and add configurations</string>
+    <string name="arista_fetching">Downloading…</string>
+    <string name="arista_no_valid_configs">No valid configurations were received from the selected sources.</string>
+    <string name="arista_fetch_success">Downloaded from %1$s files; configurations were sent for import.</string>
+    <string name="arista_fetch_partial">Downloaded from %1$s files; %2$d files were unavailable.</string>
+    <string name="arista_sources_empty">The sources returned an empty response.</string>
+    <string name="arista_fetch_failed">Configuration download failed.</string>
 </resources>
