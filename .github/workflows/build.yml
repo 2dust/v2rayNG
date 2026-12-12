@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
+        description: "Release tag, for example v2.4.5-test. Leave empty to build only."
         required: false
         type: string
   push:
@@ -51,9 +52,8 @@ jobs:
 
     - name: Build libhevtun
       if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
-      run: |
-        bash compile-hevtun.sh
-    
+      run: bash compile-hevtun.sh
+
     - name: Save libhevtun
       if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
@@ -62,8 +62,7 @@ jobs:
         key: libhevtun-${{ runner.os }}-${{ env.NDK_HOME }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
 
     - name: Copy libhevtun
-      run: |
-        cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
+      run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/V2rayNG/app
 
     - name: Fetch AndroidLibXrayLite tag
       run: |
@@ -94,72 +93,83 @@ jobs:
         fileName: "android_keystore.jks"
         encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
 
-    - name: Build APK
+    - name: Build Play Store APKs
       run: |
         cd ${{ github.workspace }}/V2rayNG
         echo "sdk.dir=${ANDROID_HOME}" > local.properties
         chmod 755 gradlew
         ./gradlew licenseFdroidReleaseReport -PNDK_VERSION="$NDK_VERSION"
-        ./gradlew assembleRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
-    
-    - name: Upload arm64-v8a APK
-      uses: actions/upload-artifact@v7
-      if: ${{  success() }}
-      with:
-        name: arm64-v8a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*arm64-v8a*.apk
+        ./gradlew assemblePlaystoreRelease -PNDK_VERSION="$NDK_VERSION" -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
-    - name: Upload armeabi-v7a APK
-      uses: actions/upload-artifact@v7
-      if: ${{  success() }}
-      with:
-        name: armeabi-v7a
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*armeabi-v7a*.apk
+    - name: Verify the three release APKs
+      run: |
+        set -euo pipefail
+        APK_DIR="${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release"
+        test -f "$APK_DIR/AristaVPN_2.4.5_arm64-v8a.apk"
+        test -f "$APK_DIR/AristaVPN_2.4.5_armeabi-v7a.apk"
+        test -f "$APK_DIR/AristaVPN_2.4.5_universal.apk"
+        test "$(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 3
 
-    - name: Upload x86 APK
+    - name: Upload arm64-v8a for release assembly
       uses: actions/upload-artifact@v7
-      if: ${{  success() }}
       with:
-        name: x86-apk
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*x86*.apk
+        name: release-arm64-v8a
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_arm64-v8a.apk
+        if-no-files-found: error
+        retention-days: 1
 
-    - name: Upload universal APK
+    - name: Upload armeabi-v7a for release assembly
       uses: actions/upload-artifact@v7
-      if: ${{ success() }}
       with:
-        name: universal-apk
-        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*/release/*universal*.apk
+        name: release-armeabi-v7a
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_armeabi-v7a.apk
+        if-no-files-found: error
+        retention-days: 1
+
+    - name: Upload universal for release assembly
+      uses: actions/upload-artifact@v7
+      with:
+        name: release-universal
+        path: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/playstore/release/AristaVPN_2.4.5_universal.apk
+        if-no-files-found: error
+        retention-days: 1
 
   sign-and-release:
     needs: build
     runs-on: ubuntu-26.04
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
     permissions:
-      contents: write # upload-release-action uploads the APKs, their signatures and the public key to the release
+      contents: write
 
     steps:
-      - name: Download APK artifacts
+      - name: Download APKs for release assembly
         uses: actions/download-artifact@v8
         with:
+          pattern: release-*
           path: release
+          merge-multiple: true
 
-      - name: Sign APK files
+      - name: Sign release APKs
         run: |
+          set -euo pipefail
           printf '%s' "${{ secrets.GPG_PRIVATE_KEY }}" | gpg --batch --import
           KEY=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/ {print $10; exit}')
+          test -n "$KEY"
           mkdir -p release-files
-
-          find release -type f -name '*.apk' | while read apk; do
-            cp "$apk" release-files/
-            gpg --batch --yes --local-user "$KEY" --detach-sign --output "release-files/$(basename "$apk").sig" "$apk"
+          cp release/AristaVPN_2.4.5_arm64-v8a.apk release-files/arm64-v8a.apk
+          cp release/AristaVPN_2.4.5_armeabi-v7a.apk release-files/armeabi-v7a.apk
+          cp release/AristaVPN_2.4.5_universal.apk release-files/universal.apk
+          for apk in release-files/*.apk; do
+            gpg --batch --yes --local-user "$KEY" --detach-sign --output "$apk.sig" "$apk"
           done
-
           gpg --armor --export "$KEY" > release-files/arista-vpn-public-key.asc
+          test "$(find release-files -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 3
 
-      - name: Upload APKs, signatures and public key to release
+      - name: Publish test release
         uses: svenstaro/upload-release-action@v2
         with:
           file: release-files/*
           tag: ${{ inputs.release_tag }}
           file_glob: true
           prerelease: true
+          overwrite: true
