@@ -402,7 +402,7 @@ private fun AristaSourcePicker(
                                 var successfulFiles = 0
                                 sources.forEach { source ->
                                     protocols.forEach { protocol ->
-                                        val url = "https://raw.githubusercontent.com/newtest2354-commits/AristaPanel/refs/heads/main/configs.txt/\${source.path}/\${protocol.path}/ALL.txt"
+                                        val url = "https://raw.githubusercontent.com/newtest2354-commits/AristaPanel/refs/heads/main/configs.txt/${source.path}/${protocol.path}/ALL.txt"
                                         val connection = URL(url).openConnection() as HttpURLConnection
                                         try {
                                             connection.requestMethod = "GET"
@@ -410,7 +410,7 @@ private fun AristaSourcePicker(
                                             connection.readTimeout = 20000
                                             connection.setRequestProperty("User-Agent", "AristaVPN-Android")
                                             if (connection.responseCode !in 200..299) {
-                                                throw IllegalStateException("\${source.label}/\${protocol.label}: HTTP \${connection.responseCode}")
+                                                throw IllegalStateException("\${source.label}/\${protocol.label}: HTTP ${connection.responseCode}")
                                             }
                                             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                                             body.lineSequence().map(String::trim)
@@ -423,7 +423,7 @@ private fun AristaSourcePicker(
                                     }
                                 }
                                 if (lines.isEmpty()) throw IllegalStateException("هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد.")
-                                "OK|\$successfulFiles|\${lines.joinToString("\n")}"
+                                "OK|$successfulFiles|${lines.joinToString("\n")}"
                             }
                         }
                         result.onSuccess { payload ->
@@ -432,7 +432,7 @@ private fun AristaSourcePicker(
                             val text = parts.getOrNull(2).orEmpty()
                             if (text.isNotBlank()) {
                                 onImport(text)
-                                status = "دریافت از \$count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
+                                status = "دریافت از $count فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند."
                             } else {
                                 status = "پاسخ منابع خالی بود."
                             }
