@@ -257,7 +257,10 @@ class MainViewModel(
                     toastError(R.string.toast_services_failure)
                 }
                 updateRunningState(false)
-                if (autoConnectActive) autoConnectRetryPending = true
+                if (autoConnectActive) {
+                    autoConnectRetryPending = true
+                    _uiState.update { it.copy(status = MainStatus.AutoConnect("این سرور پاسخ نداد؛ تلاش برای سرور بعدی...")) }
+                }
             }
 
             MainServiceEvent.StateStopSuccess -> {
@@ -357,6 +360,7 @@ class MainViewModel(
             R.string.connection_running_task_left,
             status.progress
         )
+        is MainStatus.AutoConnect -> status.message
 
         is MainStatus.ConnectionTest -> formatConnectionTestResult(status.result)
     }
@@ -665,6 +669,7 @@ class MainViewModel(
     }
 
     private fun importBatchConfig(configText: String) {
+        _uiState.update { it.copy(status = MainStatus.AutoConnect("کانفیگ‌ها دریافت شدند؛ در حال افزودن و آماده‌سازی...")) }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -1001,7 +1006,7 @@ class MainViewModel(
         _uiState.update {
             it.copy(
                 isTesting = true,
-                status = MainStatus.Testing
+                status = if (autoConnectActive) MainStatus.AutoConnect("در حال تست کیفیت و تأخیر سرورها...") else MainStatus.Testing
             )
         }
         bulkTestJob = viewModelScope.launch {
@@ -1042,6 +1047,7 @@ class MainViewModel(
             val groupId = uiState.value.selectedGroupId
             loadGroup(groupId, forceRefresh = true)
             if (!autoConnectActive) return@launch
+            _uiState.update { it.copy(status = MainStatus.AutoConnect("در حال مرتب‌سازی سرورها بر اساس نتیجهٔ تست...")) }
             sortByTestResultsForSub(groupId)
             cacheMutex.withLock { groupDataCache.remove(groupId) }
             val sortedServers = loadGroup(groupId, forceRefresh = true)
@@ -1057,6 +1063,7 @@ class MainViewModel(
                 toastError(R.string.toast_failure)
                 return@launch
             }
+            _uiState.update { it.copy(status = MainStatus.AutoConnect("تست کامل شد؛ در حال اتصال به بهترین سرور...")) }
             startNextAutoConnectCandidate()
         }
     }
@@ -1070,7 +1077,10 @@ class MainViewModel(
             toastError(R.string.toast_services_failure)
             return
         }
+        val attempt = autoConnectIndex + 1
+        val total = autoConnectCandidates.size
         val guid = autoConnectCandidates[autoConnectIndex++]
+        _uiState.update { it.copy(status = MainStatus.AutoConnect("در حال اتصال به سرور $attempt از $total...")) }
         updateSelectedGuid(guid)
         autoConnectRequestsChannel.trySend(guid)
     }
@@ -1114,6 +1124,7 @@ class MainViewModel(
                         toastError(R.string.toast_failure)
                         return@withContext
                     }
+                    _uiState.update { it.copy(status = MainStatus.AutoConnect("کانفیگ‌ها اضافه شدند؛ در حال تست کیفیت اتصال...")) }
                     testAllRealPing()
                 } catch (cancelled: CancellationException) {
                     autoConnectActive = false
