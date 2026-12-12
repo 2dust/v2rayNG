@@ -599,4 +599,19 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+    <!-- Arista home -->
+    <string name="arista_home_title">اتصال هوشمند</string>
+    <string name="arista_home_subtitle">منابع و پروتکل‌های موردنظر را انتخاب کنید.</string>
+    <string name="arista_source_telegram">تلگرام</string>
+    <string name="arista_source_github">گیت‌هاب</string>
+    <string name="arista_source_required">حداقل یک منبع را انتخاب کنید.</string>
+    <string name="arista_protocol_required">حداقل یک پروتکل را انتخاب کنید.</string>
+    <string name="arista_fetching_configs">در حال دریافت کانفیگ‌ها…</string>
+    <string name="arista_fetch_and_add">دریافت و افزودن کانفیگ‌ها</string>
+    <string name="arista_fetching">در حال دریافت…</string>
+    <string name="arista_no_valid_configs">هیچ کانفیگ معتبری از منابع انتخاب‌شده دریافت نشد.</string>
+    <string name="arista_fetch_success">دریافت از %1$s فایل انجام شد؛ کانفیگ‌ها برای واردسازی ارسال شدند.</string>
+    <string name="arista_fetch_partial">از %1$s فایل دریافت شد؛ %2$d فایل در دسترس نبود.</string>
+    <string name="arista_sources_empty">پاسخ منابع خالی بود.</string>
+    <string name="arista_fetch_failed">دریافت کانفیگ‌ها ناموفق بود.</string>
 </resources>
