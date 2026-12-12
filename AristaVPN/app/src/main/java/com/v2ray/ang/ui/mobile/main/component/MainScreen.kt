@@ -74,6 +74,7 @@ fun MainScreen(
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
+    var isAristaDownloading by remember { mutableStateOf(false) }
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -217,6 +218,7 @@ fun MainScreen(
                     ) {
                         AristaSourcePicker(
                             onImport = { configText -> onAction(MainAction.ImportAristaConfigs(configText)) },
+                            onLoadingChanged = { isAristaDownloading = it },
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -282,6 +284,7 @@ fun MainScreen(
                 MainBottomBar(
                     displayText = displayText,
                     isRunning = isRunning,
+                    isLoading = isLoading || isAristaDownloading,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
                     modifier = Modifier
@@ -310,6 +313,7 @@ private enum class AristaProtocol(val label: String, val path: String) {
 @Composable
 private fun AristaSourcePicker(
     onImport: (String) -> Unit,
+    onLoadingChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var telegram by rememberSaveable { mutableStateOf(true) }
@@ -397,6 +401,7 @@ private fun AristaSourcePicker(
                     }
                     val selectedProtocolItems = AristaProtocol.entries.filter { it.name in selectedProtocols }
                     loading = true
+                    onLoadingChanged(true)
                     status = context.getString(com.v2ray.ang.R.string.arista_fetching_configs)
                     scope.launch {
                         val result = withContext(Dispatchers.IO) {
@@ -456,6 +461,7 @@ private fun AristaSourcePicker(
                             status = error.message ?: context.getString(com.v2ray.ang.R.string.arista_fetch_failed)
                         }
                         loading = false
+                        onLoadingChanged(false)
                     }
                 },
                 enabled = !loading,
