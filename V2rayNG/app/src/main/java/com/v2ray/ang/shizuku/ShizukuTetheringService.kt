@@ -346,7 +346,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         }
         // Reject duplicate starts before changing any resource owned by the existing session.
         if (routingIntent != RoutingIntent.FRESH && routingIntent != RoutingIntent.IDLE &&
-            !(recovering && routingIntent.retryingRecovery && routingSession?.token == syncToken)
+            !(recovering && routingIntent.retryingRecovery && (routingSession?.token ?: route?.token) == syncToken)
         ) return RESULT_ALREADY_ACTIVE
         val activeTypes = getActiveTetheringTypes()
         if (activeTypes < 0) {
@@ -512,7 +512,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
         routingSession != null || route != null || pendingTetheringTypes != 0
 
     @Synchronized
-    override fun reconcileRouting(syncToken: String, stopping: Boolean, coreLease: ICoreTetheringLease?): Int {
+    override fun reconcileRouting(syncToken: String, stopping: Boolean, retainPaused: Boolean, coreLease: ICoreTetheringLease?): Int {
         // A completed shutdown must not adopt a new lease while its process is exiting.
         if (syncToken.isBlank() || routingIntent == RoutingIntent.EXITING) return RECONCILE_PENDING
         val existingToken = routingSession?.token ?: route?.token
@@ -520,6 +520,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             return RECONCILE_PENDING
         }
         if (!stopping && routingIntent == RoutingIntent.MANAGED && existingToken == syncToken) return RECONCILE_ENABLED
+        if (retainPaused && routingIntent != RoutingIntent.FRESH) return RECONCILE_PENDING
 
         if (!ownsRoutingLocked()) {
             // An idle service cannot tell whether a dead predecessor left a daemon-held TUN.
@@ -533,6 +534,18 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
             route = borrowRoute(held, coreLease)
             runCatching { watchCoreLifetimeLocked(coreLease) }
                 .onFailure { Log.w(TAG, "Unable to watch the lease during tethering cleanup", it) }
+            if (retainPaused && route is RouteHold.Borrowed) {
+                // A stopped VPN daemon is eligible for eviction. Keep our own copy and observe
+                // Android now, even if the user never restarts the VPN. The next launch rebuilds
+                // the route through normal recovery, without starting an engine here.
+                routingIntent = RoutingIntent.RECOVERY_PENDING
+                routingState = ROUTING_STATE_WAITING
+                if (getActiveTetheringTypes() >= 0) {
+                    stopUnprotectedDownstreams()
+                    notifyStatusChanged()
+                    return RECONCILE_ENABLED
+                }
+            }
             if (route is RouteHold.CoreOnly &&
                 (coreLifetime?.binder !== coreLease.asBinder() || !coreLease.asBinder().isBinderAlive)
             ) {
@@ -1546,7 +1559,7 @@ class ShizukuTetheringService(context: Context) : IShizukuTetheringService.Stub(
     companion object {
         private const val TAG = "ShizukuTethering"
         // Bump for service or AIDL changes even when a developer replaces code in place.
-        private const val USER_SERVICE_VERSION = 20_260_781
+        private const val USER_SERVICE_VERSION = 20_260_782
         private const val TETHERING_SERVICE = "tethering"
         private const val TEST_NETWORK_SERVICE = "test_network"
         private val TETHERING_IPV6_PREFIX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

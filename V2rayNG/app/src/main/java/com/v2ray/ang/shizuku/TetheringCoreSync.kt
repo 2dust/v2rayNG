@@ -66,7 +66,10 @@ internal object TetheringCoreSync {
     // This receiver belongs to the daemon's lease, not the shorter-lived VPN service.
     private val foregroundReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.getIntExtra("key", 0) == AppConfig.MSG_SHIZUKU_APP_FOREGROUND) onAppForegrounded(context)
+            when (intent.getIntExtra("key", 0)) {
+                AppConfig.MSG_SHIZUKU_APP_FOREGROUND -> onAppForegrounded(context)
+                AppConfig.MSG_SYNC_HOTSPOT_CONFIG -> synchronizeCurrentLaunch(context)
+            }
         }
     }
 
@@ -199,6 +202,10 @@ internal object TetheringCoreSync {
 
     fun synchronizeCurrentLaunch(service: Context) {
         val context = service.applicationContext
+        if (coreLease.launch == null) {
+            reconcileHeldNetwork(context)
+            return
+        }
         syncScope.launch {
             val launch = coreLease.launch ?: return@launch
             safely("confirmed-start", launch.profileId) {
@@ -254,7 +261,6 @@ internal object TetheringCoreSync {
                 LogUtil.i(AppConfig.TAG, "Tethering sync event $event skipped: no active Shizuku session")
                 return
             }
-        if (event == HotspotRoutingSync.EVENT_RECONCILE && !intent.isPending) return
         val applyRequestId = snapshot?.let {
             synchronized(recoveryLock) {
                 if (snapshot.launchId == null || !coreLease.isCurrentLaunch(snapshot.launchId)) return

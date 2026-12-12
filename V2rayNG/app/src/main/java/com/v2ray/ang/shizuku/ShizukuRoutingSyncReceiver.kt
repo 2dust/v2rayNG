@@ -144,7 +144,7 @@ private object ShizukuRoutingSyncDispatcher {
                 service.notifyCoreStartFailed(update.token, it, update.detail)
             }
             HotspotRoutingSync.EVENT_RECONCILE ->
-                reconcileSavedTetheringIntent(service, pending.coreLease, update.token, pending.finish)
+                reconcileSavedTetheringIntent(service, pending.coreLease, update.token, retainPaused = true, beforeReconcile = pending.finish)
             else -> error("Unknown hotspot synchronization event ${update.event}")
         }
         LogUtil.i(TAG, "Handed off hotspot sync event ${update.event}")

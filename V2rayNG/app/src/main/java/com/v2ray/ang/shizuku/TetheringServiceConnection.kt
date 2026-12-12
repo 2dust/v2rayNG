@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,7 +62,14 @@ internal object TetheringServiceConnection {
 
             override fun onServiceDisconnected(name: ComponentName) {
                 handler.post {
-                    if ((current.value as? State.Active)?.callback === this) current.value = State.Disconnected
+                    val lost = current.value as? State.Active ?: return@post
+                    if (lost.callback !== this) return@post
+                    current.value = State.Disconnected
+                    // Losing only the UserService does not fire the server death listener.
+                    // Let the daemon replay its launch or hand off the paused TUN.
+                    if (lost is State.Connected && Shizuku.pingBinder()) {
+                        MessageHelper.sendMsg2Service(AngApplication.application, AppConfig.MSG_SYNC_HOTSPOT_CONFIG, "")
+                    }
                 }
             }
         }

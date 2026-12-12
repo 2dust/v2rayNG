@@ -12,6 +12,6 @@ interface IShizukuTetheringService {
     oneway void notifyCoreStartFailed(String syncToken, String launchId, String detail) = 11;
     TetheringStatusSnapshot getStatus(boolean includeIpv6) = 14;
     oneway void setStatusListener(ITetheringStatusListener listener) = 15;
-    int reconcileRouting(String syncToken, boolean stopping, @nullable ICoreTetheringLease coreLease) = 16;
+    int reconcileRouting(String syncToken, boolean stopping, boolean retainPaused, @nullable ICoreTetheringLease coreLease) = 16;
     void destroy() = 16777114;
 }

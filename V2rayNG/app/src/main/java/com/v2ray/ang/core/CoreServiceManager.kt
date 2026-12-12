@@ -561,9 +561,6 @@ object CoreServiceManager {
                         serviceControl.getService(), isRunning(), intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID),
                     )
 
-                AppConfig.MSG_SYNC_HOTSPOT_CONFIG ->
-                    TetheringCoreSync.synchronizeCurrentLaunch(serviceControl.getService())
-
                 AppConfig.MSG_STATE_STOP -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Stop service")
                     if (!TetheringCoreLifecycle.cancelPendingRestart()) serviceControl.stopService()

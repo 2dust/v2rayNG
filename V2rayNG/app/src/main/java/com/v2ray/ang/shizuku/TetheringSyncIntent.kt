@@ -44,20 +44,23 @@ internal fun persistHotspotRollback(token: String, stopped: Boolean) = synchroni
     check(MmkvManager.encodeSettings(key, saved)) { "Unable to persist the hotspot rollback" }
 }
 
-/** Resolve a pending command, never create routing. Called off the main thread. */
+/** Resolve a pending command or retain a paused TUN. Neither path starts an engine. */
 internal fun reconcileSavedTetheringIntent(
     service: IShizukuTetheringService,
     lease: ICoreTetheringLease?,
     expectedToken: String? = null,
+    retainPaused: Boolean = false,
     beforeReconcile: () -> Unit = {},
 ): TetheringSyncIntent? = synchronized(TetheringSyncIntent.operationLock) {
     val key = AppConfig.PREF_SHIZUKU_SYNC_TOKEN
     val intent = TetheringSyncIntent.fromStored(MmkvManager.decodeSettingsString(key)) ?: return@synchronized null
     if (expectedToken != null && intent.token != expectedToken) return@synchronized null
-    if (!intent.isPending) return@synchronized intent
+    if (!intent.isPending && !retainPaused) return@synchronized intent
 
     beforeReconcile()
-    val saved = when (service.reconcileRouting(intent.token, intent.isStopping, lease)) {
+    val result = service.reconcileRouting(intent.token, intent.isStopping, !intent.isPending, lease)
+    if (!intent.isPending) return@synchronized intent
+    val saved = when (result) {
         ShizukuTetheringService.RECONCILE_ENABLED -> intent.token
         ShizukuTetheringService.RECONCILE_CLEARED -> ""
         else -> return@synchronized intent
