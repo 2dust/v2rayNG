@@ -21,7 +21,7 @@ ABIS="armeabi-v7a arm64-v8a x86 x86_64"
 mkdir -p "$TMPDIR/jni"
 pushd "$TMPDIR"
 
-ln -s "$__dir/hev-socks5-tunnel" jni/hev-socks5-tunnel
+ln -s "$__dir/native/hev-socks5-tunnel" jni/hev-socks5-tunnel
 
 # 1) JNI shared library (libhev-socks5-tunnel.so) — loaded in-process by
 #    com.arista.vpn.service.TProxyService for the VpnService hev tun mode.
