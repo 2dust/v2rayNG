@@ -8,7 +8,7 @@ import java.util.Locale
 
 /**
  * Parses the account information subscription panels put in the response headers of the
- * subscription URL (the de-facto standard shared by 3x-ui, Marzban, Remnawave, Clash, v2rayN,
+ * subscription URL (the de-facto standard shared by 3x-ui, Marzban, Remnawave, Clash, other compatible clients,
  * Hiddify and others):
  *
  * - `Subscription-Userinfo: upload=<bytes>; download=<bytes>; total=<bytes>; expire=<unix seconds>`
