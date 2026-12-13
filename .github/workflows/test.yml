@@ -5,6 +5,7 @@ on:
     branches:
       - master
       - arista-vpn-redesign
+      - arista-native-core
   pull_request:
     branches:
       - master
@@ -39,9 +40,7 @@ jobs:
         run: |
           if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . \
             ':!.github/workflows/test.yml' \
-            ':!AristaVPN/app/src/main/java/com/arista/vpn/core/CoreNativeManager.kt' \
-            ':!AristaVPN/app/src/main/java/com/arista/vpn/core/CoreServiceManager.kt' \
-            ':!AristaVPN/app/src/main/java/com/arista/vpn/handler/CertificateFingerprintManager.kt'; then
+            ; then
             echo "::error::Legacy branding references remain in tracked text files."
             exit 1
           fi
@@ -52,15 +51,28 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Download Arista native core
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.0 build-tools;37.0.0 platform-tools'
+
+      - name: Install native core NDK
         run: |
-          mkdir -p app/libs
-          curl -fsSL -H "Accept: application/octet-stream" -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/2dust/AndroidLibXrayLite/releases/assets/864417909 \
-            -o app/libs/libarista.aar
-          test -s app/libs/libarista.aar
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --channel=0 \
+            --install "ndk;29.0.14206865"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version: '1.27.0'
+
+      - name: Build Arista native core
+        working-directory: .
+        run: bash .github/scripts/build-arista-native-core.sh
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
