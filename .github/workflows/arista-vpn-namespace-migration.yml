@@ -23,7 +23,7 @@ jobs:
         with:
           ref: arista-vpn-redesign
           fetch-depth: 0
-          submodules: recursive
+          submodules: false
       - name: Vendor Hev source dependencies
         run: bash .github/scripts/vendor-hev-sources.sh
       - name: Apply namespace migration
