@@ -34,59 +34,23 @@ object CoreOutboundBuilder {
             EConfigType.MASQUE -> toOutboundMasque(profileItem)
             EConfigType.HTTP -> toOutboundHttp(profileItem)
             else -> null
-        }
+        } ?: return null
 
-        outbound ?: return null
-        val ret = updateOutboundWithGlobalSettings(outbound)
-        if (!ret) return null
+        if (profileItem.configType != EConfigType.VLESS && profileItem.configType != EConfigType.VMESS) return outbound
+        val network = outbound.streamSettings?.network
+        if (network == NetworkType.XHTTP.type) return outbound
+        val xdrive = network == NetworkType.XDRIVE.type
+        if (!xdrive && !MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED)) return outbound
+
+        val settings = outbound.settings ?: return outbound
+        settings.multiplex = buildMultiplex(
+            xdrive = xdrive,
+            vision = !settings.flow.isNullOrEmpty(),
+            concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY),
+            xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY),
+            xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC)
+        )
         return outbound
-    }
-
-    /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
-    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
-        try {
-            var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
-            val protocol = outbound.protocol
-            if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
-                || protocol.equals(EConfigType.SOCKS.name, true)
-                || protocol.equals(EConfigType.HTTP.name, true)
-                || protocol.equals(EConfigType.TROJAN.name, true)
-                || protocol.equals(EConfigType.WIREGUARD.name, true)
-                || protocol.equals(EConfigType.HYSTERIA2.name, true)
-                || protocol.equals(EConfigType.HYSTERIA.name, true)
-                || protocol.equals(EConfigType.MASQUE.name, true)
-            ) {
-                muxEnabled = false
-            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
-                muxEnabled = false
-            }
-
-            if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
-                // Xray-core refuses an xdrive outbound unless Mux.Cool carries every connection,
-                // so the global mux switch does not apply to this transport.
-                outbound.mux = buildXdriveMux(
-                    concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"),
-                    xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                )
-            } else if (muxEnabled) {
-                outbound.mux?.enabled = true
-                outbound.mux?.concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8").orEmpty().toInt()
-                outbound.mux?.xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY).orEmpty().toInt()
-                outbound.mux?.xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                if (protocol.equals(EConfigType.VLESS.name, true) && outbound.settings?.flow?.isNotEmpty() == true) {
-                    outbound.mux?.concurrency = -1
-                }
-            } else {
-                outbound.mux?.enabled = false
-                outbound.mux?.concurrency = -1
-            }
-
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to update outbound with global settings", e)
-            return false
-        }
-        return true
     }
 
     /** Creates an initial outbound template for a protocol type. */
@@ -452,18 +416,33 @@ object CoreOutboundBuilder {
         return settings
     }
 
-    /**
-     * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
-     * coerced into the ranges Xray-core accepts for xdrive (no negative concurrency, no "skip").
-     */
-    fun buildXdriveMux(concurrency: String?, xudpConcurrency: String?, xudpProxyUDP443: String?): OutboundBean.MuxBean =
-        OutboundBean.MuxBean(
-            enabled = true,
-            concurrency = concurrency?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 8,
-            xudpConcurrency = xudpConcurrency?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
-                ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it.isNotBlank() && it != "skip" } ?: "reject"
-        )
+    internal fun buildMultiplex(
+        xdrive: Boolean,
+        vision: Boolean,
+        concurrency: String?,
+        xudpConcurrency: String?,
+        xudpProxyUDP443: String?,
+    ): OutboundBean.MultiplexBean? {
+        val tcp = concurrency?.trim()?.toShortOrNull()?.toInt() ?: 8
+        val defaultXudp = AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
+        val udp = xudpConcurrency?.trim()?.toShortOrNull()?.toInt() ?: defaultXudp
+        val maxInnerConns = when {
+            xdrive && tcp <= 0 -> 8
+            vision -> 0
+            tcp == 0 -> 128 // The old core used its default TCP pool for zero.
+            else -> tcp.coerceAtLeast(0)
+        }
+        // With no separate XUDP pool the new core shares the TCP pool, if present.
+        val xudpMaxInnerConns = if (xdrive && udp < 0) defaultXudp else udp.coerceAtLeast(0)
+        if (maxInnerConns == 0 && xudpMaxInnerConns == 0) return null
+
+        val udp443 = when (xudpProxyUDP443) {
+            "allow" -> "allow"
+            "skip" -> if (xdrive) "reject" else "skip"
+            else -> "reject"
+        }
+        return OutboundBean.MultiplexBean(maxInnerConns, xudpMaxInnerConns, udp443)
+    }
 
     /**
      * Configures transport settings for an outbound connection.

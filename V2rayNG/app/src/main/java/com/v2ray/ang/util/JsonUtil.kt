@@ -36,6 +36,8 @@ object JsonUtil {
         return gson.fromJson(src, cls)
     }
 
+    fun <T> fromJson(src: JsonObject, cls: Class<T>): T = gson.fromJson(src, cls)
+
     /**
      * Safely parses a JSON string into an object of the specified class.
      * Returns null if parsing fails instead of throwing an exception.

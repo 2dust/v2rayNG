@@ -1,5 +1,6 @@
 package com.v2ray.ang.fmt
 
+import com.v2ray.ang.core.OutboundConfigMigration
 import com.v2ray.ang.dto.V2rayConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
@@ -15,10 +16,11 @@ object CustomFmt : FmtBase() {
     fun parse(str: String): ProfileItem {
         val config = ProfileItem.create(EConfigType.CUSTOM)
 
-        val fullConfig = JsonUtil.fromJson(str, V2rayConfig::class.java)
-        val outbound = fullConfig?.getProxyOutbound()
+        val json = requireNotNull(OutboundConfigMigration.parseConfig(str)) { "Invalid custom configuration" }
+        val fullConfig = JsonUtil.fromJson(json, V2rayConfig::class.java)
+        val outbound = fullConfig.getProxyOutbound()
 
-        config.remarks = fullConfig?.remarks ?: System.currentTimeMillis().toString()
+        config.remarks = fullConfig.remarks ?: System.currentTimeMillis().toString()
         config.server = outbound?.getServerAddress()
         config.serverPort = outbound?.getServerPort()?.toString()
 
