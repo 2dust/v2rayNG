@@ -96,9 +96,7 @@ object CoreConfigManager {
                 guid = configContext.guid,
                 errorMessage = "Failed to build config context, config is empty"
             )
-        val result = ConfigResult(true, configContext.guid, raw)
-
-        val json = OutboundConfigMigration.parseConfig(raw) ?: return result
+        val json = OutboundConfigMigration.parseConfig(raw)
 
         // Inject or remove traffic statistics configuration based on user preference
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
@@ -125,7 +123,7 @@ object CoreConfigManager {
         }
 
         if (!needTun()) {
-            return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
+            return ConfigResult(true, configContext.guid, requireNotNull(JsonUtil.toJsonPretty(json)))
         }
 
         // Check whether package names need to be replaced with UIDs
@@ -164,7 +162,7 @@ object CoreConfigManager {
             }
         }
 
-        return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
+        return ConfigResult(true, configContext.guid, requireNotNull(JsonUtil.toJsonPretty(json)))
     }
 
     /**
@@ -464,7 +462,7 @@ object CoreConfigManager {
         v2rayConfig.policy = null
         // XDrive always uses multiplexing, including for delay checks.
         v2rayConfig.outbounds
-            .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
+            .filterNot { (it.streamSettings?.method ?: it.streamSettings?.network).equals(NetworkType.XDRIVE.type, true) }
             .forEach { it.settings?.multiplex = null }
     }
 

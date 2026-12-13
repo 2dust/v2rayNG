@@ -3,6 +3,7 @@ package com.v2ray.ang.handler
 import android.content.Context
 import android.graphics.Bitmap
 import android.text.TextUtils
+import com.google.gson.JsonObject
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.CoreConfigManager
 import com.v2ray.ang.dto.SubscriptionUpdateResult
@@ -331,13 +332,12 @@ object AngConfigManager {
         if (server == null) {
             return 0
         }
-        if (server.contains("inbounds")
-            && server.contains("outbounds")
-            && server.contains("routing")
+        if (server.contains("inbounds", ignoreCase = true)
+            && server.contains("outbounds", ignoreCase = true)
+            && server.contains("routing", ignoreCase = true)
         ) {
             try {
-                val serverList: Array<Any> =
-                    JsonUtil.fromJson(server, Array<Any>::class.java) ?: arrayOf()
+                val serverList = JsonUtil.fromJson(server, Array<JsonObject>::class.java).orEmpty()
 
                 if (serverList.isNotEmpty()) {
                     val configs = serverList.reversed().map { srv ->
@@ -375,7 +375,7 @@ object AngConfigManager {
                 LogUtil.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
             }
             return 0
-        } else if (!server.contains("outbounds") && server.contains("protocol")) {
+        } else if (!server.contains("outbounds", ignoreCase = true) && server.contains("protocol", ignoreCase = true)) {
             try {
                 val (config, rawOutbound) = CustomOutboundFmt.parse(server)
                 config.subscriptionId = subid

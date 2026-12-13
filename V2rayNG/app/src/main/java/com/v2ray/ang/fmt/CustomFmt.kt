@@ -16,7 +16,7 @@ object CustomFmt : FmtBase() {
     fun parse(str: String): ProfileItem {
         val config = ProfileItem.create(EConfigType.CUSTOM)
 
-        val json = requireNotNull(OutboundConfigMigration.parseConfig(str)) { "Invalid custom configuration" }
+        val json = OutboundConfigMigration.parseConfig(str)
         val fullConfig = JsonUtil.fromJson(json, V2rayConfig::class.java)
         val outbound = fullConfig.getProxyOutbound()
 

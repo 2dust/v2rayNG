@@ -36,6 +36,9 @@ object CoreOutboundBuilder {
             else -> null
         } ?: return null
 
+        outbound.streamSettings?.let { stream ->
+            OutboundConfigMigration.validateTransport(stream.network, stream.xhttpSettings, stream.finalmask)
+        }
         if (profileItem.configType != EConfigType.VLESS && profileItem.configType != EConfigType.VMESS) return outbound
         val network = outbound.streamSettings?.network
         if (network == NetworkType.XHTTP.type) return outbound
@@ -211,6 +214,12 @@ object CoreOutboundBuilder {
         return outboundBean
     }
 
+    // WireGuard's DNS list may also contain search domains. Xray accepts only resolver IPs.
+    internal fun wireGuardDns(entries: List<String>): List<String> =
+        entries.map { it.trim().removeSurrounding("[", "]") }
+            // Leave IPv6 literals (including IPv4-mapped forms) for Xray's IP parser.
+            .filter { ':' in it || Utils.isPureIpAddress(it) }
+
     private fun toOutboundWireguard(profileItem: ProfileItem): OutboundBean? {
         val outboundBean = createInitOutbound(EConfigType.WIREGUARD)
 
@@ -230,12 +239,7 @@ object CoreOutboundBuilder {
 
         val defaultDns = AppConfig.WIREGUARD_LOCAL_REMOTE_DNS.split(",").map { it.trim() }
 
-        val rawDNS = profileItem.remoteDNS
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?.ifEmpty { null }
-            ?: defaultDns
+        val rawDNS = wireGuardDns(profileItem.remoteDNS.orEmpty().split(",")).ifEmpty { defaultDns }
 
         val remotes = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
             rawDNS
@@ -559,13 +563,13 @@ object CoreOutboundBuilder {
             }
 
             NetworkType.XHTTP.type -> {
-                val xhttpSetting = OutboundBean.StreamSettingsBean.XhttpSettingsBean()
-                xhttpSetting.host = host.orEmpty()
                 sni = host
-                xhttpSetting.path = path ?: "/"
-                xhttpSetting.mode = xhttpMode
-                xhttpSetting.extra = JsonUtil.parseString(xhttpExtra)
-                streamSettings.xhttpSettings = xhttpSetting
+                streamSettings.xhttpSettings = JsonObject().apply {
+                    addProperty("host", host.orEmpty())
+                    addProperty("path", path ?: "/")
+                    addProperty("mode", xhttpMode)
+                    add("extra", JsonUtil.parseString(xhttpExtra))
+                }
             }
 
             NetworkType.XDRIVE.type -> {
@@ -827,11 +831,11 @@ object CoreOutboundBuilder {
     }
 
     private fun getServerAddress(profileItem: ProfileItem): String {
-        if (Utils.isPureIpAddress(profileItem.server.orEmpty())) {
-            return profileItem.server.orEmpty()
-        }
+        val address = profileItem.server
+        require(!address.isNullOrBlank()) { "Missing settings.address for ${profileItem.configType}" }
+        if (Utils.isPureIpAddress(address)) return address
 
-        val domain = HttpUtil.toIdnDomain(profileItem.server.orEmpty())
+        val domain = HttpUtil.toIdnDomain(address)
         if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD) != "2") {
             return domain
         }
