@@ -5,9 +5,9 @@ import com.arista.vpn.AppConfig
 import com.arista.vpn.util.LogUtil
 import com.arista.vpn.util.Utils
 import go.Seq
-import libv2ray.CoreCallbackHandler
-import libv2ray.CoreController
-import libv2ray.Libv2ray as NativeCore
+import aristacore.CoreCallbackHandler
+import aristacore.CoreController
+import aristacore.Aristacore as NativeCore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
