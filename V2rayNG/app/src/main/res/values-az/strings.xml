@@ -351,6 +351,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Kopyala</string>
     <string name="logcat_clear">Təmizlə</string>
+    <string name="logcat_update">Yenilə</string>
     <string name="logcat_share">Jurnalı paylaş</string>
     <string name="title_service_restart">Xidməti yenidən başlat</string>
     <string name="title_del_all_config">Konfiqurasiyaları sil</string>

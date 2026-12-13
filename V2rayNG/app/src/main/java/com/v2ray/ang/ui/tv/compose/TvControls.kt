@@ -150,10 +150,10 @@ internal fun TvTopBarSearchField(
                     Text(stringResource(R.string.menu_item_search), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp)
                 },
                 interactionSource = state.interactionSource,
+                shape = RoundedCornerShape(12.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
+                    focusedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     unfocusedContainerColor = Color.Transparent,
-                    focusedBorderColor = Color.Transparent,
                     unfocusedBorderColor = Color.Transparent,
                     cursorColor = MaterialTheme.colorScheme.secondary,
                     selectionColors = TextSelectionColors(
