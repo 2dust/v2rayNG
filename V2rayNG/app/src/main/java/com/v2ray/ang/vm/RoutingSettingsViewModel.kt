@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -188,6 +189,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                 if (URLUtil.isNetworkUrl(realContent)) {
                     val fetched = HttpUtil.getUrlContent(UrlContentRequest(url = realContent, timeout = 10000))
                     if (fetched.isNullOrEmpty()) {
+                        ensureActive()
                         val proxyUsername = SettingsManager.getSocksUsername()
                         val proxyPassword = SettingsManager.getSocksPassword()
                         val httpPort = SettingsManager.getHttpPort()
@@ -205,6 +207,8 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                     }
                 }
 
+                // A blocking download can finish after the user leaves Routing Settings.
+                ensureActive()
                 SettingsManager.resetRoutingRulesets(realContent)
             }
 
