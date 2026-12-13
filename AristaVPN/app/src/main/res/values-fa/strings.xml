@@ -617,6 +617,7 @@
     <string name="arista_empty_state">برای شروع، منابع و پروتکل‌ها را انتخاب کنید و کانفیگ‌ها را دریافت کنید.</string>
     <string name="arista_status_retrying_server">این سرور پاسخ نداد؛ تلاش برای سرور بعدی…</string>
     <string name="arista_status_preparing_configs">کانفیگ‌ها دریافت شدند؛ در حال افزودن و آماده‌سازی…</string>
+    <string name="arista_status_updating_subscriptions">در حال به‌روزرسانی اشتراک‌ها پیش از آزمایش سرورها…</string>
     <string name="arista_status_testing_servers">در حال آزمایش کیفیت و تأخیر سرورها…</string>
     <string name="arista_status_sorting_servers">در حال مرتب‌سازی سرورها بر اساس نتیجهٔ آزمایش…</string>
     <string name="arista_status_connecting_best">آزمایش تمام شد؛ در حال اتصال به بهترین سرور…</string>
