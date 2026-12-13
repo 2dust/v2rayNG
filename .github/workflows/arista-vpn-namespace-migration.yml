@@ -1,0 +1,36 @@
+name: AristaVPN namespace migration
+
+on:
+  push:
+    branches:
+      - arista-vpn-redesign
+    paths:
+      - ".github/workflows/arista-vpn-namespace-migration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    if: github.ref_name == 'arista-vpn-redesign'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout migration branch
+        uses: actions/checkout@v7
+        with:
+          ref: arista-vpn-redesign
+          fetch-depth: 0
+          submodules: recursive
+      - name: Apply namespace migration
+        run: bash .github/scripts/arista-vpn-namespace-migration.sh
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Run unit tests and assemble debug APK
+        working-directory: AristaVPN
+        run: |
+          chmod 755 gradlew
+          ./gradlew testPlaystoreDebugUnitTest assemblePlaystoreDebug
