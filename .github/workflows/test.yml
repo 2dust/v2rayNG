@@ -10,6 +10,7 @@ on:
     branches:
       - master
       - arista-vpn-redesign
+      - arista-native-core
   workflow_dispatch:
 
 permissions:
@@ -39,8 +40,7 @@ jobs:
         working-directory: .
         run: |
           if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . \
-            ':!.github/workflows/test.yml' \
-            ; then
+            ':!.github/workflows/test.yml'; then
             echo "::error::Legacy branding references remain in tracked text files."
             exit 1
           fi
