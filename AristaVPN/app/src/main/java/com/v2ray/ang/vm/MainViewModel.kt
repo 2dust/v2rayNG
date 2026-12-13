@@ -30,6 +30,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.AristaConfigRepository
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -1137,6 +1138,7 @@ class MainViewModel(
                         toastError(R.string.toast_failure)
                         return@withContext
                     }
+                    AristaConfigRepository.markInitialImportComplete(app)
                     _uiState.update { it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_testing_connection))) }
                     testAllRealPing()
                 } catch (cancelled: CancellationException) {
