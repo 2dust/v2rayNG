@@ -59,7 +59,7 @@
       "tag": "proxy",
       "protocol": "vmess",
       "settings": {
-        "address": "v2ray.cool",
+        "address": "example.com",
         "port": 10086
       },
       "streamSettings": {
