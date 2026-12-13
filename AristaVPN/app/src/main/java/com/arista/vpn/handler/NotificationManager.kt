@@ -37,8 +37,8 @@ object NotificationManager {
 
     private const val NOTIFICATION_ID = 1
     private const val NOTIFICATION_PENDING_INTENT_CONTENT = 0
-    private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
-    private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
+    private const val NOTIFICATION_PENDING_INTENT_STOP_ARISTA = 1
+    private const val NOTIFICATION_PENDING_INTENT_RESTART_ARISTA = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
     private const val QUERY_INTERVAL_MS = 3000L
 
@@ -82,12 +82,12 @@ object NotificationManager {
         val stopXrayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
         stopXrayIntent.`package` = AppConfig.ANG_PACKAGE
         stopXrayIntent.putExtra("key", AppConfig.MSG_STATE_STOP)
-        val stopXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_STOP_V2RAY, stopXrayIntent, flags)
+        val stopXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_STOP_ARISTA, stopXrayIntent, flags)
 
         val restartXrayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
         restartXrayIntent.`package` = AppConfig.ANG_PACKAGE
         restartXrayIntent.putExtra("key", AppConfig.MSG_STATE_RESTART)
-        val restartXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_RESTART_V2RAY, restartXrayIntent, flags)
+        val restartXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_RESTART_ARISTA, restartXrayIntent, flags)
 
         val channelId =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -108,7 +108,7 @@ object NotificationManager {
             .setContentIntent(contentPendingIntent)
             .addAction(
                 R.drawable.ic_delete_24dp,
-                service.getString(R.string.notification_action_stop_v2ray),
+                service.getString(R.string.notification_action_stop_arista),
                 stopXrayPendingIntent
             )
             .addAction(
