@@ -32,13 +32,11 @@ object AristaConfigRepository {
 
     fun selectedSources(context: Context): Set<String> =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getStringSet(KEY_SOURCES, defaultSources)?.filter { it in supportedSources }?.toSet()
-            ?.ifEmpty { defaultSources } ?: defaultSources
+            .getStringSet(KEY_SOURCES, null)?.filter { it in supportedSources }?.toSet() ?: defaultSources
 
     fun selectedProtocols(context: Context): Set<String> =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getStringSet(KEY_PROTOCOLS, defaultProtocols)?.filter { it in supportedProtocols }?.toSet()
-            ?.ifEmpty { defaultProtocols } ?: defaultProtocols
+            .getStringSet(KEY_PROTOCOLS, null)?.filter { it in supportedProtocols }?.toSet() ?: defaultProtocols
 
     fun saveSelection(context: Context, sources: Set<String>, protocols: Set<String>) {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
@@ -74,6 +72,9 @@ object AristaConfigRepository {
     fun fetchAndCache(context: Context): FetchResult {
         val sources = selectedSources(context)
         val protocols = selectedProtocols(context)
+        if (sources.isEmpty() || protocols.isEmpty()) {
+            throw IllegalStateException("Select at least one source and one protocol before connecting.")
+        }
         val lines = linkedSetOf<String>()
         var successfulFiles = 0
         var failedFiles = 0
