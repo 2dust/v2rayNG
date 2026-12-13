@@ -10,7 +10,7 @@ import com.arista.vpn.util.Utils
 
 object AristaFmt : FmtBase() {
     /**
-     * Parses v2rayN inner share lines the way v2rayN InnerFmt.Resolve does: an entry whose
+     * Parses AristaVPN inner share lines the way AristaVPN InnerFmt.Resolve does: an entry whose
      * ConfigType this app cannot represent is skipped on its own, entries without IndexId are all
      * kept, and a group whose listed members were all skipped is dropped.
      */
@@ -53,7 +53,7 @@ object AristaFmt : FmtBase() {
     private fun parseShareItem(str: String): AristaShareItem? = try {
         JsonUtil.fromJson(Utils.decode(str.substringAfterLast('/')), AristaShareItem::class.java)
     } catch (e: Exception) {
-        LogUtil.e(AppConfig.TAG, "Failed to parse V2rayN share item", e)
+        LogUtil.e(AppConfig.TAG, "Failed to parse AristaVPN share item", e)
         null
     }
 }
