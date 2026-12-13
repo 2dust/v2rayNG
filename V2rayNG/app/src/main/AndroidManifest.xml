@@ -260,6 +260,10 @@
             android:name=".ui.mobile.BackupActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.backup.TvBackupActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
