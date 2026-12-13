@@ -39,8 +39,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.arista.nativecore.aristacore.CoreCallbackHandler as NativeCoreCallbackHandler
-import aristacore.CoreController as NativeCoreController
-import aristacore.ProcessFinder as NativeProcessFinder
+import com.arista.nativecore.aristacore.CoreController as NativeCoreController
+import com.arista.nativecore.aristacore.ProcessFinder as NativeProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 
