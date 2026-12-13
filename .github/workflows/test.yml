@@ -35,6 +35,7 @@ jobs:
           persist-credentials: false
 
       - name: Check legacy branding references
+        working-directory: .
         run: |
           if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . ':!.github/workflows/test.yml'; then
             echo "::error::Legacy branding references remain in tracked text files."
