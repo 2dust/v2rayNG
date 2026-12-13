@@ -164,15 +164,29 @@ jobs:
           "-Pandroid.injected.signing.key.alias=$KEY_ALIAS" \
           "-Pandroid.injected.signing.key.password=$KEY_PASSWORD"
 
-    - name: Verify the three release APKs
+    - name: Verify Android APK signatures
       run: |
         set -euo pipefail
         APK_DIR="${{ github.workspace }}/AristaVPN/app/build/outputs/apk/playstore/release"
-        test -f "$APK_DIR/AristaVPN_0.3_arm64-v8a.apk"
-        test -f "$APK_DIR/AristaVPN_0.3_armeabi-v7a.apk"
-        test -f "$APK_DIR/AristaVPN_0.3_universal.apk"
+        APKSIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
 
-    - name: Sign release APKs
+        for apk in \
+          "$APK_DIR/AristaVPN_0.3_arm64-v8a.apk" \
+          "$APK_DIR/AristaVPN_0.3_armeabi-v7a.apk" \
+          "$APK_DIR/AristaVPN_0.3_universal.apk"; do
+          test -s "$apk"
+          "$APKSIGNER" verify --verbose --print-certs "$apk"
+        done
+
+    - name: Upload signed APKs
+      uses: actions/upload-artifact@v7
+      with:
+        name: AristaVPN-0.3-signed-PlayStore-APKs
+        path: AristaVPN/app/build/outputs/apk/playstore/release/*.apk
+        if-no-files-found: error
+        retention-days: 14
+
+    - name: Create detached GPG signatures for release
       if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
       env:
         GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
