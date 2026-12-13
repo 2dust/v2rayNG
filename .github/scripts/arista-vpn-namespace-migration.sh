@@ -9,6 +9,7 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
 mapfile -d '' files < <(git grep -Ilz -E 'com[./]v2ray[./]ang|v2rayng|v2ray_config|V2rayConfig|V2rayNShareItem|V2rayNFmt' -- . ':!.github/scripts/arista-vpn-namespace-migration.sh' || true)
 if (("${#files[@]}" > 0)); then
+  perl -pi -e 's/V2Ray/Xray/g' "${files[@]}"
   perl -pi -e '
     s/com\.v2ray\.ang/com.arista.vpn/g;
     s{com/v2ray/ang}{com/arista/vpn}g;
