@@ -6,8 +6,8 @@ import com.arista.vpn.util.LogUtil
 import com.arista.vpn.util.Utils
 import go.Seq
 import com.arista.nativecore.aristacore.CoreCallbackHandler
-import aristacore.CoreController
-import aristacore.Aristacore as NativeCore
+import com.arista.nativecore.aristacore.CoreController
+import com.arista.nativecore.aristacore.Aristacore as NativeCore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
