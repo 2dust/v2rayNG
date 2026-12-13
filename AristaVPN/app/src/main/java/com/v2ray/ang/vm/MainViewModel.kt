@@ -427,6 +427,7 @@ class MainViewModel(
             MainAction.RefreshGroups -> setupGroupTab(forceRefresh = true)
             MainAction.TestAllServers -> testAllRealPing(true)
             MainAction.TestRealAllServers -> testAllRealPing()
+            MainAction.AutoConnectBestServer -> startAutoConnectBestServer()
             MainAction.RemoveAllServers -> removeAllServerAsync()
             MainAction.RemoveDuplicateServers -> removeDuplicateServerAsync()
             MainAction.RemoveInvalidServers -> removeInvalidServerAsync()
@@ -987,6 +988,54 @@ class MainViewModel(
                 status = if (testRequests.isTesting) MainStatus.Testing
                 else if (it.isRunning) MainStatus.Connected else MainStatus.Disconnected
             )
+        }
+    }
+
+    fun startAutoConnectBestServer() {
+        if (uiState.value.isRunning || autoConnectActive) return
+        if (currentServers().isEmpty()) {
+            toastError(R.string.toast_failure)
+            return
+        }
+
+        cancelAllPing()
+        autoConnectActive = true
+        autoConnectRetryPending = false
+        autoConnectRetryJob?.cancel()
+        autoConnectRetryJob = null
+        autoConnectCandidates = emptyList()
+        autoConnectIndex = 0
+
+        viewModelScope.launch(ioDispatcher) {
+            _uiState.update {
+                it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_preparing_configs)))
+            }
+            try {
+                val hasSubscriptions = MmkvManager.decodeSubscriptions().any {
+                    it.subscription.enabled && it.subscription.url.isNotBlank()
+                }
+                if (hasSubscriptions) {
+                    _uiState.update {
+                        it.copy(status = MainStatus.AutoConnect(getString(R.string.arista_status_updating_subscriptions)))
+                    }
+                    val updateResult = AngConfigManager.updateConfigViaSubAll()
+                    if (updateResult.configCount > 0) {
+                        setupGroupTab(forceRefresh = true).join()
+                        val groupId = uiState.value.selectedGroupId
+                        val refreshedServers = loadGroup(groupId, forceRefresh = true)
+                        updateGroupUi(groupId, refreshedServers)
+                    }
+                }
+                if (!autoConnectActive) return@launch
+                testAllRealPing()
+            } catch (cancelled: CancellationException) {
+                cancelAutoConnect()
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Automatic best-server selection failed", error)
+                cancelAutoConnect()
+                toastError(R.string.toast_failure)
+            }
         }
     }
 
