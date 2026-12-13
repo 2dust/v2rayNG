@@ -11,6 +11,7 @@ on:
     branches:
       - master
       - arista-vpn-redesign
+      - arista-native-core
 
 permissions:
   contents: write
@@ -64,21 +65,26 @@ jobs:
     - name: Copy libhevtun
       run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/AristaVPN/app
 
-    - name: Download Arista native core
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        mkdir -p AristaVPN/app/libs
-        curl -fsSL -H "Accept: application/octet-stream" -H "Authorization: Bearer $GH_TOKEN" \
-          https://api.github.com/repos/2dust/AndroidLibXrayLite/releases/assets/864417909 \
-          -o AristaVPN/app/libs/libarista.aar
-        test -s AristaVPN/app/libs/libarista.aar
-
     - name: Setup Java
       uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
         java-version: '21'
+
+    - name: Setup Go
+      uses: actions/setup-go@v6
+      with:
+        go-version: '1.27.0'
+
+    - name: Install native core NDK
+      run: |
+        echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+          --channel=0 \
+          --install "ndk;29.0.14206865" "platforms;android-37.0"
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+    - name: Build Arista native core
+      run: bash .github/scripts/build-arista-native-core.sh
 
     - name: Decode Keystore
       uses: timheuer/base64-to-file@v2.0.0
