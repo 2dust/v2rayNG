@@ -30,8 +30,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
         data class ShareLogcat(val uri: Uri, val title: String) : LogcatViewModelEvent
     }
 
-    private val logsetsAll: MutableList<String> = mutableListOf()
-    private var currentFilter: String = ""
+    private var allLogs: List<String> = emptyList()
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -45,8 +44,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
 
     fun loadLogcat() {
         runLogcat("-d", "-v", "time", "-s", "GoLog,${AppConfig.ANG_PACKAGE},AndroidRuntime,System.err") { lines ->
-            logsetsAll.clear()
-            logsetsAll.addAll(lines.asReversed())
+            allLogs = lines.asReversed()
             applyFilter()
         }
     }
@@ -59,7 +57,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
 
     fun clearLogcat() {
         runLogcat("-c") {
-            logsetsAll.clear()
+            allLogs = emptyList()
             _filteredLogs.value = emptyList()
         }
     }
@@ -118,16 +116,12 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
 
     fun filter(content: String?) {
         _searchQuery.value = content ?: ""
-        currentFilter = content?.trim() ?: ""
         applyFilter()
     }
 
     private fun applyFilter() {
-        _filteredLogs.value = if (currentFilter.isEmpty()) {
-            logsetsAll.toList()
-        } else {
-            logsetsAll.filter { it.contains(currentFilter) }
-        }
+        val query = _searchQuery.value.trim()
+        _filteredLogs.value = if (query.isEmpty()) allLogs else allLogs.filter { it.contains(query) }
     }
 }
 
