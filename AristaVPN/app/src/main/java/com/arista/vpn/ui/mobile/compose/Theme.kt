@@ -25,11 +25,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 private val LightColor = lightColorScheme(
-    primary = Color(0xFF167EDB),
+    primary = Color(0xFF2878B8),
     onPrimary = Color(0xFFEAF6FF),
-    primaryContainer = Color(0xFF173B70),
+    primaryContainer = Color(0xFFCBE8FA),
     onPrimaryContainer = Color(0xFF17466C),
-    secondary = Color(0xFF16D5C4),
+    secondary = Color(0xFF48A96A),
     onSecondary = Color(0xFF173F2A),
     secondaryContainer = Color(0xFFDDF3C6),
     onSecondaryContainer = Color(0xFF315A28),
@@ -41,24 +41,24 @@ private val LightColor = lightColorScheme(
     errorContainer = Color(0xFFF8DDE0),
     onError = Color(0xFFFCECEF),
     onErrorContainer = Color(0xFF71313A),
-    background = Color(0xFF050D1B),
-    onBackground = Color(0xFFEAF2FF),
-    surface = Color(0xFF0A172B),
-    onSurface = Color(0xFFEAF2FF),
-    surfaceVariant = Color(0xFF142744),
-    onSurfaceVariant = Color(0xFFA9BBD6),
-    outline = Color(0xFF496486),
-    outlineVariant = Color(0xFF263D5C),
+    background = Color(0xFFEAF6FF),
+    onBackground = Color(0xFF24445F),
+    surface = Color(0xFFE4F2FC),
+    onSurface = Color(0xFF24445F),
+    surfaceVariant = Color(0xFFD5EAF8),
+    onSurfaceVariant = Color(0xFF496982),
+    outline = Color(0xFF8EADC3),
+    outlineVariant = Color(0xFFBDD6E8),
     inverseSurface = Color(0xFF345A78),
     inverseOnSurface = Color(0xFFEAF6FF),
     inversePrimary = Color(0xFFB8DDF4),
     scrim = Color(0x992B5270),
-    surfaceTint = Color(0xFF167EDB),
-    surfaceContainerLowest = Color(0xFF030916),
-    surfaceContainerLow = Color(0xFF0A172B),
-    surfaceContainer = Color(0xFF0E1D35),
-    surfaceContainerHigh = Color(0xFF142744),
-    surfaceContainerHighest = Color(0xFF1B3152)
+    surfaceTint = Color(0xFF2878B8),
+    surfaceContainerLowest = Color(0xFFEAF6FF),
+    surfaceContainerLow = Color(0xFFDDEFFC),
+    surfaceContainer = Color(0xFFD4E9F8),
+    surfaceContainerHigh = Color(0xFFCBE3F4),
+    surfaceContainerHighest = Color(0xFFC1DDEF)
 )
 
 private val DarkColor = darkColorScheme(
