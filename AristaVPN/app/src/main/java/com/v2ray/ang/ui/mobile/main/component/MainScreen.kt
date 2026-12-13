@@ -273,7 +273,7 @@ fun MainScreen(
                         } else if (AristaConfigRepository.isInitialImportComplete(aristaConnectContext) &&
                             !selectedGuid.isNullOrBlank()
                         ) {
-                            onAction(MainAction.ToggleService)
+                            onAction(MainAction.AutoConnectBestServer)
                         } else if (!isAristaDownloading) {
                             aristaConnectScope.launch {
                                 isAristaDownloading = true
