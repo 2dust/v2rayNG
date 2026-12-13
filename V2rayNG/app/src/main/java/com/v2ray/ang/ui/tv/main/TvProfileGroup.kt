@@ -93,7 +93,8 @@ internal fun TvProfileGroup(
     val rowActions = if (doubleColumn) gridProfileActions else singleColumnProfileActions
     val keys = remember(rows) { rows.map { it.guid } }
     val targets = key(doubleColumn) { rememberDpadFocusTargets(keys) { ProfileRowFocus(rowActions) } }
-    val requestFocus = rememberLazyDpadFocus(keys.map { targets.getValue(it).order }) {
+    val focusRows = remember(keys, targets) { keys.map { targets.getValue(it).order } }
+    val requestFocus = rememberLazyDpadFocus(focusRows) {
         if (doubleColumn) scroll.grid.scrollToItem(it) else scroll.list.scrollToItem(it)
     }
     val latestKeys by rememberUpdatedState(keys)
