@@ -1,15 +1,14 @@
 <resources>
-    <color name="window_background_light">#FFFFFFFF</color>
-    <color name="window_background_dark">#FF1C1B1F</color>
+    <color name="window_background_light">#FFEAF6FF</color>
+    <color name="window_background_dark">#FF294760</color>
 
     <style name="AppThemeBaseCommon" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">#FFEAF6FF</item>
+        <item name="android:navigationBarColor">#FFEAF6FF</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowBackground">@color/window_background_light</item>
     </style>
 
-    <!-- API 27+ adds navigation bar icon appearance in the versioned base theme. -->
     <style name="AppThemeBase" parent="AppThemeBaseCommon" />
 
     <style name="AppThemeDayNight" parent="AppThemeBase" />
