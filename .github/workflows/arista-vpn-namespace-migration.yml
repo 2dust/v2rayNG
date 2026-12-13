@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/arista-vpn-namespace-migration.yml"
       - ".github/scripts/arista-vpn-namespace-migration.sh"
+      - ".github/scripts/vendor-hev-sources.sh"
   workflow_dispatch:
 
 permissions:
@@ -23,6 +24,8 @@ jobs:
           ref: arista-vpn-redesign
           fetch-depth: 0
           submodules: recursive
+      - name: Vendor Hev source dependencies
+        run: bash .github/scripts/vendor-hev-sources.sh
       - name: Apply namespace migration
         run: bash .github/scripts/arista-vpn-namespace-migration.sh
       - name: Download Xray runtime AAR
