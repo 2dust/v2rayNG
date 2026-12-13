@@ -11,7 +11,7 @@
     <string name="action_cancel">لغوه کول</string>
     <string name="migration_fail">د معلوماتو لېږد ناکام شو!</string>
     <string name="pull_down_to_refresh">مهرباني وکړئ د تازه کولو لپاره ښکته یې راکاږئ!</string>
-    <string name="notification_channel_service">د v2rayNG خدمت</string>
+    <string name="notification_channel_service">د AristaVPN خدمت</string>
     <string name="notification_channel_subscription_updates">د ګډون تازه کېدل</string>
     <string name="notification_channel_connection_checks">د اتصال ازموینې</string>
     <string name="notification_action_stop_v2ray">درول</string>
@@ -140,7 +140,7 @@
     <string name="server_lab_pinned_ca256">د سند ګوتې نښه (SHA-256)</string>
     <string name="server_lab_browser_dialer">Browser Dialer فعالول</string>
     <string name="server_lab_browser_dialer_tip">یوازې د xhttp (packet-up) او ws وتونکي ملاتړ کوي؛ د TLS اړوند تنظیمات ښايي له پامه وغورځول شي یا ټکر وکړي</string>
-    <string name="toast_allow_insecure_deprecated">اوسنی نوډ ناکوډ شوی اتصال کاروي. ستاسو اړیکې ښايي د شبکې هغه منځګړي تاسیسات په مستقیم ډول وګوري چې د استبدادي حکومتونو تر کنټرول لاندې دي.\nد امنیتي دلایلو له امله، دا ډول نوډونه د Xray core له 26.2.6+ نسخې سره نه شي نښلول کېدای.\nکه دا نوډ مو پخپله جوړ کړی وي، مهرباني وکړئ امنیتي کوډ کول لکه TLS فعال کړئ، یا د سند pinnedCA256 پین کړئ.\nکه دا د خدمت وړاندې کوونکي نوډ وي، مهرباني وکړئ د تخنیکي لوړولو د بشپړولو لپاره له خدمت وړاندې کوونکي سره اړیکه ونیسئ. که خدمت وړاندې کوونکی همکاري ونه کړي، سپارښتنه کېږي چې داسې وړاندې کوونکي ته واوړئ چې د کاروونکو امنیت ته ډېره پاملرنه کوي.\nد نورو معلوماتو لپاره https://github.com/2dust/v2rayN/discussions/9460 وګورئ</string>
+    <string name="toast_allow_insecure_deprecated">اوسنی نوډ ناکوډ شوی اتصال کاروي. ستاسو اړیکې ښايي د شبکې هغه منځګړي تاسیسات په مستقیم ډول وګوري چې د استبدادي حکومتونو تر کنټرول لاندې دي.\nد امنیتي دلایلو له امله، دا ډول نوډونه د Xray core له 26.2.6+ نسخې سره نه شي نښلول کېدای.\nکه دا نوډ مو پخپله جوړ کړی وي، مهرباني وکړئ امنیتي کوډ کول لکه TLS فعال کړئ، یا د سند pinnedCA256 پین کړئ.\nکه دا د خدمت وړاندې کوونکي نوډ وي، مهرباني وکړئ د تخنیکي لوړولو د بشپړولو لپاره له خدمت وړاندې کوونکي سره اړیکه ونیسئ. که خدمت وړاندې کوونکی همکاري ونه کړي، سپارښتنه کېږي چې داسې وړاندې کوونکي ته واوړئ چې د کاروونکو امنیت ته ډېره پاملرنه کوي.\nد نورو معلوماتو لپاره https://t.me/aristapanel وګورئ</string>
     <string name="pinned_ca256_action_fetch">د سند ګوتې نښه راوړل</string>
     <string name="toast_fetch_cert_sha256_success">د سند ګوتې نښه په بریالیتوب سره راوړل شوه</string>
     <string name="toast_fetch_cert_sha256_failed">د سند ګوتې نښې راوړل ناکام شول</string>
