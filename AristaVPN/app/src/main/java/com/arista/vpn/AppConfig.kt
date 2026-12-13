@@ -360,7 +360,7 @@ object AppConfig {
         "224.0.0.0/4"
     )
 
-    val GEO_FILES_SOURCES = arrayListOf<String>()
+    val GEO_FILES_SOURCES = arrayListOf("MetaCubeX/meta-rules-dat")
 
     val BUILTIN_OUTBOUND_TAGS = setOf(
         TAG_PROXY,
