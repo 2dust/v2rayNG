@@ -44,12 +44,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.handler.NotificationManager as ServiceNotificationManager
+import com.v2ray.ang.handler.AristaConfigRepository
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
+import android.widget.Toast
 
 @Composable
 fun MainScreen(
@@ -78,6 +80,8 @@ fun MainScreen(
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
     var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
     var isAristaDownloading by remember { mutableStateOf(false) }
+    val aristaConnectScope = rememberCoroutineScope()
+    val aristaConnectContext = LocalContext.current
     var showRemoveConfirm by rememberSaveable(stateSaver = ServerDeleteTarget.Saver) {
         mutableStateOf<ServerDeleteTarget?>(null)
     }
@@ -291,6 +295,40 @@ fun MainScreen(
                     isLoading = isLoading || isAristaDownloading,
                     isDarkTheme = isDarkTheme,
                     onAction = onAction,
+                    onConnect = {
+                        if (isRunning) {
+                            onAction(MainAction.ToggleService)
+                        } else if (AristaConfigRepository.isInitialImportComplete(aristaConnectContext) &&
+                            !selectedGuid.isNullOrBlank()
+                        ) {
+                            onAction(MainAction.ToggleService)
+                        } else if (!isAristaDownloading) {
+                            aristaConnectScope.launch {
+                                isAristaDownloading = true
+                                try {
+                                    val result = withContext(Dispatchers.IO) {
+                                        AristaConfigRepository.fetchAndCache(aristaConnectContext)
+                                    }
+                                    if (result.fromCache) {
+                                        Toast.makeText(
+                                            aristaConnectContext,
+                                            aristaConnectContext.getString(com.v2ray.ang.R.string.arista_download_cached),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                    onAction(MainAction.ImportAristaConfigs(result.configText))
+                                } catch (error: Exception) {
+                                    Toast.makeText(
+                                        aristaConnectContext,
+                                        error.message ?: aristaConnectContext.getString(com.v2ray.ang.R.string.arista_download_no_configs),
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                } finally {
+                                    isAristaDownloading = false
+                                }
+                            }
+                        }
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
@@ -320,11 +358,19 @@ private fun AristaSourcePicker(
     onLoadingChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var telegram by rememberSaveable { mutableStateOf(true) }
-    var github by rememberSaveable { mutableStateOf(true) }
-    var selectedProtocols by rememberSaveable {
-        mutableStateOf(AristaProtocol.entries.map { it.name }.toSet())
-    }
+    val savedSources = remember { AristaConfigRepository.selectedSources(context) }
+    val savedProtocols = remember { AristaConfigRepository.selectedProtocols(context) }
+    var telegram by rememberSaveable { mutableStateOf("telegram" in savedSources) }
+    var github by rememberSaveable { mutableStateOf("github" in savedSources) }
+    var selectedProtocols by rememberSaveable { mutableStateOf(savedProtocols.map { protocol ->
+        when (protocol) {
+            "vless" -> AristaProtocol.VLESS.name
+            "vmess" -> AristaProtocol.VMess.name
+            "trojan" -> AristaProtocol.Trojan.name
+            "ss" -> AristaProtocol.Shadowsocks.name
+            else -> AristaProtocol.Hysteria2.name
+        }
+    }.toSet()) }
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -358,12 +404,12 @@ private fun AristaSourcePicker(
             ) {
                 androidx.compose.material3.FilterChip(
                     selected = telegram,
-                    onClick = { telegram = !telegram },
+                    onClick = { telegram = !telegram; AristaConfigRepository.saveSelection(context, setOfNotNull(if (!telegram) "telegram" else null, if (github) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
                     label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_telegram)) }
                 )
                 androidx.compose.material3.FilterChip(
                     selected = github,
-                    onClick = { github = !github },
+                    onClick = { github = !github; AristaConfigRepository.saveSelection(context, setOfNotNull(if (telegram) "telegram" else null, if (!github) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
                     label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_github)) }
                 )
             }
@@ -380,6 +426,22 @@ private fun AristaSourcePicker(
                                 onClick = {
                                     selectedProtocols = if (selected) selectedProtocols - protocol.name
                                     else selectedProtocols + protocol.name
+                                    AristaConfigRepository.saveSelection(
+                                        context,
+                                        buildSet {
+                                            if (telegram) add("telegram")
+                                            if (github) add("github")
+                                        },
+                                        selectedProtocols.map { item ->
+                                            when (item) {
+                                                "VLESS" -> "vless"
+                                                "VMess" -> "vmess"
+                                                "Trojan" -> "trojan"
+                                                "Shadowsocks" -> "ss"
+                                                else -> "hysteria2"
+                                            }
+                                        }.toSet()
+                                    )
                                 },
                                 label = { androidx.compose.material3.Text(protocol.label) }
                             )
@@ -452,6 +514,15 @@ private fun AristaSourcePicker(
                             val failedCount = parts.getOrNull(2)?.toIntOrNull() ?: 0
                             val text = parts.getOrNull(3).orEmpty()
                             if (text.isNotBlank()) {
+                                AristaConfigRepository.cache(context, text)
+                                AristaConfigRepository.saveSelection(
+                                    context,
+                                    buildSet {
+                                        if (telegram) add("telegram")
+                                        if (github) add("github")
+                                    },
+                                    selectedProtocolItems.map { it.path }.toSet()
+                                )
                                 onImport(text)
                                 status = if (failedCount == 0) {
                                     context.getString(com.v2ray.ang.R.string.arista_fetch_success, count)
