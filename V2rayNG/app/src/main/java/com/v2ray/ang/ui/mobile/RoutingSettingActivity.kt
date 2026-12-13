@@ -210,7 +210,8 @@ fun RoutingSettingScreen(
                 ReorderableItem(reorderableState, key = ruleset.id, enabled = !isLoading) { isDragging ->
                     ReorderableListItem(
                         scope = this,
-                        isDragging = isDragging
+                        isDragging = isDragging,
+                        dragEnabled = !isLoading
                     ) {
                         RoutingRulesetItem(
                             ruleset = ruleset,
