@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">AristaVPN</string>
     <string name="app_widget_name">Alternar</string>
     <string name="app_tile_name">Alternar</string>
     <string name="app_tile_first_use">Adicione um perfil no app antes de usar este recurso.</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Puxe para baixo para atualizar!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Serviço do v2rayNG</string>
+    <string name="notification_channel_service">Serviço do AristaVPN</string>
     <string name="notification_channel_subscription_updates">Atualizações de assinaturas</string>
     <string name="notification_channel_connection_checks">Verificações de conexão</string>
     <string name="notification_action_stop_v2ray">Parar</string>
@@ -151,7 +151,7 @@
     <string name="server_lab_pinned_ca256">Fingerprint do certificado (SHA-256)</string>
     <string name="server_lab_browser_dialer">Ativar Browser Dialer</string>
     <string name="server_lab_browser_dialer_tip">Suporta apenas saídas xhttp (packet-up) e ws; configurações relacionadas a TLS podem ser ignoradas ou entrar em conflito</string>
-    <string name="toast_allow_insecure_deprecated">O nó atual usa uma conexão não criptografada. Sua comunicação pode ser visualizada diretamente por intermediários de rede controlados por governos autoritários.\nPor razões de segurança, esses nós não podem ser conectados pelo núcleo Xray versão 26.2.6+.\nSe for um nó próprio, ative a criptografia de segurança, como TLS, ou fixe o certificado pinnedCA256.\nSe for um nó de um provedor, entre em contato com o provedor do serviço para concluir a atualização técnica. Se o provedor se recusar a cooperar, recomendamos mudar para um provedor que dê mais atenção à segurança do usuário.\nPara mais informações, acesse https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">O nó atual usa uma conexão não criptografada. Sua comunicação pode ser visualizada diretamente por intermediários de rede controlados por governos autoritários.\nPor razões de segurança, esses nós não podem ser conectados pelo núcleo Xray versão 26.2.6+.\nSe for um nó próprio, ative a criptografia de segurança, como TLS, ou fixe o certificado pinnedCA256.\nSe for um nó de um provedor, entre em contato com o provedor do serviço para concluir a atualização técnica. Se o provedor se recusar a cooperar, recomendamos mudar para um provedor que dê mais atenção à segurança do usuário.\nPara mais informações, acesse https://t.me/aristapanel</string>
     <string name="pinned_ca256_action_fetch">Obter fingerprint do certificado</string>
     <string name="toast_fetch_cert_sha256_success">Fingerprint do certificado obtido com sucesso</string>
     <string name="toast_fetch_cert_sha256_failed">Falha ao obter o fingerprint do certificado</string>
