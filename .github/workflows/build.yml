@@ -25,7 +25,6 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v7
       with:
-        submodules: 'recursive'
         fetch-depth: '0'
         persist-credentials: false
 
@@ -64,19 +63,11 @@ jobs:
     - name: Copy libhevtun
       run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/AristaVPN/app
 
-    - name: Fetch AndroidLibXrayLite tag
-      run: |
-        pushd AndroidLibXrayLite
-        CURRENT_TAG=$(git describe --tags --abbrev=0)
-        echo "Current tag in this repo: $CURRENT_TAG"
-        echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
-        popd
-
     - name: Download libv2ray
       uses: robinraju/release-downloader@v1.13
       with:
         repository: '2dust/AndroidLibXrayLite'
-        tag: ${{ env.CURRENT_TAG }}
+        tag: v26.12.11
         fileName: 'libv2ray.aar'
         out-file-path: AristaVPN/app/libs/
 
