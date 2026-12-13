@@ -233,10 +233,14 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                     return@withContext false
                 }
 
-                val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                if (MMKV.restoreAllFromDirectory(backupDir.absolutePath) <= 0) {
+                    return@withContext false
+                }
+
+                _webDavConfig.value = MmkvManager.decodeWebDavConfig()
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
-                count > 0
+                true
             } finally {
                 backupDir.deleteRecursively()
             }
