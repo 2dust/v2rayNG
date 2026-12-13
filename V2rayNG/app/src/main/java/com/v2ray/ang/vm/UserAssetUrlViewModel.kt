@@ -1,15 +1,15 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
-import android.text.TextUtils
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class UserAssetUrlViewModel(application: Application) : BaseViewModel(application) {
@@ -20,39 +20,45 @@ class UserAssetUrlViewModel(application: Application) : BaseViewModel(applicatio
     }
 
     fun saveAssetUrl(editAssetId: String, remarks: String, url: String, extDir: File) {
+        if (isLoading.value || remarks.isEmpty() || url.isEmpty()) return
+        launchLoading {
+            val saved = withContext(Dispatchers.IO) { saveAsset(editAssetId, remarks, url, extDir) }
+            if (saved) {
+                toastSuccess(R.string.toast_success)
+                _viewModelEvent.send(UserAssetUrlViewModelEvent.SaveSuccess)
+            }
+        }
+    }
+
+    private fun saveAsset(editAssetId: String, remarks: String, url: String, extDir: File): Boolean {
         val assetList = MmkvManager.decodeAssetUrls()
         if (assetList.any { it.assetUrl.remarks == remarks && it.guid != editAssetId }) {
             toast(R.string.msg_remark_is_duplicate)
-            return
-        }
-        if (TextUtils.isEmpty(remarks) || TextUtils.isEmpty(url)) {
-            return
+            return false
         }
 
-        var assetItem = MmkvManager.decodeAsset(editAssetId)
-        var assetId = editAssetId
-        if (assetItem == null) {
-            assetId = Utils.getUuid()
-            assetItem = AssetUrlItem()
-        } else if (assetItem.remarks != remarks || assetItem.url != url) {
-            val file = extDir.resolve(assetItem.remarks)
-            if (file.exists()) {
-                try {
-                    file.delete()
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Failed to delete asset file: ${file.path}", e)
-                }
+        val previous = assetList.firstOrNull { it.guid == editAssetId }
+        val updated = previous?.assetUrl?.copy(remarks = remarks, url = url) ?: AssetUrlItem(remarks, url)
+        val saved = try {
+            MmkvManager.encodeAsset(previous?.guid.orEmpty(), updated)
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to save asset (asset=$editAssetId)", e)
+            false
+        }
+        if (!saved) {
+            toastError(R.string.toast_failure)
+            return false
+        }
+        val old = previous?.assetUrl
+        if (old != null && old != updated && isLocalAssetFileName(old.remarks)) {
+            val file = extDir.resolve(old.remarks)
+            try {
+                if (file.isFile && !file.delete()) LogUtil.w(AppConfig.TAG, "Failed to delete old asset (asset=$editAssetId)")
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to delete old asset (asset=$editAssetId)", e)
             }
         }
-
-        assetItem.remarks = remarks
-        assetItem.url = url
-
-        MmkvManager.encodeAsset(assetId, assetItem)
-        toastSuccess(R.string.toast_success)
-        viewModelScope.launch {
-            _viewModelEvent.send(UserAssetUrlViewModelEvent.SaveSuccess)
-        }
+        return true
     }
 
     fun deleteAssetUrl(editAssetId: String) {

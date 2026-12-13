@@ -772,9 +772,9 @@ object MmkvManager {
      * @param assetid The asset ID.
      * @param assetItem The asset item.
      */
-    fun encodeAsset(assetid: String, assetItem: AssetUrlItem) {
+    fun encodeAsset(assetid: String, assetItem: AssetUrlItem): Boolean {
         val key = assetid.ifBlank { Utils.getUuid() }
-        assetStorage.encode(key, JsonUtil.toJson(assetItem))
+        return assetStorage.encode(key, JsonUtil.toJson(assetItem))
     }
 
     /**
