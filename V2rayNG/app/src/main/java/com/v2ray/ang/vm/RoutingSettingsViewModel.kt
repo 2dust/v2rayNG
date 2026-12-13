@@ -124,7 +124,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun update(position: Int, item: RulesetItem) {
-        if (position in rulesets.indices) {
+        if (!isLoading.value && position in rulesets.indices) {
             rulesets[position] = item
             SettingsManager.saveRoutingRuleset(position, item)
             _rulesetsFlow.value = rulesets.toList()
@@ -132,13 +132,14 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun move(fromPosition: Int, toPosition: Int) {
-        if (rulesets.moveItem(fromPosition, toPosition)) {
+        if (!isLoading.value && rulesets.moveItem(fromPosition, toPosition)) {
             MmkvManager.encodeRoutingRulesets(rulesets)
             _rulesetsFlow.value = rulesets.toList()
         }
     }
 
     fun importPredefined(type: RoutingType) {
+        if (isLoading.value) return
         launchLoading {
             try {
                 val saved = withContext(Dispatchers.IO) {
@@ -175,6 +176,7 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     }
 
     fun importRulesets(content: String?) {
+        if (isLoading.value) return
         launchLoading {
             if (content.isNullOrBlank()) {
                 toastError(R.string.toast_failure)
@@ -210,12 +212,12 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         }
     }
 
-    private suspend fun finishImport(saved: Boolean) {
-        if (!saved) {
+    private fun finishImport(saved: List<RulesetItem>?) {
+        if (saved == null) {
             toastError(R.string.toast_failure)
             return
         }
-        replaceRules(withContext(Dispatchers.IO) { readRules() })
+        replaceRules(saved)
         toastSuccess(R.string.toast_success)
     }
 }
