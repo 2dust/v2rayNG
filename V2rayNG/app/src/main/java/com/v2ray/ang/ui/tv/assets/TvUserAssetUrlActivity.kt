@@ -15,7 +15,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
-import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.UserAssetUrlViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,7 +24,6 @@ import java.io.File
 class TvUserAssetUrlActivity : BaseComponentActivity() {
     private val viewModel: UserAssetUrlViewModel by viewModels()
     private val assetId by lazy { intent.getStringExtra(EXTRA_ASSET_ID).orEmpty() }
-    private val extDir by lazy { File(Utils.userAssetPath(this)) }
     private var initial by mutableStateOf<AssetUrlItem?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +54,7 @@ class TvUserAssetUrlActivity : BaseComponentActivity() {
             return
         }
         TvUserAssetUrlScreen(source, assetId.isNotEmpty(), ::finish,
-            onSave = { remarks, url -> viewModel.saveAssetUrl(assetId, remarks, url, extDir) },
+            onSave = { remarks, url -> viewModel.saveAssetUrl(assetId, remarks, url) },
             onDelete = { viewModel.deleteAssetUrl(assetId) })
     }
 

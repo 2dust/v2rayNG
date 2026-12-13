@@ -6,6 +6,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,7 +19,7 @@ class UserAssetUrlViewModel(application: Application) : BaseViewModel(applicatio
         object DeleteSuccess : UserAssetUrlViewModelEvent
     }
 
-    fun saveAssetUrl(editAssetId: String, remarks: String, url: String, extDir: File) {
+    fun saveAssetUrl(editAssetId: String, remarks: String, url: String) {
         if (remarks.isBlank() || url.isBlank()) return
         writeAsset(editAssetId) {
             val assets = MmkvManager.decodeAssetUrls()
@@ -30,7 +31,7 @@ class UserAssetUrlViewModel(application: Application) : BaseViewModel(applicatio
             val previous = assets.firstOrNull { it.guid == editAssetId }?.assetUrl
             val updated = previous?.copy(remarks = remarks, url = url) ?: AssetUrlItem(remarks, url)
             check(MmkvManager.encodeAsset(editAssetId, updated)) { "Asset storage rejected the write" }
-            if (previous != null && previous != updated) removeOldDownload(editAssetId, extDir, previous.remarks)
+            if (previous != null && previous != updated) removeOldDownload(editAssetId, previous.remarks)
             UserAssetUrlViewModelEvent.SaveSuccess
         }
     }
@@ -61,9 +62,11 @@ class UserAssetUrlViewModel(application: Application) : BaseViewModel(applicatio
         }
     }
 
-    private fun removeOldDownload(assetId: String, extDir: File, name: String) {
+    private fun removeOldDownload(assetId: String, name: String) {
         if (!isLocalAssetFileName(name)) return
-        val file = extDir.resolve(name)
+        val directory = Utils.userAssetPath(app)
+        if (directory.isEmpty()) return
+        val file = File(directory, name)
         try {
             if (file.isFile && !file.delete()) LogUtil.w(AppConfig.TAG, "Failed to delete old asset (asset=$assetId)")
         } catch (e: Exception) {
