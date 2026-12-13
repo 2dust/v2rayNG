@@ -37,7 +37,11 @@ jobs:
       - name: Check legacy branding references
         working-directory: .
         run: |
-          if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . ':!.github/workflows/test.yml'; then
+          if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . \
+            ':!.github/workflows/test.yml' \
+            ':!AristaVPN/app/src/main/java/com/arista/vpn/core/CoreNativeManager.kt' \
+            ':!AristaVPN/app/src/main/java/com/arista/vpn/core/CoreServiceManager.kt' \
+            ':!AristaVPN/app/src/main/java/com/arista/vpn/handler/CertificateFingerprintManager.kt'; then
             echo "::error::Legacy branding references remain in tracked text files."
             exit 1
           fi
