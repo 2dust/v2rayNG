@@ -254,14 +254,14 @@ object AngConfigManager {
 
             // Parse all configs first (no I/O during parsing)
             val configs = mutableListOf<ProfileItem>()
-            val v2raynLines = mutableListOf<String>()
+            val aristaShareLines = mutableListOf<String>()
 
             servers.lines()
                 .distinct()
                 .reversed()
                 .forEach {
-                    if (it.startsWith(AppConfig.V2RAYNFMTS, ignoreCase = true)) {
-                        v2raynLines.add(it)
+                    if (it.startsWith(AppConfig.ARISTAFMTS, ignoreCase = true)) {
+                        aristaShareLines.add(it)
                     } else {
                         val config = parseConfig(it, subid, subItem)
                         if (config != null) {
@@ -270,8 +270,8 @@ object AngConfigManager {
                     }
                 }
 
-            val v2raynConfigs = AristaFmt.parse(v2raynLines, subid)
-            val allConfigs = v2raynConfigs + configs
+            val aristaShareConfigs = AristaFmt.parse(aristaShareLines, subid)
+            val allConfigs = aristaShareConfigs + configs
 
             if (allConfigs.isNotEmpty()) {
                 commitProfiles(
