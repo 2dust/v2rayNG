@@ -17,7 +17,7 @@
     <string name="notification_channel_service">AristaVPN xidməti</string>
     <string name="notification_channel_subscription_updates">Abunəlik yenilənmələri</string>
     <string name="notification_channel_connection_checks">Bağlantı yoxlamaları</string>
-    <string name="notification_action_stop_v2ray">Dayandır</string>
+    <string name="notification_action_stop_arista">Dayandır</string>
     <string name="toast_permission_denied">İcazə rədd edildi</string>
     <string name="toast_permission_denied_notification">Bildiriş icazəsi rədd edildi</string>
     <string name="notification_action_more">Daha çoxu üçün toxunun</string>
