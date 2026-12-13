@@ -141,11 +141,12 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
     fun importPredefined(type: RoutingType) {
         launchLoading {
             try {
-                withContext(Dispatchers.IO) {
+                val saved = withContext(Dispatchers.IO) {
                     SettingsManager.resetRoutingRulesetsFromPresets(app, type)
                 }
-                reload()
-                toastSuccess(R.string.toast_success)
+                finishImport(saved)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to import predefined ruleset", e)
                 toastError(R.string.toast_failure)
@@ -205,13 +206,17 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
                 SettingsManager.resetRoutingRulesets(realContent)
             }
 
-            if (result) {
-                reload()
-                toastSuccess(R.string.toast_success)
-            } else {
-                toastError(R.string.toast_failure)
-            }
+            finishImport(result)
         }
+    }
+
+    private suspend fun finishImport(saved: Boolean) {
+        if (!saved) {
+            toastError(R.string.toast_failure)
+            return
+        }
+        replaceRules(withContext(Dispatchers.IO) { readRules() })
+        toastSuccess(R.string.toast_success)
     }
 }
 
