@@ -53,11 +53,16 @@ object QRCodeDecoder {
         return syncDecodeQRCode(bitmap)
     }
 
-    // Keep the longer side within 2048 pixels using the decoder's power-of-two sampling.
+    // Bound the bitmap and pixel buffers without shrinking tall phone screenshots unnecessarily.
     internal fun qrSampleSize(width: Int, height: Int): Int {
-        val longest = maxOf(width, height)
+        var w = width.toLong()
+        var h = height.toLong()
         var sample = 1
-        while (longest > 2048L * sample) sample *= 2
+        while (w * h > 2048L * 2048) {
+            sample *= 2
+            w = (w + 1) / 2
+            h = (h + 1) / 2
+        }
         return sample
     }
 
