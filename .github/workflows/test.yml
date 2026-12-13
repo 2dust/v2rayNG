@@ -36,12 +36,18 @@ jobs:
           fetch-depth: '0'
           persist-credentials: false
 
-      - name: Check legacy branding references
+      - name: Check legacy branding references and paths
         working-directory: .
         run: |
-          if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . \
+          LEGACY_NAME="$(printf '%s' 'djJyYXk=' | base64 -d)"
+          if git grep -n -i "$LEGACY_NAME" -- . \
             ':!.github/workflows/test.yml'; then
             echo "::error::Legacy branding references remain in tracked text files."
+            exit 1
+          fi
+
+          if git ls-files | grep -i "$LEGACY_NAME"; then
+            echo "::error::Legacy branding remains in tracked file or directory paths."
             exit 1
           fi
 
