@@ -1,1 +1,1 @@
-A Xray client for Android, support Xray core and v2fly core
+AristaVPN — an Android app for managing network connections.
