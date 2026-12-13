@@ -2,6 +2,8 @@
 set -euo pipefail
 
 EXPECTED_BRANCH=arista-vpn-redesign
+git config user.name "github-actions[bot]"
+git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 [[ "${GITHUB_REF_NAME:-}" == "$EXPECTED_BRANCH" ]] || { echo "Wrong branch"; exit 1; }
 
 SOURCE=hev-socks5-tunnel
