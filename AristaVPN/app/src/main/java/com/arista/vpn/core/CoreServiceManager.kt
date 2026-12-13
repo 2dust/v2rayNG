@@ -327,7 +327,7 @@ object CoreServiceManager {
      * Tests with primary URL first, then falls back to alternative URL if needed.
      * Also fetches remote IP information if the delay test was successful.
      */
-    private fun measureV2rayDelay(requestId: String) {
+    private fun measureCoreDelay(requestId: String) {
         val service = getService() ?: return
         if (!isRunning() || isReloading) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_MEASURE_DELAY_CANCEL, "", requestId)
@@ -530,7 +530,7 @@ object CoreServiceManager {
 
                 AppConfig.MSG_MEASURE_DELAY -> {
                     if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
-                    measureV2rayDelay(intent.getStringExtra("content").orEmpty())
+                    measureCoreDelay(intent.getStringExtra("content").orEmpty())
                 }
             }
 
