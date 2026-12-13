@@ -47,7 +47,6 @@ import com.v2ray.ang.handler.NotificationManager as ServiceNotificationManager
 import com.v2ray.ang.handler.AristaConfigRepository
 import com.v2ray.ang.ui.mobile.compose.LocalDarkTheme
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
-import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -78,7 +77,6 @@ fun MainScreen(
     var showDelAllConfirm by remember { mutableStateOf(false) }
     var showDelDuplicateConfirm by remember { mutableStateOf(false) }
     var showDelInvalidConfirm by remember { mutableStateOf(false) }
-    var showSubscriptionUpdateDialog by remember { mutableStateOf(false) }
     var isAristaDownloading by remember { mutableStateOf(false) }
     val aristaConnectScope = rememberCoroutineScope()
     val aristaConnectContext = LocalContext.current
@@ -153,17 +151,6 @@ fun MainScreen(
     if (shareQRCodeBitmap != null) {
         QRCodeDialog(bitmap = shareQRCodeBitmap, onDismiss = { onAction(MainAction.DismissQRCodeDialog) })
     }
-    if (showSubscriptionUpdateDialog) {
-        SubscriptionUpdateDialog(
-            onLoadingStateChanged = { loading -> mainViewModel.setLoading(loading) },
-            onUpdated = {
-                onAction(MainAction.RefreshGroups)
-                mainViewModel.refreshSelectedGuid()
-            },
-            onDismiss = { showSubscriptionUpdateDialog = false }
-        )
-    }
-
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -189,22 +176,7 @@ fun MainScreen(
                         showSearch = false
                     },
                     onSearchToggle = { show: Boolean -> showSearch = show },
-                    onMenuClick = { scope.launch { drawerState.open() } },
-                    onMoreMenuAction = { action ->
-                        when (action) {
-                            MainMoreMenuAction.RestartService -> onAction(MainAction.RestartService)
-                            MainMoreMenuAction.DeleteAll -> showDelAllConfirm = true
-                            MainMoreMenuAction.DeleteDuplicate -> showDelDuplicateConfirm = true
-                            MainMoreMenuAction.DeleteInvalid -> showDelInvalidConfirm = true
-                            MainMoreMenuAction.ExportAll -> onAction(MainAction.ExportAll)
-                            MainMoreMenuAction.LocateSelected -> onAction(MainAction.LocateSelectedServer)
-                            MainMoreMenuAction.SortByTestResults -> onAction(MainAction.SortByTestResults)
-                            MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
-                            MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
-                            MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
-                            MainMoreMenuAction.UpdateSubscriptionsMore -> showSubscriptionUpdateDialog = true
-                        }
-                    }
+                    onMenuClick = { scope.launch { drawerState.open() } }
                 )
             },
             floatingActionButton = {},
