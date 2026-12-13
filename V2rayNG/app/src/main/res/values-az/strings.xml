@@ -190,6 +190,7 @@
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
     <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>
+    <string name="action_info">Məlumat</string>
     <string name="summary_pref_per_app_proxy">Ümumi: seçilmiş tətbiqlər proksidən istifadə edir, seçilməyənlər birbaşa qoşulur;\nYayınma rejimi: seçilmiş tətbiqlər birbaşa qoşulur, seçilməyənlər proksidən istifadə edir.\nProksi istifadə etməli olan tətbiqlərin avtomatik seçilməsi seçimi menyudadır.</string>
     <string name="title_pref_is_booted">Cihaz açılanda qoşul</string>
     <string name="summary_pref_is_booted">Cihaz işə düşdükdən sonra avtomatik olaraq seçilmiş serverə qoşulun. Android fonda başladılmanı məhdudlaşdıra bilər.</string>

@@ -172,6 +172,7 @@
     <string name="title_core_settings">د کور (Core) تنظیمات</string>
     <string name="title_vpn_settings">د VPN تنظیمات</string>
     <string name="title_pref_per_app_proxy">د هر اپ پراکسي</string>
+    <string name="action_info">معلومات</string>
     <string name="summary_pref_per_app_proxy">عمومي حالت: ټاکل شوي اپونه پراکسي کاروي، او نه ټاکل شوي اپونه مستقیم وصلېږي؛\nد بای‌پاس حالت: ټاکل شوي اپونه مستقیم وصلېږي، او نه ټاکل شوي اپونه پراکسي کاروي.\nد هغو اپونو د اتوماتيک ټاکلو انتخاب چې باید پراکسي وکاروي په مینو کې دی.</string>
     <string name="title_pref_is_booted">د وسیلې له پیلېدو وروسته وصلول</string>
     <string name="summary_pref_is_booted">د وسیلې له پیلېدو وروسته په اتوماتيک ډول ټاکل شوي سرور ته وصلېږي. Android ښايي په شالید کې پیلېدل محدود کړي.</string>

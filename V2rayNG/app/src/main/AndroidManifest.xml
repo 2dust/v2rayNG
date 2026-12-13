@@ -146,6 +146,10 @@
             android:name=".ui.mobile.PerAppProxyActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.perappproxy.TvPerAppProxyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
         <activity

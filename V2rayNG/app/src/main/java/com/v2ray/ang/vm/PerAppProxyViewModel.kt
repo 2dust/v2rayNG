@@ -149,6 +149,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     // Bulk actions
     fun selectAll() {
         val displayedApps = _displayedApps.value
+        if (displayedApps.isEmpty()) return
         val currentSelection = _blacklist.value
         val allSelected = displayedApps.all { it.packageName in currentSelection }
         val newSelection = currentSelection.toMutableSet().apply {
@@ -161,8 +162,9 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     }
 
     fun invertSelection() {
-        val packageNames = _displayedApps.value.map { it.packageName }
-        replaceBlacklist(AppSelection.invert(_blacklist.value, packageNames))
+        val displayedApps = _displayedApps.value
+        if (displayedApps.isEmpty()) return
+        replaceBlacklist(AppSelection.invert(_blacklist.value, displayedApps.map { it.packageName }))
         enablePerAppProxyAndRestart()
     }
 
