@@ -320,7 +320,7 @@ fun MainScreen(
                                 } catch (error: Exception) {
                                     Toast.makeText(
                                         aristaConnectContext,
-                                        error.message ?: aristaConnectContext.getString(com.v2ray.ang.R.string.arista_download_no_configs),
+                                        aristaConnectContext.getString(com.v2ray.ang.R.string.arista_download_no_configs),
                                         Toast.LENGTH_LONG
                                     ).show()
                                 } finally {
