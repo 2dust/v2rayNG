@@ -64,13 +64,15 @@ jobs:
     - name: Copy libhevtun
       run: cp -r ${{ github.workspace }}/libs ${{ github.workspace }}/AristaVPN/app
 
-    - name: Download libv2ray
-      uses: robinraju/release-downloader@v1.13
-      with:
-        repository: '2dust/AndroidLibXrayLite'
-        tag: v26.12.11
-        fileName: 'libv2ray.aar'
-        out-file-path: AristaVPN/app/libs/
+    - name: Download Arista native core
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p AristaVPN/app/libs
+        curl -fsSL -H "Accept: application/octet-stream" -H "Authorization: Bearer $GH_TOKEN" \
+          https://api.github.com/repos/2dust/AndroidLibXrayLite/releases/assets/864417909 \
+          -o AristaVPN/app/libs/libarista.aar
+        test -s AristaVPN/app/libs/libarista.aar
 
     - name: Setup Java
       uses: actions/setup-java@v6
