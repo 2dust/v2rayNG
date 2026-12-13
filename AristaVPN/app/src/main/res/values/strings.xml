@@ -17,7 +17,7 @@
     <string name="notification_channel_service">Arista VPN service</string>
     <string name="notification_channel_subscription_updates">Subscription updates</string>
     <string name="notification_channel_connection_checks">Connection checks</string>
-    <string name="notification_action_stop_v2ray">Stop</string>
+    <string name="notification_action_stop_arista">Stop</string>
     <string name="toast_permission_denied">Permission denied</string>
     <string name="toast_permission_denied_notification">Notification permission denied</string>
     <string name="notification_action_more">Tap for more</string>
