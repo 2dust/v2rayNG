@@ -41,50 +41,51 @@ internal fun TvCameraPreview(onResult: (String) -> Unit, onCameraChanged: (Camer
     val failure by rememberUpdatedState(onFailure)
     var surface by remember { mutableStateOf<SurfaceRequest?>(null) }
     LaunchedEffect(owner) {
-        val executor = Executors.newSingleThreadExecutor()
-        val found = AtomicBoolean(false)
-        val main = ContextCompat.getMainExecutor(context)
-        val preview = Preview.Builder().build().also { it.setSurfaceProvider { request -> surface = request } }
-        val resolution = ResolutionSelector.Builder().setResolutionStrategy(
-            ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
-        ).build()
-        val analysis = ImageAnalysis.Builder().setResolutionSelector(resolution)
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
-        var provider: ProcessCameraProvider? = null
         try {
-            val cameraProvider = ProcessCameraProvider.awaitInstance(context).also { provider = it }
+            val provider = ProcessCameraProvider.awaitInstance(context)
             val selector = when {
-                cameraProvider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
-                cameraProvider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
+                provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) -> CameraSelector.DEFAULT_BACK_CAMERA
+                provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) -> CameraSelector.DEFAULT_FRONT_CAMERA
                 // External cameras need not advertise either of the built-in lens facings.
                 else -> CameraSelector.Builder().addCameraFilter { cameras -> cameras.take(1) }.build()
             }
-            val decoder = QRCodeDecoder.CameraFrameDecoder()
-            analysis.setAnalyzer(executor) { frame ->
-                frame.use {
-                    if (found.get()) return@use
-                    val plane = it.planes[0]
-                    val text = decoder.decode(plane.buffer, it.width, it.height, plane.rowStride)
-                    if (!text.isNullOrEmpty() && found.compareAndSet(false, true)) {
-                        main.execute {
-                            if (isActive && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) result(text)
-                            else found.set(false)
+            val found = AtomicBoolean(false)
+            val main = ContextCompat.getMainExecutor(context)
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider { request -> surface = request } }
+            val resolution = ResolutionSelector.Builder().setResolutionStrategy(
+                ResolutionStrategy(Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)
+            ).build()
+            val analysis = ImageAnalysis.Builder().setResolutionSelector(resolution)
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+            val executor = Executors.newSingleThreadExecutor()
+            try {
+                val decoder = QRCodeDecoder.CameraFrameDecoder()
+                analysis.setAnalyzer(executor) { frame ->
+                    frame.use {
+                        if (found.get()) return@use
+                        val plane = it.planes[0]
+                        val text = decoder.decode(plane.buffer, it.width, it.height, plane.rowStride)
+                        if (!text.isNullOrEmpty() && found.compareAndSet(false, true)) {
+                            main.execute {
+                                if (isActive && owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) result(text)
+                                else found.set(false)
+                            }
                         }
                     }
                 }
+                cameraChanged(provider.bindToLifecycle(owner, selector, preview, analysis))
+                awaitCancellation()
+            } finally {
+                analysis.clearAnalyzer()
+                provider.unbind(preview, analysis)
+                executor.shutdown()
+                cameraChanged(null)
             }
-            cameraChanged(cameraProvider.bindToLifecycle(owner, selector, preview, analysis))
-            awaitCancellation()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LogUtil.e(message = "TV QR scanner: could not start CameraX", throwable = e)
             failure()
-        } finally {
-            analysis.clearAnalyzer()
-            provider?.unbind(preview, analysis)
-            executor.shutdown()
-            cameraChanged(null)
         }
     }
 

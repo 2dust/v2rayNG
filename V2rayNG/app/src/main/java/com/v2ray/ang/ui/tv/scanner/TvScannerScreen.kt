@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.tv.scanner
 
+import android.content.Context
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraControl
 import androidx.camera.core.TorchState
@@ -68,25 +69,21 @@ internal fun TvScannerScreen(
     }
 
     val targets = remember { ScannerControl.entries.associateWith { FocusRequester() } }
-    val controls = remember(hasCamera, torch != null) {
-        buildList {
-            add(ScannerControl.Back)
-            if (hasCamera) add(ScannerControl.Scan)
-            if (torch != null) add(ScannerControl.Torch)
-            add(ScannerControl.Image)
-        }
+    val order = remember(hasCamera, torch != null) {
+        listOfNotNull(
+            targets[ScannerControl.Back],
+            if (hasCamera) targets[ScannerControl.Scan] else null,
+            if (torch != null) targets[ScannerControl.Torch] else null,
+            targets[ScannerControl.Image]
+        )
     }
-    val order = remember(controls) { controls.map(targets::getValue) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     var lastControl by rememberSaveable { mutableStateOf(ScannerControl.Back) }
-    LaunchedEffect(windowFocused, controls) {
+    LaunchedEffect(windowFocused, order) {
         if (windowFocused) {
-            val target = lastControl.takeIf { it in controls } ?: when (lastControl) {
-                ScannerControl.Torch -> if (hasCamera) ScannerControl.Scan else ScannerControl.Image
-                ScannerControl.Scan -> ScannerControl.Image
-                else -> ScannerControl.Back
-            }
-            requestFocusWhenReady(targets.getValue(target))
+            val target = targets.getValue(lastControl)
+            val fallback = if (hasCamera) ScannerControl.Scan else ScannerControl.Image
+            requestFocusWhenReady(if (target in order) target else targets.getValue(fallback))
         }
     }
 
@@ -120,17 +117,7 @@ internal fun TvScannerScreen(
                 action(ScannerControl.Torch,
                     if (torchOn) R.drawable.ic_flash_on_24dp else R.drawable.ic_flash_off_24dp,
                     R.string.action_torch, if (torchOn) R.string.acc_turn_torch_off else R.string.acc_turn_torch_on) {
-                    val request = torch.cameraControl.enableTorch(!torchOn)
-                    request.addListener({
-                        try {
-                            if (!request.isCancelled) request.get()
-                        } catch (e: ExecutionException) {
-                            // CameraX cancels pending torch requests when the scanner is stopped.
-                            if (e.cause is CameraControl.OperationCanceledException) return@addListener
-                            LogUtil.e(message = "TV QR scanner: could not change flashlight state", throwable = e)
-                            if (lifecycle.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) context.toast(R.string.toast_failure)
-                        }
-                    }, ContextCompat.getMainExecutor(context))
+                    setTorch(torch.cameraControl, !torchOn, context, lifecycle.lifecycle)
                 }
             }
             action(ScannerControl.Image, R.drawable.ic_image_24dp, R.string.action_select_image, R.string.acc_select_image, onPickImage)
@@ -152,4 +139,18 @@ internal fun TvScannerScreen(
             }
         }
     }
+}
+
+private fun setTorch(control: CameraControl, enabled: Boolean, context: Context, lifecycle: Lifecycle) {
+    val request = control.enableTorch(enabled)
+    request.addListener({
+        try {
+            if (!request.isCancelled) request.get()
+        } catch (e: ExecutionException) {
+            // CameraX cancels pending torch requests when the scanner is stopped.
+            if (e.cause is CameraControl.OperationCanceledException) return@addListener
+            LogUtil.e(message = "TV QR scanner: could not change flashlight state", throwable = e)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) context.toast(R.string.toast_failure)
+        }
+    }, ContextCompat.getMainExecutor(context))
 }

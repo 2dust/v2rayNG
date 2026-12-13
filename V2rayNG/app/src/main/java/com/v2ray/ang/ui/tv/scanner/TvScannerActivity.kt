@@ -80,7 +80,7 @@ class TvScannerActivity : BaseComponentActivity() {
             onStart = ::startCameraScan,
             onStop = { scanning = false },
             onPickImage = ::selectImage,
-            onResult = ::finishWithResult,
+            onResult = { if (scanning) finishWithResult(it) },
             onCameraFailed = {
                 scanning = false
                 toast(R.string.toast_failure)
