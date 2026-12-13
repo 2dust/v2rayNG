@@ -4,6 +4,11 @@ import android.content.Context
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.CancellationException
 
 /**
  * Downloads and caches the AristaPanel configuration feed used by first-connect setup.
@@ -69,50 +74,65 @@ object AristaConfigRepository {
         File(context.filesDir, CACHE_FILE).takeIf { it.isFile && it.length() > 0L }
             ?.readText(Charsets.UTF_8)?.takeIf(String::isNotBlank)
 
-    fun fetchAndCache(context: Context): FetchResult {
+    suspend fun fetchAndCache(context: Context): FetchResult = coroutineScope {
         val sources = selectedSources(context)
         val protocols = selectedProtocols(context)
         if (sources.isEmpty() || protocols.isEmpty()) {
             throw IllegalStateException("Select at least one source and one protocol before connecting.")
         }
+
+        val requests = sources.sorted().flatMap { source ->
+            protocols.sorted().map { protocol -> source to protocol }
+        }
+        val results = requests.map { (source, protocol) ->
+            async(Dispatchers.IO) {
+                try {
+                    val connection = URL("$REPOSITORY_BASE/$source/$protocol/ALL.txt")
+                        .openConnection() as HttpURLConnection
+                    try {
+                        connection.requestMethod = "GET"
+                        connection.connectTimeout = 12_000
+                        connection.readTimeout = 20_000
+                        connection.setRequestProperty("User-Agent", "AristaVPN-Android")
+                        val responseCode = connection.responseCode
+                        if (responseCode !in 200..299) {
+                            throw IllegalStateException("HTTP $responseCode")
+                        }
+                        val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                        body.lineSequence().map(String::trim)
+                            .filter { it.isNotEmpty() && !it.startsWith("#") }
+                            .toList()
+                    } finally {
+                        connection.disconnect()
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }.awaitAll()
+
         val lines = linkedSetOf<String>()
         var successfulFiles = 0
         var failedFiles = 0
-
-        sources.sorted().forEach { source ->
-            protocols.sorted().forEach { protocol ->
-                val connection = URL("$REPOSITORY_BASE/$source/$protocol/ALL.txt")
-                    .openConnection() as HttpURLConnection
-                try {
-                    connection.requestMethod = "GET"
-                    connection.connectTimeout = 12_000
-                    connection.readTimeout = 20_000
-                    connection.setRequestProperty("User-Agent", "AristaVPN-Android")
-                    val responseCode = connection.responseCode
-                    if (responseCode !in 200..299) {
-                        throw IllegalStateException("HTTP $responseCode")
-                    }
-                    val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    body.lineSequence().map(String::trim)
-                        .filter { it.isNotEmpty() && !it.startsWith("#") }
-                        .forEach(lines::add)
-                    successfulFiles++
-                } catch (_: Exception) {
-                    failedFiles++
-                } finally {
-                    connection.disconnect()
-                }
+        results.forEach { fileLines ->
+            if (fileLines == null) {
+                failedFiles++
+            } else {
+                successfulFiles++
+                lines.addAll(fileLines)
             }
         }
 
         if (lines.isNotEmpty()) {
-            val configText = lines.joinToString("\n")
+            val configText = lines.joinToString("\\n")
             cache(context, configText)
-            return FetchResult(configText, successfulFiles, failedFiles, false)
+            FetchResult(configText, successfulFiles, failedFiles, false)
+        } else {
+            val cached = readCache(context)
+                ?: throw IllegalStateException("No configurations were downloaded and no local cache is available.")
+            FetchResult(cached, 0, failedFiles, true)
         }
-
-        val cached = readCache(context)
-            ?: throw IllegalStateException("No configurations were downloaded and no local cache is available.")
-        return FetchResult(cached, 0, failedFiles, true)
     }
 }
