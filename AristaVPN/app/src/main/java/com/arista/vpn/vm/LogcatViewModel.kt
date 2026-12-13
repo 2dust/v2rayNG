@@ -99,7 +99,7 @@ class LogcatViewModel(application: Application) : BaseViewModel(application) {
                 shareDir.listFiles()?.forEach { it.delete() }
 
                 val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(Date())
-                val logFile = File(shareDir, "v2rayNG_logcat_$timestamp.txt")
+                val logFile = File(shareDir, "aristavpn_logcat_$timestamp.txt")
                 logFile.writeText(logText, Charsets.UTF_8)
 
                 val uri = FileProvider.getUriForFile(
