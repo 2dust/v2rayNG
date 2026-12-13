@@ -14,7 +14,7 @@
     <string name="notification_channel_service">د AristaVPN خدمت</string>
     <string name="notification_channel_subscription_updates">د ګډون تازه کېدل</string>
     <string name="notification_channel_connection_checks">د اتصال ازموینې</string>
-    <string name="notification_action_stop_v2ray">درول</string>
+    <string name="notification_action_stop_arista">درول</string>
     <string name="toast_permission_denied">اجازه رد شوه</string>
     <string name="toast_permission_denied_notification">د خبرتیا اجازه رد شوه</string>
     <string name="notification_action_more">د نورو لپاره ټک وهئ</string>
