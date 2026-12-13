@@ -38,9 +38,9 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import libv2ray.CoreCallbackHandler as NativeCoreCallbackHandler
-import libv2ray.CoreController as NativeCoreController
-import libv2ray.ProcessFinder as NativeProcessFinder
+import aristacore.CoreCallbackHandler as NativeCoreCallbackHandler
+import aristacore.CoreController as NativeCoreController
+import aristacore.ProcessFinder as NativeProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 
