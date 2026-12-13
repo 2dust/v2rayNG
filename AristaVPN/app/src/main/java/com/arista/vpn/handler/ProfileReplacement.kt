@@ -75,7 +75,7 @@ internal object ProfileReplacement {
      *
      * Groups are kept so that groups created by hand survive a subscription update. A group
      * that the batch imports again (same type and remarks) is dropped: share links such as
-     * v2rayn:// create it with a new GUID on every update, so keeping it would add a copy.
+     * legacy share URI creates a new GUID on every update, so keeping it would add a copy.
      */
     fun findKeptGroups(
         replacedProfiles: Map<String, ProfileItem?>,
