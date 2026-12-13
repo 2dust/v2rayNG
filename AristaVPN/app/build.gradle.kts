@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "com.v2ray.ang"
+    namespace = "com.arista.vpn"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
