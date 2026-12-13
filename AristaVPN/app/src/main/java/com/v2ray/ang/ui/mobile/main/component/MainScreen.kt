@@ -358,6 +358,7 @@ private fun AristaSourcePicker(
     onLoadingChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val savedSources = remember { AristaConfigRepository.selectedSources(context) }
     val savedProtocols = remember { AristaConfigRepository.selectedProtocols(context) }
     var telegram by rememberSaveable { mutableStateOf("telegram" in savedSources) }
@@ -374,7 +375,6 @@ private fun AristaSourcePicker(
     var loading by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
     androidx.compose.material3.Surface(
         modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -404,12 +404,12 @@ private fun AristaSourcePicker(
             ) {
                 androidx.compose.material3.FilterChip(
                     selected = telegram,
-                    onClick = { telegram = !telegram; AristaConfigRepository.saveSelection(context, setOfNotNull(if (!telegram) "telegram" else null, if (github) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
+                    onClick = { val next = !telegram; telegram = next; AristaConfigRepository.saveSelection(context, setOfNotNull(if (next) "telegram" else null, if (github) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
                     label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_telegram)) }
                 )
                 androidx.compose.material3.FilterChip(
                     selected = github,
-                    onClick = { github = !github; AristaConfigRepository.saveSelection(context, setOfNotNull(if (telegram) "telegram" else null, if (!github) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
+                    onClick = { val next = !github; github = next; AristaConfigRepository.saveSelection(context, setOfNotNull(if (telegram) "telegram" else null, if (next) "github" else null), selectedProtocols.map { protocol -> when (protocol) { "VLESS" -> "vless"; "VMess" -> "vmess"; "Trojan" -> "trojan"; "Shadowsocks" -> "ss"; else -> "hysteria2" } }.toSet()) },
                     label = { androidx.compose.material3.Text(stringResource(com.v2ray.ang.R.string.arista_source_github)) }
                 )
             }
