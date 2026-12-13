@@ -33,9 +33,9 @@ class AristaFmtTest {
         mockBase64.close()
     }
 
-    /** Builds a line in the format v2rayN exports: base64url JSON without padding. */
+    /** Builds a line in the format AristaVPN exports: base64url JSON without padding. */
     private fun shareLine(json: String): String =
-        "v2rayn://item/" + JavaBase64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
+        "aristavpn://item/" + JavaBase64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())
 
     private fun node(type: Int, remarks: String, indexId: String? = null, extra: String = ""): String {
         val id = indexId?.let { "\"IndexId\":\"$it\"," }.orEmpty()
