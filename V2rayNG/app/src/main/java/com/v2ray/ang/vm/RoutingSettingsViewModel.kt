@@ -109,9 +109,10 @@ class RoutingSettingsViewModel(application: Application) : BaseViewModel(applica
         // Queue in key-event order and finish an accepted write even if Back closes the list.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                withContext(NonCancellable) {
+                val saved = withContext(NonCancellable) {
                     ruleStorage.withLock { withContext(Dispatchers.IO) { MmkvManager.encodeRoutingRulesets(snapshot) } }
                 }
+                check(saved) { "Routing rule storage rejected the write" }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
