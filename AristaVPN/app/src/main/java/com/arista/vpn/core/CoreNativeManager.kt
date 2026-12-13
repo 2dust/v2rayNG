@@ -7,13 +7,13 @@ import com.arista.vpn.util.Utils
 import go.Seq
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
-import libv2ray.Libv2ray
+import libv2ray.Libv2ray as NativeCore
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Xray Native Library Manager
  *
- * Thread-safe singleton wrapper for Libv2ray native methods.
+ * Thread-safe singleton wrapper for native core API methods.
  * Provides initialization protection and unified API for Xray core operations.
  */
 object CoreNativeManager {
@@ -31,7 +31,7 @@ object CoreNativeManager {
                 Seq.setContext(context?.applicationContext)
                 val assetPath = Utils.userAssetPath(context)
                 val deviceId = Utils.getDeviceIdForXUDPBaseKey()
-                Libv2ray.initCoreEnv(assetPath, deviceId)
+                NativeCore.initCoreEnv(assetPath, deviceId)
                 LogUtil.i(AppConfig.TAG, "Xray core environment initialized successfully")
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to initialize Xray core environment", e)
@@ -45,7 +45,7 @@ object CoreNativeManager {
 
     fun reconcileBrowserDialer(dialerAddr: String) {
         try {
-            Libv2ray.reconcileBrowserDialer(dialerAddr)
+            NativeCore.reconcileBrowserDialer(dialerAddr)
             LogUtil.i(AppConfig.TAG, "Browser dialer reconciled successfully with address: $dialerAddr")
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to reconcile browser dialer with address: $dialerAddr", e)
@@ -60,7 +60,7 @@ object CoreNativeManager {
      */
     fun getLibVersion(): String {
         return try {
-            Libv2ray.checkVersionX()
+            NativeCore.checkVersionX()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to check Xray version", e)
             "Unknown"
@@ -76,7 +76,7 @@ object CoreNativeManager {
      */
     fun measureOutboundDelay(config: String, testUrl: String): Long {
         return try {
-            Libv2ray.measureOutboundDelay(config, testUrl)
+            NativeCore.measureOutboundDelay(config, testUrl)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to measure outbound delay", e)
             -1L
@@ -91,7 +91,7 @@ object CoreNativeManager {
      */
     fun newCoreController(handler: CoreCallbackHandler): CoreController {
         return try {
-            Libv2ray.newCoreController(handler)
+            NativeCore.newCoreController(handler)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to create core controller", e)
             throw e
