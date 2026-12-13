@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -155,7 +156,11 @@ fun ServerSelectListDialog(
                             if (showRadio) {
                                 RadioButton(
                                     selected = isSelected,
-                                    onClick = null
+                                    onClick = null,
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = MaterialTheme.colorScheme.tertiary,
+                                        unselectedColor = MaterialTheme.colorScheme.outline
+                                    )
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                             }
