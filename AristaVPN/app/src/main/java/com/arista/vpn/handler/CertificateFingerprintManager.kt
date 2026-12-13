@@ -9,7 +9,7 @@ import com.arista.vpn.util.HttpUtil
 import com.arista.vpn.util.JsonUtil
 import com.arista.vpn.util.LogUtil
 import com.arista.vpn.util.Utils
-import libv2ray.Libv2ray
+import native core.Libv2ray
 
 object CertificateFingerprintManager {
     private const val TIMEOUT_MS = 5000L
@@ -66,7 +66,7 @@ object CertificateFingerprintManager {
         return try {
             JsonUtil.fromJsonSafe(fetcher(JsonUtil.toJson(request)), CertSha256Result::class.java)
         } catch (e: UnsatisfiedLinkError) {
-            LogUtil.e(AppConfig.TAG, "Fetch $type cert SHA-256 API missing in libv2ray", e)
+            LogUtil.e(AppConfig.TAG, "Fetch $type cert SHA-256 API missing in native core", e)
             null
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Fetch $type cert SHA-256 failed", e)
