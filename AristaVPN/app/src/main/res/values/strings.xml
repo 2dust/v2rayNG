@@ -624,4 +624,6 @@
     <string name="arista_status_connecting_attempt">Connecting to server %1$d of %2$d…</string>
     <string name="arista_status_testing_connection">Configurations added; testing connection quality…</string>
     <string name="arista_live_speed">Upload %1$s   Download %2$s</string>
+    <string name="arista_download_no_configs">No configurations are available. Check your connection or try again.</string>
+    <string name="arista_download_cached">Network download failed; using the locally saved configurations.</string>
 </resources>
