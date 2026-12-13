@@ -42,15 +42,15 @@ object CoreConfigManager {
                     errorMessage = "Failed to build config context"
                 )
             if (configContext.isCustom) {
-                return buildV2rayCustomConfig(configContext)
+                return buildCustomCoreConfig(configContext)
             }
             return toConfigResult(configContext, buildUnifiedConfig(configContext))
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to get V2ray config", e)
+            LogUtil.e(AppConfig.TAG, "Failed to get core config", e)
             return ConfigResult(
                 status = false,
                 guid = guid,
-                errorMessage = "Failed to get V2ray config: ${e.message ?: e.javaClass.simpleName}"
+                errorMessage = "Failed to get core config: ${e.message ?: e.javaClass.simpleName}"
             )
         }
     }
@@ -69,18 +69,18 @@ object CoreConfigManager {
                     errorMessage = "Failed to build config context"
                 )
             if (configContext.isCustom) {
-                return buildV2rayCustomConfig(configContext)
+                return buildCustomCoreConfig(configContext)
             }
-            val v2rayConfig = buildUnifiedConfig(configContext)
-            postProcessForSpeedtest(v2rayConfig)
+            val coreConfig = buildUnifiedConfig(configContext)
+            postProcessForSpeedtest(coreConfig)
 
-            return toConfigResult(configContext, v2rayConfig)
+            return toConfigResult(configContext, coreConfig)
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to get V2ray config for speedtest", e)
+            LogUtil.e(AppConfig.TAG, "Failed to get core config for speedtest", e)
             return ConfigResult(
                 status = false,
                 guid = guid,
-                errorMessage = "Failed to get V2ray config: ${e.message ?: e.javaClass.simpleName}"
+                errorMessage = "Failed to get core config: ${e.message ?: e.javaClass.simpleName}"
             )
         }
     }
@@ -88,7 +88,7 @@ object CoreConfigManager {
     /**
      * Build configuration for custom profiles.
      */
-    private fun buildV2rayCustomConfig(configContext: CoreConfigContext): ConfigResult {
+    private fun buildCustomCoreConfig(configContext: CoreConfigContext): ConfigResult {
         val context = configContext.context
         val raw = MmkvManager.decodeServerRaw(configContext.guid)
             ?: return ConfigResult(
@@ -177,16 +177,16 @@ object CoreConfigManager {
         require(configContext.resolvedOutbounds.isNotEmpty()) { "resolvedOutbounds must not be empty for a non-CUSTOM context" }
         val primaryResolvedOutbound = configContext.resolvedOutbounds.first()
 
-        val v2rayConfig = initAristaConfig(configContext)
-        v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
-        v2rayConfig.remarks = primaryResolvedOutbound.entry.profile.remarks
+        val coreConfig = initAristaConfig(configContext)
+        coreConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
+        coreConfig.remarks = primaryResolvedOutbound.entry.profile.remarks
 
-        configureInbounds(v2rayConfig)
+        configureInbounds(coreConfig)
 
-        if (v2rayConfig.outbounds.isNotEmpty()) {
-            v2rayConfig.outbounds.removeAt(0)
+        if (coreConfig.outbounds.isNotEmpty()) {
+            coreConfig.outbounds.removeAt(0)
         }
-        val existingTags = v2rayConfig.outbounds.mapTo(mutableSetOf()) { it.tag }
+        val existingTags = coreConfig.outbounds.mapTo(mutableSetOf()) { it.tag }
         val policyGroupBalancerTags = mutableMapOf<String, String>()
         val balancerStrategies = mutableListOf<BalancerStrategy>()
 
@@ -197,31 +197,31 @@ object CoreConfigManager {
                 resolvedOutbound = spec,
                 prepend = index == 0,
                 existingTags = existingTags,
-                v2rayConfig = v2rayConfig,
+                coreConfig = coreConfig,
                 policyGroupBalancerTags = policyGroupBalancerTags,
                 balancerStrategies = balancerStrategies,
             )
         }
 
         // User routing rules (policyGroupBalancerTags rewrites TAG_PROXY→balancer when main is POLICYGROUP).
-        configureRouting(configContext, v2rayConfig, policyGroupBalancerTags)
-        configureFakeDns(v2rayConfig)
-        configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
-        configureLocalDns(configContext, v2rayConfig)
-        configureRootModeDns(v2rayConfig)
+        configureRouting(configContext, coreConfig, policyGroupBalancerTags)
+        configureFakeDns(coreConfig)
+        configureDns(configContext, coreConfig, policyGroupBalancerTags)
+        configureLocalDns(configContext, coreConfig)
+        configureRootModeDns(coreConfig)
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
         if (primaryResolvedOutbound.resolvedType == CoreResolvedType.POLICYGROUP) {
-            if (v2rayConfig.routing.domainStrategy == "IPIfNonMatch") {
-                v2rayConfig.routing.rules.add(
+            if (coreConfig.routing.domainStrategy == "IPIfNonMatch") {
+                coreConfig.routing.rules.add(
                     AristaConfig.RoutingBean.RulesBean(
                         ip = arrayListOf("0.0.0.0/0", "::/0"),
                         balancerTag = AppConfig.TAG_BALANCER,
                     )
                 )
             } else {
-                v2rayConfig.routing.rules.add(
+                coreConfig.routing.rules.add(
                     AristaConfig.RoutingBean.RulesBean(
                         network = "tcp,udp",
                         balancerTag = AppConfig.TAG_BALANCER,
@@ -230,11 +230,11 @@ object CoreConfigManager {
             }
         }
 
-        applyObservability(v2rayConfig, balancerStrategies)
-        applySpeedDisabled(v2rayConfig)
-        resolveOutboundDomainsToHosts(v2rayConfig)
+        applyObservability(coreConfig, balancerStrategies)
+        applySpeedDisabled(coreConfig)
+        resolveOutboundDomainsToHosts(coreConfig)
 
-        return v2rayConfig
+        return coreConfig
     }
 
     /**
@@ -245,7 +245,7 @@ object CoreConfigManager {
         resolvedOutbound: CoreConfigContext.ResolvedOutbound,
         prepend: Boolean,
         existingTags: MutableSet<String>,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: MutableMap<String, String>,
         balancerStrategies: MutableList<BalancerStrategy>,
     ) {
@@ -259,21 +259,21 @@ object CoreConfigManager {
                 resolvedOutbound = resolvedOutbound,
                 prepend = prepend,
                 existingTags = existingTags,
-                v2rayConfig = v2rayConfig,
+                coreConfig = coreConfig,
             )
 
             CoreResolvedType.PROXYCHAIN -> handleProxyChainResolvedOutbound(
                 resolvedOutbound = resolvedOutbound,
                 prepend = prepend,
                 existingTags = existingTags,
-                v2rayConfig = v2rayConfig,
+                coreConfig = coreConfig,
             )
 
             CoreResolvedType.POLICYGROUP -> handlePolicyGroupResolvedOutbound(
                 resolvedOutbound = resolvedOutbound,
                 prepend = prepend,
                 existingTags = existingTags,
-                v2rayConfig = v2rayConfig,
+                coreConfig = coreConfig,
                 policyGroupBalancerTags = policyGroupBalancerTags,
                 balancerStrategies = balancerStrategies,
             )
@@ -287,7 +287,7 @@ object CoreConfigManager {
         resolvedOutbound: CoreConfigContext.ResolvedOutbound,
         prepend: Boolean,
         existingTags: MutableSet<String>,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
     ) {
         val p = resolvedOutbound.resolvedEntries.firstOrNull() ?: run {
             LogUtil.w(AppConfig.TAG, "NORMAL resolved outbound '${resolvedOutbound.tag}' has empty resolvedProfiles, skipping")
@@ -299,9 +299,9 @@ object CoreConfigManager {
         }
         outbound.tag = resolvedOutbound.tag
         if (prepend) {
-            v2rayConfig.outbounds.add(0, outbound)
+            coreConfig.outbounds.add(0, outbound)
         } else {
-            v2rayConfig.outbounds.add(outbound)
+            coreConfig.outbounds.add(outbound)
         }
         existingTags.add(resolvedOutbound.tag)
     }
@@ -313,7 +313,7 @@ object CoreConfigManager {
         resolvedOutbound: CoreConfigContext.ResolvedOutbound,
         prepend: Boolean,
         existingTags: MutableSet<String>,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
     ) {
         val chainOutbounds = resolvedOutbound.resolvedEntries
             .mapNotNull { convertProfile2Outbound(it) }
@@ -326,9 +326,9 @@ object CoreConfigManager {
             val outbound = chainOutbounds.first()
             outbound.tag = resolvedOutbound.tag
             if (prepend) {
-                v2rayConfig.outbounds.add(0, outbound)
+                coreConfig.outbounds.add(0, outbound)
             } else {
-                v2rayConfig.outbounds.add(outbound)
+                coreConfig.outbounds.add(outbound)
             }
             existingTags.add(resolvedOutbound.tag)
             return
@@ -357,9 +357,9 @@ object CoreConfigManager {
         }
 
         if (prepend) {
-            v2rayConfig.outbounds.addAll(0, chainOutbounds)
+            coreConfig.outbounds.addAll(0, chainOutbounds)
         } else {
-            v2rayConfig.outbounds.addAll(chainOutbounds)
+            coreConfig.outbounds.addAll(chainOutbounds)
         }
         chainOutbounds.forEach { existingTags.add(it.tag) }
     }
@@ -371,7 +371,7 @@ object CoreConfigManager {
         resolvedOutbound: CoreConfigContext.ResolvedOutbound,
         prepend: Boolean,
         existingTags: MutableSet<String>,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: MutableMap<String, String>,
         balancerStrategies: MutableList<BalancerStrategy>,
     ) {
@@ -404,9 +404,9 @@ object CoreConfigManager {
         }
 
         if (prepend) {
-            v2rayConfig.outbounds.addAll(0, membersToAdd)
+            coreConfig.outbounds.addAll(0, membersToAdd)
         } else {
-            v2rayConfig.outbounds.addAll(membersToAdd)
+            coreConfig.outbounds.addAll(membersToAdd)
         }
 
         val balancerTag = if (resolvedOutbound.tag == AppConfig.TAG_PROXY) {
@@ -422,10 +422,10 @@ object CoreConfigManager {
             balancerTag = balancerTag,
             fallbackTag = fallbackTag,
         )
-        val existingBalancers = v2rayConfig.routing.balancers?.toMutableList() ?: mutableListOf()
+        val existingBalancers = coreConfig.routing.balancers?.toMutableList() ?: mutableListOf()
         if (existingBalancers.none { it.tag == balancerTag }) {
             existingBalancers.add(strategy.balancer)
-            v2rayConfig.routing.balancers = existingBalancers
+            coreConfig.routing.balancers = existingBalancers
         }
         balancerStrategies.add(strategy)
         policyGroupBalancerTags[resolvedOutbound.tag] = balancerTag
@@ -455,16 +455,16 @@ object CoreConfigManager {
     /**
      * Trim runtime sections that are not needed for latency testing.
      */
-    private fun postProcessForSpeedtest(v2rayConfig: AristaConfig) {
-        v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
-        v2rayConfig.inbounds.clear()
-        v2rayConfig.routing.rules.clear()
-        v2rayConfig.dns = null
-        v2rayConfig.fakedns = null
-        v2rayConfig.stats = null
-        v2rayConfig.policy = null
+    private fun postProcessForSpeedtest(coreConfig: AristaConfig) {
+        coreConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
+        coreConfig.inbounds.clear()
+        coreConfig.routing.rules.clear()
+        coreConfig.dns = null
+        coreConfig.fakedns = null
+        coreConfig.stats = null
+        coreConfig.policy = null
         // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
-        v2rayConfig.outbounds
+        coreConfig.outbounds
             .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
             .forEach { key -> key.mux = null }
     }
@@ -472,11 +472,11 @@ object CoreConfigManager {
     /**
      * Serialize a runtime configuration into a standard result object.
      */
-    private fun toConfigResult(configContext: CoreConfigContext, v2rayConfig: AristaConfig): ConfigResult {
+    private fun toConfigResult(configContext: CoreConfigContext, coreConfig: AristaConfig): ConfigResult {
         return ConfigResult(
             status = true,
             guid = configContext.guid,
-            content = JsonUtil.toJsonPretty(v2rayConfig) ?: ""
+            content = JsonUtil.toJsonPretty(coreConfig) ?: ""
         )
     }
 
@@ -516,7 +516,7 @@ object CoreConfigManager {
     /**
      * Configure inbound listeners and related runtime options.
      */
-    private fun configureInbounds(v2rayConfig: AristaConfig) {
+    private fun configureInbounds(coreConfig: AristaConfig) {
         val vpn = SettingsManager.isVpnMode()
         val useHev = SettingsManager.isUsingHevTun()
         val forcedByHev = vpn && useHev
@@ -528,7 +528,7 @@ object CoreConfigManager {
         val socksPort = SettingsManager.getSocksPort()
         val socksUsername = SettingsManager.getSocksUsername()
         val socksPassword = SettingsManager.getSocksPassword()
-        val inbound1 = v2rayConfig.inbounds[0]
+        val inbound1 = coreConfig.inbounds[0]
         if (inbound1.settings == null) {
             inbound1.settings = AristaConfig.InboundBean.InSettingsBean()
         }
@@ -571,15 +571,15 @@ object CoreConfigManager {
             inbound2.protocol = EConfigType.HTTP.name.lowercase()
             inbound2.settings?.auth = null
             inbound2.settings?.udp = null
-            v2rayConfig.inbounds.add(inbound2)
+            coreConfig.inbounds.add(inbound2)
         }
 
         if (!enableLocalProxy) {
-            v2rayConfig.inbounds.removeIf { it.protocol == "socks" || it.protocol == "http" }
+            coreConfig.inbounds.removeIf { it.protocol == "socks" || it.protocol == "http" }
         }
 
         if (needTun()) {
-            val inboundTun = v2rayConfig.inbounds.firstOrNull { e -> e.tag == "tun" }
+            val inboundTun = coreConfig.inbounds.firstOrNull { e -> e.tag == "tun" }
             inboundTun?.settings?.mtu = SettingsManager.getVpnMtu()
             inboundTun?.sniffing = inbound1.sniffing
         }
@@ -588,11 +588,11 @@ object CoreConfigManager {
     /**
      * Enable fake DNS when local DNS and fake DNS are both enabled.
      */
-    private fun configureFakeDns(v2rayConfig: AristaConfig) {
+    private fun configureFakeDns(coreConfig: AristaConfig) {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) == true
             && MmkvManager.decodeSettingsBool(AppConfig.PREF_FAKE_DNS_ENABLED) == true
         ) {
-            v2rayConfig.fakedns = listOf(AristaConfig.FakednsBean())
+            coreConfig.fakedns = listOf(AristaConfig.FakednsBean())
         }
     }
 
@@ -637,7 +637,7 @@ object CoreConfigManager {
     /**
      * Configure local DNS inbounds, outbounds, and routing rules.
      */
-    private fun configureLocalDns(configContext: CoreConfigContext, v2rayConfig: AristaConfig) {
+    private fun configureLocalDns(configContext: CoreConfigContext, coreConfig: AristaConfig) {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) != true) {
             return
         }
@@ -650,7 +650,7 @@ object CoreConfigManager {
                 .toList()
                 .distinct()
             // fakedns with all domains to make it always top priority
-            v2rayConfig.dns?.servers?.add(
+            coreConfig.dns?.servers?.add(
                 0,
                 AristaConfig.DnsBean.ServersBean(
                     address = "fakedns",
@@ -662,7 +662,7 @@ object CoreConfigManager {
         if (SettingsManager.isVpnMode()) {
             if (SettingsManager.isUsingHevTun()) {
                 //hev-socks5-tunnel dns routing
-                v2rayConfig.routing.rules.add(
+                coreConfig.routing.rules.add(
                     0, AristaConfig.RoutingBean.RulesBean(
                         inboundTag = arrayListOf("socks"),
                         outboundTag = "dns-out",
@@ -670,7 +670,7 @@ object CoreConfigManager {
                     )
                 )
             } else {
-                v2rayConfig.routing.rules.add(
+                coreConfig.routing.rules.add(
                     0, AristaConfig.RoutingBean.RulesBean(
                         inboundTag = arrayListOf("tun"),
                         outboundTag = "dns-out",
@@ -681,8 +681,8 @@ object CoreConfigManager {
         }
 
         // DNS outbound
-        if (v2rayConfig.outbounds.none { e -> e.protocol == "dns" && e.tag == "dns-out" }) {
-            v2rayConfig.outbounds.add(
+        if (coreConfig.outbounds.none { e -> e.protocol == "dns" && e.tag == "dns-out" }) {
+            coreConfig.outbounds.add(
                 AristaConfig.OutboundBean(
                     protocol = "dns",
                     tag = "dns-out",
@@ -702,15 +702,15 @@ object CoreConfigManager {
      * Independent of the local-DNS toggle, which is not exposed for root mode.
      */
     internal fun configureRootModeDns(
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         rootMode: Boolean = SettingsManager.isRootMode(),
     ) {
         if (!rootMode) return
 
-        if (v2rayConfig.routing.rules.none {
+        if (coreConfig.routing.rules.none {
                 it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains("socks") == true
             }) {
-            v2rayConfig.routing.rules.add(
+            coreConfig.routing.rules.add(
                 0,
                 AristaConfig.RoutingBean.RulesBean(
                     inboundTag = arrayListOf("socks"),
@@ -719,8 +719,8 @@ object CoreConfigManager {
                 )
             )
         }
-        if (v2rayConfig.outbounds.none { it.protocol == "dns" && it.tag == "dns-out" }) {
-            v2rayConfig.outbounds.add(
+        if (coreConfig.outbounds.none { it.protocol == "dns" && it.tag == "dns-out" }) {
+            coreConfig.outbounds.add(
                 AristaConfig.OutboundBean(
                     protocol = "dns",
                     tag = "dns-out",
@@ -735,10 +735,10 @@ object CoreConfigManager {
     /**
      * Remove speed-test runtime sections when the feature is disabled.
      */
-    private fun applySpeedDisabled(v2rayConfig: AristaConfig) {
+    private fun applySpeedDisabled(coreConfig: AristaConfig) {
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) {
-            v2rayConfig.stats = null
-            v2rayConfig.policy?.system = null
+            coreConfig.stats = null
+            coreConfig.policy?.system = null
         }
     }
 
@@ -747,7 +747,7 @@ object CoreConfigManager {
      * Configure DNS servers, hosts, and DNS routing rules.
      */
     private fun configureDns(
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: Map<String, String>,
     ) {
         val hosts = mutableMapOf<String, Any>()
@@ -848,7 +848,7 @@ object CoreConfigManager {
         }
 
         // DNS dns
-        v2rayConfig.dns = AristaConfig.DnsBean(
+        coreConfig.dns = AristaConfig.DnsBean(
             servers = servers,
             hosts = hosts,
             tag = AppConfig.TAG_DNS,
@@ -856,7 +856,7 @@ object CoreConfigManager {
         )
 
         // DNS routing
-        v2rayConfig.routing.rules.add(
+        coreConfig.routing.rules.add(
             AristaConfig.RoutingBean.RulesBean(
                 outboundTag = AppConfig.TAG_DIRECT,
                 inboundTag = domesticDnsTags,
@@ -865,7 +865,7 @@ object CoreConfigManager {
         )
         val dnsProxyBalancerTag = policyGroupBalancerTags[AppConfig.TAG_PROXY]
         if (dnsProxyBalancerTag != null) {
-            v2rayConfig.routing.rules.add(
+            coreConfig.routing.rules.add(
                 AristaConfig.RoutingBean.RulesBean(
                     balancerTag = dnsProxyBalancerTag,
                     inboundTag = arrayListOf(AppConfig.TAG_DNS),
@@ -873,7 +873,7 @@ object CoreConfigManager {
                 )
             )
         } else {
-            v2rayConfig.routing.rules.add(
+            coreConfig.routing.rules.add(
                 AristaConfig.RoutingBean.RulesBean(
                     outboundTag = AppConfig.TAG_PROXY,
                     inboundTag = arrayListOf(AppConfig.TAG_DNS),
@@ -889,7 +889,7 @@ object CoreConfigManager {
      */
     private fun configureDns(
         configContext: CoreConfigContext,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: Map<String, String>,
     ) {
         val servers = ArrayList<Any>()
@@ -915,16 +915,16 @@ object CoreConfigManager {
 
         remoteDns.forEach { servers.add(it) }
 
-        v2rayConfig.dns = AristaConfig.DnsBean(
+        coreConfig.dns = AristaConfig.DnsBean(
             servers = servers,
             hosts = hosts,
             tag = AppConfig.TAG_DNS,
             disableFallbackIfMatch = true,
         )
-        v2rayConfig.dns?.serveStale = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_SERVE_STALE, false) == true
-        v2rayConfig.dns?.enableParallelQuery = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
+        coreConfig.dns?.serveStale = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_SERVE_STALE, false) == true
+        coreConfig.dns?.enableParallelQuery = MmkvManager.decodeSettingsBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false) == true
 
-        v2rayConfig.routing.rules.add(
+        coreConfig.routing.rules.add(
             0,
             AristaConfig.RoutingBean.RulesBean(
                 outboundTag = AppConfig.TAG_DIRECT,
@@ -935,7 +935,7 @@ object CoreConfigManager {
 
         val dnsProxyBalancerTag = policyGroupBalancerTags[AppConfig.TAG_PROXY]
         if (dnsProxyBalancerTag != null) {
-            v2rayConfig.routing.rules.add(
+            coreConfig.routing.rules.add(
                 AristaConfig.RoutingBean.RulesBean(
                     balancerTag = dnsProxyBalancerTag,
                     inboundTag = arrayListOf(AppConfig.TAG_DNS),
@@ -943,7 +943,7 @@ object CoreConfigManager {
                 )
             )
         } else {
-            v2rayConfig.routing.rules.add(
+            coreConfig.routing.rules.add(
                 AristaConfig.RoutingBean.RulesBean(
                     outboundTag = AppConfig.TAG_PROXY,
                     inboundTag = arrayListOf(AppConfig.TAG_DNS),
@@ -1111,13 +1111,13 @@ object CoreConfigManager {
     /**
      * Resolve outbound domains to IPs and write resolved hosts to DNS map.
      */
-    private fun resolveOutboundDomainsToHosts(v2rayConfig: AristaConfig) {
+    private fun resolveOutboundDomainsToHosts(coreConfig: AristaConfig) {
         if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD) != "1") {
             return
         }
 
-        val proxyOutboundList = v2rayConfig.getAllProxyOutbound()
-        val dns = v2rayConfig.dns ?: return
+        val proxyOutboundList = coreConfig.getAllProxyOutbound()
+        val dns = coreConfig.dns ?: return
         val newHosts = dns.hosts?.toMutableMap() ?: mutableMapOf()
         val preferIpv6 = MmkvManager.decodeSettingsBool(AppConfig.PREF_PREFER_IPV6) == true
 
@@ -1181,14 +1181,14 @@ object CoreConfigManager {
     /**
      * Merge probe settings from all balancer strategies into the runtime config.
      */
-    private fun applyObservability(v2rayConfig: AristaConfig, strategies: List<BalancerStrategy>) {
+    private fun applyObservability(coreConfig: AristaConfig, strategies: List<BalancerStrategy>) {
         val allObsSelectors = strategies
             .mapNotNull { it.observatory?.subjectSelector }
             .flatten()
             .distinct()
         val obsTemplate = strategies.firstNotNullOfOrNull { it.observatory }
         if (obsTemplate != null && allObsSelectors.isNotEmpty()) {
-            v2rayConfig.observatory = AristaConfig.ObservatoryObject(
+            coreConfig.observatory = AristaConfig.ObservatoryObject(
                 subjectSelector = allObsSelectors,
                 probeUrl = obsTemplate.probeUrl,
                 probeInterval = obsTemplate.probeInterval,
@@ -1202,7 +1202,7 @@ object CoreConfigManager {
             .distinct()
         val burstTemplate = strategies.firstNotNullOfOrNull { it.burstObservatory }
         if (burstTemplate != null && allBurstSelectors.isNotEmpty()) {
-            v2rayConfig.burstObservatory = AristaConfig.BurstObservatoryObject(
+            coreConfig.burstObservatory = AristaConfig.BurstObservatoryObject(
                 subjectSelector = allBurstSelectors,
                 pingConfig = burstTemplate.pingConfig
             )
@@ -1214,17 +1214,17 @@ object CoreConfigManager {
      */
     private fun configureRouting(
         configContext: CoreConfigContext,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: Map<String, String>
     ) {
 
-        v2rayConfig.routing.domainStrategy =
+        coreConfig.routing.domainStrategy =
             MmkvManager.decodeSettingsString(AppConfig.PREF_ROUTING_DOMAIN_STRATEGY)
                 ?: "AsIs"
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
         rulesetItems?.forEach { key ->
-            appendRoutingUserRule(configContext, key, v2rayConfig, policyGroupBalancerTags)
+            appendRoutingUserRule(configContext, key, coreConfig, policyGroupBalancerTags)
         }
     }
 
@@ -1234,7 +1234,7 @@ object CoreConfigManager {
     private fun appendRoutingUserRule(
         configContext: CoreConfigContext,
         item: RulesetItem?,
-        v2rayConfig: AristaConfig,
+        coreConfig: AristaConfig,
         policyGroupBalancerTags: Map<String, String>
     ) {
         val context = configContext.context
@@ -1281,13 +1281,13 @@ object CoreConfigManager {
         if (!outboundTag.isNullOrBlank()
             && outboundTag !in policyGroupBalancerTags
             && outboundTag !in AppConfig.BUILTIN_OUTBOUND_TAGS
-            && v2rayConfig.outbounds.none { it.tag == outboundTag }
+            && coreConfig.outbounds.none { it.tag == outboundTag }
         ) {
             LogUtil.w(AppConfig.TAG, "Outbound tag '$outboundTag' not found, falling back to '${AppConfig.TAG_PROXY}'")
             rule.outboundTag = AppConfig.TAG_PROXY
         }
 
-        v2rayConfig.routing.rules.add(rule)
+        coreConfig.routing.rules.add(rule)
     }
 
 
