@@ -38,7 +38,7 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import aristacore.CoreCallbackHandler as NativeCoreCallbackHandler
+import com.arista.nativecore.aristacore.CoreCallbackHandler as NativeCoreCallbackHandler
 import aristacore.CoreController as NativeCoreController
 import aristacore.ProcessFinder as NativeProcessFinder
 import java.lang.ref.SoftReference
