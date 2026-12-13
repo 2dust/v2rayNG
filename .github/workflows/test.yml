@@ -34,6 +34,13 @@ jobs:
           fetch-depth: '0'
           persist-credentials: false
 
+      - name: Check legacy branding references
+        run: |
+          if git grep -n -i "$(printf '%s' 'djJyYXk=' | base64 -d)" -- . ':!.github/workflows/test.yml'; then
+            echo "::error::Legacy branding references remain in tracked text files."
+            exit 1
+          fi
+
       - name: Set up JDK 21
         uses: actions/setup-java@v6
         with:
