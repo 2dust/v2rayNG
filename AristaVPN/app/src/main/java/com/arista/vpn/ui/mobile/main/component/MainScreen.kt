@@ -1,6 +1,14 @@
 package com.arista.vpn.ui.mobile.main.component
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -195,6 +203,13 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
+                        AristaHomeHero(
+                            isConnected = isRunning,
+                            status = displayText,
+                            speed = stringResource(com.arista.vpn.R.string.arista_live_speed, trafficSpeed.uploadBytesPerSecond.toSpeedString(), trafficSpeed.downloadBytesPerSecond.toSpeedString()),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
                         AristaSourcePicker(
                             onImport = { configText -> onAction(MainAction.ImportAristaConfigs(configText)) },
                             onLoadingChanged = { isAristaDownloading = it },
@@ -532,6 +547,102 @@ private fun AristaSourcePicker(
                     text = status,
                     style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
                     color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AristaHomeHero(
+    isConnected: Boolean,
+    status: String,
+    speed: String,
+    modifier: Modifier = Modifier
+) {
+    val shape = RoundedCornerShape(26.dp)
+    Column(
+        modifier = modifier
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF102C57),
+                        Color(0xFF0B1B36),
+                        Color(0xFF25165A)
+                    )
+                )
+            )
+            .padding(horizontal = 18.dp, vertical = 18.dp),
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)
+    ) {
+        androidx.compose.foundation.layout.Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)
+        ) {
+            Image(
+                painter = painterResource(com.arista.vpn.R.mipmap.ic_launcher),
+                contentDescription = null,
+                modifier = Modifier.size(48.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                androidx.compose.material3.Text(
+                    text = "Arista VPN",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                androidx.compose.material3.Text(
+                    text = "Secure connection, simplified",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFB7C9E8)
+                )
+            }
+            androidx.compose.material3.Surface(
+                shape = RoundedCornerShape(50),
+                color = if (isConnected) Color(0xFF0B806F) else Color(0xFF263B5D)
+            ) {
+                androidx.compose.material3.Text(
+                    text = if (isConnected) "CONNECTED" else "DISCONNECTED",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    color = Color.White,
+                    style = androidx.compose.material3.MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+        androidx.compose.material3.Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color(0xFF07152A).copy(alpha = 0.72f),
+            contentColor = Color.White
+        ) {
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    androidx.compose.material3.Text(
+                        text = status,
+                        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White
+                    )
+                    androidx.compose.material3.Text(
+                        text = if (isConnected) speed else "Connect to start secure browsing",
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF9FB8DA)
+                    )
+                }
+                androidx.compose.material3.Icon(
+                    painter = painterResource(
+                        if (isConnected) com.arista.vpn.R.drawable.ic_shield_24dp
+                        else com.arista.vpn.R.drawable.ic_lock_24dp
+                    ),
+                    contentDescription = null,
+                    tint = if (isConnected) Color(0xFF35D6C1) else Color(0xFF39BDF5),
+                    modifier = Modifier.size(34.dp)
                 )
             }
         }
