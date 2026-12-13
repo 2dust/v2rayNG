@@ -56,6 +56,7 @@ fun MainBottomBar(
     isLoading: Boolean,
     isDarkTheme: Boolean,
     onAction: (MainAction) -> Unit,
+    onConnect: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val rotationTransition = rememberInfiniteTransition(label = "connection-loading")
@@ -85,7 +86,7 @@ fun MainBottomBar(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             FloatingActionButton(
-                onClick = { onAction(MainAction.ToggleService) },
+                onClick = { if (!isLoading) onConnect() },
                 modifier = Modifier.size(CONNECT_BUTTON_SIZE),
                 shape = RoundedCornerShape(50),
                 containerColor = if (isRunning) colorFabActive
