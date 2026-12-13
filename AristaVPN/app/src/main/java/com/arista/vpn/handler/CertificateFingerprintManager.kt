@@ -9,7 +9,7 @@ import com.arista.vpn.util.HttpUtil
 import com.arista.vpn.util.JsonUtil
 import com.arista.vpn.util.LogUtil
 import com.arista.vpn.util.Utils
-import native core.Libv2ray
+import libv2ray.Libv2ray as NativeCore
 
 object CertificateFingerprintManager {
     private const val TIMEOUT_MS = 5000L
@@ -21,9 +21,9 @@ object CertificateFingerprintManager {
         val useQuic = profile.configType == EConfigType.HYSTERIA2 ||
                 (profile.configType == EConfigType.MASQUE && ("h2" !in alpn || "h3" in alpn))
         val result = if (useQuic) {
-            fetch("quic", request) { Libv2ray.fetchQuicCertSha256(it) }
+            fetch("quic", request) { NativeCore.fetchQuicCertSha256(it) }
         } else {
-            fetch("tls", request) { Libv2ray.fetchTlsCertSha256(it) }
+            fetch("tls", request) { NativeCore.fetchTlsCertSha256(it) }
         }
 
         return result
