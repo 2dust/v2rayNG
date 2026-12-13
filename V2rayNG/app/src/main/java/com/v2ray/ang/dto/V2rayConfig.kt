@@ -70,7 +70,6 @@ data class V2rayConfig(
         var settings: OutSettingsBean? = null,
         var streamSettings: StreamSettingsBean? = null,
         val sendThrough: String? = null,
-        var mux: MuxBean? = MuxBean(false),
         var targetStrategy: String? = null
     ) {
         data class OutSettingsBean(
@@ -87,8 +86,13 @@ data class V2rayConfig(
             var id: String? = null,
             var security: String? = null,
             var encryption: String? = null,
+            var multiplex: MultiplexBean? = null,
+            var experiments: String? = null,
             /*VLESS*/
             var flow: String? = null,
+            var reverse: JsonObject? = null,
+            var testpre: Long? = null,
+            var testseed: List<Long>? = null,
             /*Trojan/Shadowsocks*/
             var password: String? = null,
             /*Shadowsocks*/
@@ -118,7 +122,7 @@ data class V2rayConfig(
             var kcpSettings: KcpSettingsBean? = null,
             var wsSettings: WsSettingsBean? = null,
             var httpupgradeSettings: HttpupgradeSettingsBean? = null,
-            var xhttpSettings: XhttpSettingsBean? = null,
+            var xhttpSettings: JsonObject? = null,
             var httpSettings: HttpSettingsBean? = null,
             var tlsSettings: TlsSettingsBean? = null,
             var quicSettings: QuicSettingBean? = null,
@@ -183,13 +187,6 @@ data class V2rayConfig(
                 var path: String? = null,
                 var host: String? = null,
                 val acceptProxyProtocol: Boolean? = null
-            )
-
-            data class XhttpSettingsBean(
-                var path: String? = null,
-                var host: String? = null,
-                var mode: String? = null,
-                var extra: Any? = null,
             )
 
             data class HttpSettingsBean(
@@ -361,11 +358,12 @@ data class V2rayConfig(
             }
         }
 
-        data class MuxBean(
-            var enabled: Boolean,
-            var concurrency: Int? = null,
-            var xudpConcurrency: Int? = null,
-            var xudpProxyUDP443: String? = null,
+        data class MultiplexBean(
+            val maxInnerConns: Int? = null,
+            val xudpMaxInnerConns: Int? = null,
+            val xudpProxyUDP443: String? = null,
+            val maxReuseTimes: Int? = null,
+            val xudpMaxReuseTimes: Int? = null,
         )
 
         fun getServerAddress(): String? {

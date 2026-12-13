@@ -63,6 +63,14 @@ class SettingsViewModel(application: Application) : BaseViewModel(application) {
         }
     }
 
+    fun validateMuxConcurrency(value: String, xudp: Boolean): String? {
+        val limit = value.trim().toIntOrNull()
+        val minimum = if (xudp) -1 else 0
+        if (limit != null && limit in minimum..1024) return limit.toString()
+        toastError(if (xudp) R.string.title_pref_mux_xudp_concurrency else R.string.title_pref_mux_concurrency)
+        return null
+    }
+
     /**
      * Validates if the given string is a valid observatory duration.
      * Shows error toast if invalid.

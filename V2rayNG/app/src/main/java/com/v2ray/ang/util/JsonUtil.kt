@@ -25,6 +25,8 @@ object JsonUtil {
         return gson.toJson(src)
     }
 
+    fun toJsonTree(src: Any) = gson.toJsonTree(src)
+
     /**
      * Parses a JSON string into an object of the specified class.
      *
@@ -35,6 +37,8 @@ object JsonUtil {
     fun <T> fromJson(src: String, cls: Class<T>): T? {
         return gson.fromJson(src, cls)
     }
+
+    fun <T> fromJson(src: JsonObject, cls: Class<T>): T = gson.fromJson(src, cls)
 
     /**
      * Safely parses a JSON string into an object of the specified class.

@@ -96,9 +96,7 @@ object CoreConfigManager {
                 guid = configContext.guid,
                 errorMessage = "Failed to build config context, config is empty"
             )
-        val result = ConfigResult(true, configContext.guid, raw)
-
-        val json = JsonUtil.parseString(raw)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
+        val json = OutboundConfigMigration.parseConfig(raw)
 
         // Inject or remove traffic statistics configuration based on user preference
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) == true) {
@@ -125,7 +123,7 @@ object CoreConfigManager {
         }
 
         if (!needTun()) {
-            return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
+            return ConfigResult(true, configContext.guid, requireNotNull(JsonUtil.toJsonPretty(json)))
         }
 
         // Check whether package names need to be replaced with UIDs
@@ -164,7 +162,7 @@ object CoreConfigManager {
             }
         }
 
-        return JsonUtil.toJsonPretty(json)?.let { ConfigResult(true, configContext.guid, it) } ?: result
+        return ConfigResult(true, configContext.guid, requireNotNull(JsonUtil.toJsonPretty(json)))
     }
 
     /**
@@ -455,18 +453,17 @@ object CoreConfigManager {
     /**
      * Trim runtime sections that are not needed for latency testing.
      */
-    private fun postProcessForSpeedtest(v2rayConfig: V2rayConfig) {
-        v2rayConfig.log.loglevel = MmkvManager.decodeSettingsString(AppConfig.PREF_LOGLEVEL) ?: "warning"
+    internal fun postProcessForSpeedtest(v2rayConfig: V2rayConfig) {
         v2rayConfig.inbounds.clear()
         v2rayConfig.routing.rules.clear()
         v2rayConfig.dns = null
         v2rayConfig.fakedns = null
         v2rayConfig.stats = null
         v2rayConfig.policy = null
-        // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
+        // XDrive always uses multiplexing, including for delay checks.
         v2rayConfig.outbounds
-            .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
-            .forEach { key -> key.mux = null }
+            .filterNot { (it.streamSettings?.method ?: it.streamSettings?.network).equals(NetworkType.XDRIVE.type, true) }
+            .forEach { it.settings?.multiplex = null }
     }
 
     /**
@@ -687,8 +684,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }
@@ -725,8 +721,7 @@ object CoreConfigManager {
                     protocol = "dns",
                     tag = "dns-out",
                     settings = null,
-                    streamSettings = null,
-                    mux = null
+                    streamSettings = null
                 )
             )
         }
@@ -1163,11 +1158,8 @@ object CoreConfigManager {
         entry: ProfileEntry,
     ): V2rayConfig.OutboundBean? {
         if (entry.profile.configType == EConfigType.CUSTOM_OUTBOUND) {
-            MmkvManager.decodeServerRaw(entry.guid)?.let {
-                return JsonUtil.fromJsonSafe(it, V2rayConfig.OutboundBean::class.java)
-            }
-            return null
-
+            val raw = MmkvManager.decodeServerRaw(entry.guid) ?: return null
+            return JsonUtil.fromJson(OutboundConfigMigration.parseOutbound(raw), V2rayConfig.OutboundBean::class.java)
         }
         return CoreOutboundBuilder.convert(entry.profile)
     }

@@ -34,59 +34,26 @@ object CoreOutboundBuilder {
             EConfigType.MASQUE -> toOutboundMasque(profileItem)
             EConfigType.HTTP -> toOutboundHttp(profileItem)
             else -> null
-        }
+        } ?: return null
 
-        outbound ?: return null
-        val ret = updateOutboundWithGlobalSettings(outbound)
-        if (!ret) return null
+        outbound.streamSettings?.let { stream ->
+            OutboundConfigMigration.validateTransport(stream.network, stream.xhttpSettings, stream.finalmask)
+        }
+        if (profileItem.configType != EConfigType.VLESS && profileItem.configType != EConfigType.VMESS) return outbound
+        val network = outbound.streamSettings?.network
+        if (network == NetworkType.XHTTP.type) return outbound
+        val xdrive = network == NetworkType.XDRIVE.type
+        if (!xdrive && !MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED)) return outbound
+
+        val settings = outbound.settings ?: return outbound
+        settings.multiplex = buildMultiplex(
+            xdrive = xdrive,
+            vision = !settings.flow.isNullOrEmpty(),
+            concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_MAX_INNER_CONNS),
+            xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY),
+            xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC)
+        )
         return outbound
-    }
-
-    /** Applies global outbound options (mux, protocol-specific tweaks, etc.). */
-    private fun updateOutboundWithGlobalSettings(outbound: OutboundBean): Boolean {
-        try {
-            var muxEnabled = MmkvManager.decodeSettingsBool(AppConfig.PREF_MUX_ENABLED, false)
-            val protocol = outbound.protocol
-            if (protocol.equals(EConfigType.SHADOWSOCKS.name, true)
-                || protocol.equals(EConfigType.SOCKS.name, true)
-                || protocol.equals(EConfigType.HTTP.name, true)
-                || protocol.equals(EConfigType.TROJAN.name, true)
-                || protocol.equals(EConfigType.WIREGUARD.name, true)
-                || protocol.equals(EConfigType.HYSTERIA2.name, true)
-                || protocol.equals(EConfigType.HYSTERIA.name, true)
-                || protocol.equals(EConfigType.MASQUE.name, true)
-            ) {
-                muxEnabled = false
-            } else if (outbound.streamSettings?.network == NetworkType.XHTTP.type) {
-                muxEnabled = false
-            }
-
-            if (outbound.streamSettings?.network == NetworkType.XDRIVE.type) {
-                // Xray-core refuses an xdrive outbound unless Mux.Cool carries every connection,
-                // so the global mux switch does not apply to this transport.
-                outbound.mux = buildXdriveMux(
-                    concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8"),
-                    xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY),
-                    xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                )
-            } else if (muxEnabled) {
-                outbound.mux?.enabled = true
-                outbound.mux?.concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY, "8").orEmpty().toInt()
-                outbound.mux?.xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY).orEmpty().toInt()
-                outbound.mux?.xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
-                if (protocol.equals(EConfigType.VLESS.name, true) && outbound.settings?.flow?.isNotEmpty() == true) {
-                    outbound.mux?.concurrency = -1
-                }
-            } else {
-                outbound.mux?.enabled = false
-                outbound.mux?.concurrency = -1
-            }
-
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to update outbound with global settings", e)
-            return false
-        }
-        return true
     }
 
     /** Creates an initial outbound template for a protocol type. */
@@ -247,6 +214,12 @@ object CoreOutboundBuilder {
         return outboundBean
     }
 
+    // WireGuard's DNS list may also contain search domains. Xray accepts only resolver IPs.
+    internal fun wireGuardDns(entries: List<String>): List<String> =
+        entries.map { it.trim().removeSurrounding("[", "]") }
+            // Leave IPv6 literals (including IPv4-mapped forms) for Xray's IP parser.
+            .filter { ':' in it || Utils.isPureIpAddress(it) }
+
     private fun toOutboundWireguard(profileItem: ProfileItem): OutboundBean? {
         val outboundBean = createInitOutbound(EConfigType.WIREGUARD)
 
@@ -266,12 +239,7 @@ object CoreOutboundBuilder {
 
         val defaultDns = AppConfig.WIREGUARD_LOCAL_REMOTE_DNS.split(",").map { it.trim() }
 
-        val rawDNS = profileItem.remoteDNS
-            ?.split(",")
-            ?.map { it.trim() }
-            ?.filter { it.isNotEmpty() }
-            ?.ifEmpty { null }
-            ?: defaultDns
+        val rawDNS = wireGuardDns(profileItem.remoteDNS.orEmpty().split(",")).ifEmpty { defaultDns }
 
         val remotes = if (MmkvManager.decodeSettingsBool(AppConfig.PREF_IPV6_ENABLED) == true) {
             rawDNS
@@ -452,18 +420,43 @@ object CoreOutboundBuilder {
         return settings
     }
 
-    /**
-     * Mux settings for an xdrive outbound: always enabled, with the user's mux preferences
-     * coerced into the ranges Xray-core accepts for xdrive (no negative concurrency, no "skip").
-     */
-    fun buildXdriveMux(concurrency: String?, xudpConcurrency: String?, xudpProxyUDP443: String?): OutboundBean.MuxBean =
-        OutboundBean.MuxBean(
-            enabled = true,
-            concurrency = concurrency?.trim()?.toIntOrNull()?.takeIf { it > 0 } ?: 8,
-            xudpConcurrency = xudpConcurrency?.trim()?.toIntOrNull()?.takeIf { it >= 0 }
-                ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt(),
-            xudpProxyUDP443 = xudpProxyUDP443?.takeIf { it.isNotBlank() && it != "skip" } ?: "reject"
+    internal fun buildMultiplex(
+        xdrive: Boolean,
+        vision: Boolean,
+        concurrency: String?,
+        xudpConcurrency: String?,
+        xudpProxyUDP443: String?,
+    ): OutboundBean.MultiplexBean? {
+        val defaultTcp = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+        val defaultXudp = AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
+        val tcp = concurrency?.trim()?.toShortOrNull()?.toInt() ?: defaultTcp
+        val udp = xudpConcurrency?.trim()?.toShortOrNull()?.toInt() ?: defaultXudp
+        val udp443 = when (xudpProxyUDP443) {
+            "allow" -> "allow"
+            "skip" -> if (xdrive) "reject" else "skip"
+            else -> "reject"
+        }
+        return buildMultiplex(
+            tcp = when {
+                xdrive && tcp <= 0 -> defaultTcp
+                vision -> 0
+                else -> tcp.coerceAtLeast(0)
+            },
+            udp = if (xdrive && udp < 0) defaultXudp else udp,
+            udp443 = udp443
         )
+    }
+
+    internal fun buildMultiplex(tcp: Int, udp: Int, udp443: String): OutboundBean.MultiplexBean? {
+        // Zero shares the TCP pool. A negative XUDP limit must never opt into sharing.
+        if (udp > 0 || (udp == 0 && tcp > 0)) return OutboundBean.MultiplexBean(tcp, udp, udp443)
+        if (tcp == 0 && udp443 != "reject") return null
+
+        // Xray needs a pool to enforce UDP/443 rejection. Limit each carrier to one
+        // session and bypass it for permitted UDP/443, as the old handler did.
+        val policy = if (udp443 == "reject") "reject" else "skip"
+        return OutboundBean.MultiplexBean(tcp, 1, policy, xudpMaxReuseTimes = 1)
+    }
 
     /**
      * Configures transport settings for an outbound connection.
@@ -570,13 +563,13 @@ object CoreOutboundBuilder {
             }
 
             NetworkType.XHTTP.type -> {
-                val xhttpSetting = OutboundBean.StreamSettingsBean.XhttpSettingsBean()
-                xhttpSetting.host = host.orEmpty()
                 sni = host
-                xhttpSetting.path = path ?: "/"
-                xhttpSetting.mode = xhttpMode
-                xhttpSetting.extra = JsonUtil.parseString(xhttpExtra)
-                streamSettings.xhttpSettings = xhttpSetting
+                streamSettings.xhttpSettings = JsonObject().apply {
+                    addProperty("host", host.orEmpty())
+                    addProperty("path", path ?: "/")
+                    addProperty("mode", xhttpMode)
+                    add("extra", JsonUtil.parseString(xhttpExtra))
+                }
             }
 
             NetworkType.XDRIVE.type -> {
@@ -838,11 +831,11 @@ object CoreOutboundBuilder {
     }
 
     private fun getServerAddress(profileItem: ProfileItem): String {
-        if (Utils.isPureIpAddress(profileItem.server.orEmpty())) {
-            return profileItem.server.orEmpty()
-        }
+        val address = profileItem.server
+        require(!address.isNullOrBlank()) { "Missing settings.address for ${profileItem.configType}" }
+        if (Utils.isPureIpAddress(address)) return address
 
-        val domain = HttpUtil.toIdnDomain(profileItem.server.orEmpty())
+        val domain = HttpUtil.toIdnDomain(address)
         if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, AppConfig.DEFAULT_OUTBOUND_DOMAIN_RESOLVE_METHOD) != "2") {
             return domain
         }

@@ -116,23 +116,66 @@ class CoreOutboundBuilderXdriveTest {
     }
 
     @Test
-    fun xdriveMuxIsAlwaysEnabledWithAcceptedValues() {
+    fun xdriveKeepsMultiplexWithAcceptedValues() {
         assertEquals(
-            OutboundBean.MuxBean(enabled = true, concurrency = 16, xudpConcurrency = 4, xudpProxyUDP443 = "allow"),
-            CoreOutboundBuilder.buildXdriveMux("16", "4", "allow")
+            OutboundBean.MultiplexBean(16, 4, "allow"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = true, vision = false, "16", "4", "allow")
         )
         assertEquals(
-            OutboundBean.MuxBean(enabled = true, concurrency = 8, xudpConcurrency = 8, xudpProxyUDP443 = "reject"),
-            CoreOutboundBuilder.buildXdriveMux("-1", "-1", "skip")
+            OutboundBean.MultiplexBean(8, 8, "reject"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = true, vision = false, "-1", "-1", "skip")
         )
         assertEquals(
-            OutboundBean.MuxBean(enabled = true, concurrency = 8, xudpConcurrency = 0, xudpProxyUDP443 = "reject"),
-            CoreOutboundBuilder.buildXdriveMux(null, "0", null)
+            OutboundBean.MultiplexBean(8, 0, "reject"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = true, vision = false, null, "0", null)
         )
         assertEquals(
-            OutboundBean.MuxBean(enabled = true, concurrency = 8, xudpConcurrency = 8, xudpProxyUDP443 = "reject"),
-            CoreOutboundBuilder.buildXdriveMux("abc", "", "")
+            OutboundBean.MultiplexBean(8, 8, "reject"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = true, vision = false, "abc", "", "")
         )
+    }
+
+    @Test
+    fun vlessVisionCanUseXudpWithoutTcpMultiplex() {
+        assertEquals(
+            OutboundBean.MultiplexBean(0, 4, "skip"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = true, "8", "4", "skip")
+        )
+        assertNull(CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = true, "8", "-1", "allow"))
+    }
+
+    @Test
+    fun newLimitsAreLiteralAndNegativeXudpNeverSharesTcp() {
+        assertEquals(
+            OutboundBean.MultiplexBean(8, 0, "allow"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "8", "0", "allow")
+        )
+        assertEquals(
+            OutboundBean.MultiplexBean(8, 1, "skip", xudpMaxReuseTimes = 1),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "8", "-1", "allow")
+        )
+        assertEquals(
+            OutboundBean.MultiplexBean(0, 1, "reject", xudpMaxReuseTimes = 1),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = true, "8", "0", "reject")
+        )
+        assertNull(CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "0", "0", "skip"))
+    }
+
+    @Test
+    fun generatedOutboundWritesMultiplexUnderSettings() {
+        val outbound = OutboundBean(
+            protocol = "vmess",
+            settings = OutboundBean.OutSettingsBean(
+                multiplex = CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "0", "4", "allow")
+            )
+        )
+        val json = JsonParser.parseString(JsonUtil.toJson(outbound)).asJsonObject
+        val multiplex = json.getAsJsonObject("settings").getAsJsonObject("multiplex")
+        assertEquals(setOf("maxInnerConns", "xudpMaxInnerConns", "xudpProxyUDP443"), multiplex.keySet())
+        assertEquals(0, multiplex["maxInnerConns"].asInt)
+        assertEquals(4, multiplex["xudpMaxInnerConns"].asInt)
+        assertEquals("allow", multiplex["xudpProxyUDP443"].asString)
+        assertTrue(!json.has("mux"))
     }
 
     @Test

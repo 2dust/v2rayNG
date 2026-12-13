@@ -189,7 +189,7 @@
     <string name="title_mux_settings">د Mux تنظیمات</string>
     <string name="title_pref_mux_enabled">Mux فعالول</string>
     <string name="summary_pref_mux_enabled">ګړندی دی، خو ښايي اتصال بې ثباته کړي\nلاندې وټاکئ چې TCP، UDP او QUIC څنګه اداره شي</string>
-    <string name="title_pref_mux_concurrency">TCP اتصالونه (له -1 تر 1024 پورې)</string>
+    <string name="title_pref_mux_concurrency">TCP اتصالونه (له 0 تر 1024 پورې)</string>
     <string name="title_pref_mux_xudp_concurrency">XUDP اتصالونه (له -1 تر 1024 پورې)</string>
     <string name="title_pref_mux_xudp_quic">په mux تونل کې د QUIC اداره کول</string>
     <string-array name="mux_xudp_quic_entries">
