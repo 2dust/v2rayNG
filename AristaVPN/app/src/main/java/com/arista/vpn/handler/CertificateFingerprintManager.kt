@@ -9,7 +9,7 @@ import com.arista.vpn.util.HttpUtil
 import com.arista.vpn.util.JsonUtil
 import com.arista.vpn.util.LogUtil
 import com.arista.vpn.util.Utils
-import libv2ray.Libv2ray as NativeCore
+import aristacore.Aristacore as NativeCore
 
 object CertificateFingerprintManager {
     private const val TIMEOUT_MS = 5000L
