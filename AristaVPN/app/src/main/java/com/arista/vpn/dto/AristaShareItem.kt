@@ -36,10 +36,10 @@ data class AristaShareItem(
     val EchConfigList: String?,
     val VerifyPeerCertByName: String?,
     val Finalmask: String?,
-    val ProtoExtraObj: V2rayNProtocolExtraShareItem?,
-    val TransportExtraObj: V2rayNTransportExtraShareItem?,
+    val ProtoExtraObj: ProtocolExtraShareItem?,
+    val TransportExtraObj: TransportExtraShareItem?,
 ) {
-    data class V2rayNProtocolExtraShareItem(
+    data class ProtocolExtraShareItem(
         val AlterId: Int?,
         val VmessSecurity: String?,
         val Flow: String?,
@@ -62,7 +62,7 @@ data class AristaShareItem(
         val MultipleLoad: Int?,
     )
 
-    data class V2rayNTransportExtraShareItem(
+    data class TransportExtraShareItem(
         val RawHeaderType: String?,
         val Host: String?,
         val Path: String?,
