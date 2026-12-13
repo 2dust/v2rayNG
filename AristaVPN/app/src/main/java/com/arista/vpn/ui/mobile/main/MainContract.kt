@@ -79,7 +79,7 @@ sealed interface MainAction {
 }
 
 /**
- * Events received from background V2Ray Core and Test services
+ * Events received from background Xray Core and Test services
  */
 sealed class MainServiceEvent {
     data object StateRunning : MainServiceEvent()

@@ -15,7 +15,7 @@ import com.arista.vpn.core.LauncherManager
 class WidgetProvider : AppWidgetProvider() {
     /**
      * This method is called every time the widget is updated.
-     * It updates the widget background based on the V2Ray service running state.
+     * It updates the widget background based on the Xray service running state.
      *
      * @param context The Context in which the receiver is running.
      * @param appWidgetManager The AppWidgetManager instance.
@@ -27,12 +27,12 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     /**
-     * Updates the widget background based on whether the V2Ray service is running.
+     * Updates the widget background based on whether the Xray service is running.
      *
      * @param context The Context in which the receiver is running.
      * @param appWidgetManager The AppWidgetManager instance.
      * @param appWidgetIds The appWidgetIds for which an update is needed.
-     * @param isRunning Boolean indicating if the V2Ray service is running.
+     * @param isRunning Boolean indicating if the Xray service is running.
      */
     private fun updateWidgetBackground(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray, isRunning: Boolean) {
         val remoteViews = RemoteViews(context.packageName, R.layout.widget_switch)
@@ -60,7 +60,7 @@ class WidgetProvider : AppWidgetProvider() {
 
     /**
      * This method is called when the BroadcastReceiver is receiving an Intent broadcast.
-     * It handles widget click actions and updates the widget background based on the V2Ray service state.
+     * It handles widget click actions and updates the widget background based on the Xray service state.
      *
      * @param context The Context in which the receiver is running.
      * @param intent The Intent being received.

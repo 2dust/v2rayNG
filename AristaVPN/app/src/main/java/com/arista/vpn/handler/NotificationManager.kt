@@ -79,15 +79,15 @@ object NotificationManager {
         val startMainIntent = Intent(service, MainActivity::class.java)
         val contentPendingIntent = PendingIntent.getActivity(service, NOTIFICATION_PENDING_INTENT_CONTENT, startMainIntent, flags)
 
-        val stopV2RayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
-        stopV2RayIntent.`package` = AppConfig.ANG_PACKAGE
-        stopV2RayIntent.putExtra("key", AppConfig.MSG_STATE_STOP)
-        val stopV2RayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_STOP_V2RAY, stopV2RayIntent, flags)
+        val stopXrayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
+        stopXrayIntent.`package` = AppConfig.ANG_PACKAGE
+        stopXrayIntent.putExtra("key", AppConfig.MSG_STATE_STOP)
+        val stopXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_STOP_V2RAY, stopXrayIntent, flags)
 
-        val restartV2RayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
-        restartV2RayIntent.`package` = AppConfig.ANG_PACKAGE
-        restartV2RayIntent.putExtra("key", AppConfig.MSG_STATE_RESTART)
-        val restartV2RayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_RESTART_V2RAY, restartV2RayIntent, flags)
+        val restartXrayIntent = Intent(AppConfig.BROADCAST_ACTION_SERVICE)
+        restartXrayIntent.`package` = AppConfig.ANG_PACKAGE
+        restartXrayIntent.putExtra("key", AppConfig.MSG_STATE_RESTART)
+        val restartXrayPendingIntent = PendingIntent.getBroadcast(service, NOTIFICATION_PENDING_INTENT_RESTART_V2RAY, restartXrayIntent, flags)
 
         val channelId =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -109,12 +109,12 @@ object NotificationManager {
             .addAction(
                 R.drawable.ic_delete_24dp,
                 service.getString(R.string.notification_action_stop_v2ray),
-                stopV2RayPendingIntent
+                stopXrayPendingIntent
             )
             .addAction(
                 R.drawable.ic_restore_24dp,
                 service.getString(R.string.title_service_restart),
-                restartV2RayPendingIntent
+                restartXrayPendingIntent
             )
 
         //mBuilder?.setDefaults(NotificationCompat.FLAG_ONLY_ALERT_ONCE)

@@ -13,7 +13,7 @@ class TaskerReceiver : BroadcastReceiver() {
     /**
      * This method is called when the BroadcastReceiver is receiving an Intent broadcast.
      * It retrieves the bundle from the intent and checks the switch and guid values.
-     * Depending on the switch value, it starts or stops the V2Ray service.
+     * Depending on the switch value, it starts or stops the Xray service.
      *
      * @param context The Context in which the receiver is running.
      * @param intent The Intent being received.

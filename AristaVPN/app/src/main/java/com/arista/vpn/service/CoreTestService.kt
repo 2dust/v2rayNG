@@ -49,7 +49,7 @@ class CoreTestService : Service() {
     }
 
     /**
-     * Initializes the V2Ray environment.
+     * Initializes the Xray environment.
      */
     override fun onCreate() {
         super.onCreate()

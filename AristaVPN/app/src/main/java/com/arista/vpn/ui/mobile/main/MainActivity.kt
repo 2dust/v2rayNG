@@ -55,7 +55,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private val requestVpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) startV2Ray() else mainViewModel.onAutoConnectPermissionDenied()
+            if (it.resultCode == RESULT_OK) startXray() else mainViewModel.onAutoConnectPermissionDenied()
         }
 
     private val profileEditorLauncher =
@@ -186,11 +186,11 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun requestServiceStart() {
         if (!SettingsManager.isVpnMode()) {
-            startV2Ray()
+            startXray()
             return
         }
         val intent = VpnService.prepare(this)
-        if (intent == null) startV2Ray() else requestVpnPermission.launch(intent)
+        if (intent == null) startXray() else requestVpnPermission.launch(intent)
     }
 
     private fun handleLayoutTestClick() {
@@ -199,7 +199,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
     }
 
-    private fun startV2Ray() {
+    private fun startXray() {
         if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
             toast(R.string.title_file_chooser)
             return

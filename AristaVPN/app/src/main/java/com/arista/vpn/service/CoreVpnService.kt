@@ -48,7 +48,7 @@ class CoreVpnService : VpnService(), ServiceControl {
     }
 
 //    override fun onLowMemory() {
-//        stopV2Ray()
+//        stopXray()
 //        super.onLowMemory()
 //    }
 
@@ -235,7 +235,7 @@ class CoreVpnService : VpnService(), ServiceControl {
             }
         }
 
-        //builder.setSession(V2RayServiceManager.getRunningServerName())
+        //builder.setSession(XrayServiceManager.getRunningServerName())
     }
 
     /**

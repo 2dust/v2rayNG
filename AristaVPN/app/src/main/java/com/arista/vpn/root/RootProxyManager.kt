@@ -416,7 +416,7 @@ object RootProxyManager {
     /**
      * Route Wi-Fi-hotspot / USB-tethered clients through the tun as well (ipv4).
      * Best-effort: wrapped in `set +e` so a failure here never breaks the working proxy.
-     * Mirrors Magic_V2Ray's hotspot rules (FORWARD accept, DNS DNAT, source-based policy
+     * Mirrors Magic_Xray's hotspot rules (FORWARD accept, DNS DNAT, source-based policy
      * routing for private client ranges, MSS clamp).
      */
     private fun buildLanShareSetup(captureDeviceTraffic: Boolean, ipv6: Boolean): String {
@@ -468,7 +468,7 @@ object RootProxyManager {
             // ---------------------------------------------------------- IPv6 clients
             // Tethered/hotspot clients get a native (RA-assigned) global IPv6. The IPv4 rules
             // above don't touch it, so it egresses the upstream interface directly, bypassing
-            // the proxy = IPv6 leak. Handle it explicitly (mirrors vincentng295/Magic_V2Ray
+            // the proxy = IPv6 leak. Handle it explicitly (mirrors vincentng295/Magic_Xray
             // cae4f7f): route it through the tun when v6 is enabled, reject it when it isn't.
             appendLine("ip6tables -N $v6fwd 2>/dev/null || true")
             appendLine("ip6tables -F $v6fwd")

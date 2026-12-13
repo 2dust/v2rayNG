@@ -14,7 +14,7 @@ class BootReceiver : BroadcastReceiver() {
     /**
      * This method is called when the BroadcastReceiver is receiving an Intent broadcast.
      * It handles BOOT_COMPLETED, LOCKED_BOOT_COMPLETED, and MY_PACKAGE_REPLACED.
-     * If the conditions are met, it starts the V2Ray service.
+     * If the conditions are met, it starts the Xray service.
      *
      * @param context The Context in which the receiver is running.
      * @param intent The Intent being received.
@@ -55,7 +55,7 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
 
-        LogUtil.i(AppConfig.TAG, "BootReceiver: Starting V2Ray service")
+        LogUtil.i(AppConfig.TAG, "BootReceiver: Starting Xray service")
         LauncherManager.startService(context)
         SubscriptionUpdater.sync(context)
     }

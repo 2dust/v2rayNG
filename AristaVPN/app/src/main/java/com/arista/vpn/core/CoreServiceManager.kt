@@ -72,7 +72,7 @@ object CoreServiceManager {
         }
 
     /**
-     * Checks if the V2Ray service is running.
+     * Checks if the Xray service is running.
      * @return True if the service is running, false otherwise.
      */
     fun isRunning() = coreController.isRunning
@@ -86,7 +86,7 @@ object CoreServiceManager {
     /**
      * Refer to the official documentation for [registerReceiver](https://developer.android.com/reference/androidx/core/content/ContextCompat#registerReceiver(android.content.Context,android.content.BroadcastReceiver,android.content.IntentFilter,int):
      * `registerReceiver(Context, BroadcastReceiver, IntentFilter, int)`.
-     * Starts the V2Ray core service.
+     * Starts the Xray core service.
      */
     fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
         if (isRunning()) {
@@ -134,7 +134,7 @@ object CoreServiceManager {
         val result = CoreConfigManager.getAristaConfig(service, guid)
         LogUtil.d(AppConfig.TAG, result.content)
         if (!result.status) {
-            error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
+            error(result.errorMessage.ifBlank { "Failed to get Xray config" })
         }
 
         currentConfig = config
@@ -185,7 +185,7 @@ object CoreServiceManager {
     }
 
     /**
-     * Stops the V2Ray core service.
+     * Stops the Xray core service.
      * Unregisters broadcast receivers, stops notifications, and shuts down plugins.
      * @return True if the core was stopped successfully, false otherwise.
      */
@@ -212,7 +212,7 @@ object CoreServiceManager {
                     coreController.stopLoop()
                     completeStop()
                 } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop V2Ray loop", e)
+                    LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop Xray loop", e)
                     MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_FAILURE, e.message.orEmpty())
                 }
             }
@@ -323,7 +323,7 @@ object CoreServiceManager {
     }
 
     /**
-     * Measures the connection delay for the current V2Ray configuration.
+     * Measures the connection delay for the current Xray configuration.
      * Tests with primary URL first, then falls back to alternative URL if needed.
      * Also fetches remote IP information if the delay test was successful.
      */
@@ -404,12 +404,12 @@ object CoreServiceManager {
     }
 
     /**
-     * Core callback handler implementation for handling V2Ray core events.
+     * Core callback handler implementation for handling Xray core events.
      * Handles startup, shutdown, socket protection, and status emission.
      */
     private class CoreCallback : CoreCallbackHandler {
         /**
-         * Called when V2Ray core starts up.
+         * Called when Xray core starts up.
          * @return 0 for success, any other value for failure.
          */
         override fun startup(): Long {
@@ -418,7 +418,7 @@ object CoreServiceManager {
         }
 
         /**
-         * Called when V2Ray core shuts down.
+         * Called when Xray core shuts down.
          * @return 0 for success, any other value for failure.
          */
         override fun shutdown(): Long {
@@ -427,7 +427,7 @@ object CoreServiceManager {
         }
 
         /**
-         * Called when V2Ray core emits status information.
+         * Called when Xray core emits status information.
          * @param l Status code.
          * @param s Status message.
          * @return Always returns 0.

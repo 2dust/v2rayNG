@@ -11,16 +11,16 @@ import libv2ray.Libv2ray
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * V2Ray Native Library Manager
+ * Xray Native Library Manager
  *
  * Thread-safe singleton wrapper for Libv2ray native methods.
- * Provides initialization protection and unified API for V2Ray core operations.
+ * Provides initialization protection and unified API for Xray core operations.
  */
 object CoreNativeManager {
     private val initialized = AtomicBoolean(false)
 
     /**
-     * Initialize V2Ray core environment.
+     * Initialize Xray core environment.
      * This method is thread-safe and ensures initialization happens only once.
      * Subsequent calls will be ignored silently.
      *
@@ -32,14 +32,14 @@ object CoreNativeManager {
                 val assetPath = Utils.userAssetPath(context)
                 val deviceId = Utils.getDeviceIdForXUDPBaseKey()
                 Libv2ray.initCoreEnv(assetPath, deviceId)
-                LogUtil.i(AppConfig.TAG, "V2Ray core environment initialized successfully")
+                LogUtil.i(AppConfig.TAG, "Xray core environment initialized successfully")
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to initialize V2Ray core environment", e)
+                LogUtil.e(AppConfig.TAG, "Failed to initialize Xray core environment", e)
                 initialized.set(false)
                 throw e
             }
         } else {
-            LogUtil.d(AppConfig.TAG, "V2Ray core environment already initialized, skipping")
+            LogUtil.d(AppConfig.TAG, "Xray core environment already initialized, skipping")
         }
     }
 
@@ -54,15 +54,15 @@ object CoreNativeManager {
 
 
     /**
-     * Get V2Ray core version.
+     * Get Xray core version.
      *
-     * @return Version string of the V2Ray core
+     * @return Version string of the Xray core
      */
     fun getLibVersion(): String {
         return try {
             Libv2ray.checkVersionX()
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to check V2Ray version", e)
+            LogUtil.e(AppConfig.TAG, "Failed to check Xray version", e)
             "Unknown"
         }
     }
