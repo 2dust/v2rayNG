@@ -32,7 +32,7 @@ mkdir -p "$(dirname "$OUTPUT")"
 (
   cd "$SOURCE_DIR"
   gomobile bind -v -androidapi 24 -trimpath \
-    -ldflags='-s -w -buildid= -checklinkname=0' \
+    -javapkg com.arista.nativecore -ldflags='-s -w -buildid= -checklinkname=0' \
     -o "$OUTPUT" ./
 )
 
@@ -41,13 +41,13 @@ unzip -p "$OUTPUT" classes.jar > "$RUNNER_TEMP/arista-native-classes.jar"
 jar tf "$RUNNER_TEMP/arista-native-classes.jar" > "$RUNNER_TEMP/arista-native-classes.txt"
 
 for class_name in Aristacore CoreController CoreCallbackHandler ProcessFinder; do
-  if ! grep -Fxq "aristacore/${class_name}.class" "$RUNNER_TEMP/arista-native-classes.txt"; then
+  if ! grep -Fxq "com/arista/nativecore/aristacore/${class_name}.class" "$RUNNER_TEMP/arista-native-classes.txt"; then
     echo "::error::Expected generated API class is missing: ${class_name}"
     exit 1
   fi
 done
 
-if ! grep -q '^aristacore/' "$RUNNER_TEMP/arista-native-classes.txt"; then
+if ! grep -q '^com/arista/nativecore/aristacore/' "$RUNNER_TEMP/arista-native-classes.txt"; then
   echo "::error::The generated AAR does not expose the new native package."
   exit 1
 fi
