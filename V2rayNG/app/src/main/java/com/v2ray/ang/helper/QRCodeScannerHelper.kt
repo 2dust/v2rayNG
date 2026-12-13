@@ -1,11 +1,18 @@
 package com.v2ray.ang.helper
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.contract.ActivityResultContract
 import com.v2ray.ang.ui.mobile.ScannerActivity
+
+internal class QRCodeScanContract : ActivityResultContract<Unit, String?>() {
+    override fun createIntent(context: Context, input: Unit) = Intent(context, ScannerActivity::class.java)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): String? =
+        if (resultCode == Activity.RESULT_OK) intent?.getStringExtra(ScannerActivity.SCAN_RESULT) else null
+}
 
 /**
  * Helper for scanning QR codes.
@@ -13,19 +20,13 @@ import com.v2ray.ang.ui.mobile.ScannerActivity
  * This class encapsulates the logic for launching the QR code scanner activity
  * and handling the scan result.
  */
-class QRCodeScannerHelper(private val activity: ComponentActivity) {
+class QRCodeScannerHelper(activity: ComponentActivity) {
     private var scanCallback: ((String?) -> Unit)? = null
 
-    private val scanLauncher: ActivityResultLauncher<Intent> =
-        activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            if (result.resultCode == Activity.RESULT_OK) {
-                val scanResult = result.data?.getStringExtra("SCAN_RESULT")
-                scanCallback?.invoke(scanResult)
-            } else {
-                scanCallback?.invoke(null)
-            }
-            scanCallback = null
-        }
+    private val scanLauncher = activity.registerForActivityResult(QRCodeScanContract()) { result ->
+        scanCallback?.invoke(result)
+        scanCallback = null
+    }
 
     /**
      * Launch the QR code scanner activity.
@@ -34,6 +35,6 @@ class QRCodeScannerHelper(private val activity: ComponentActivity) {
      */
     fun launch(onResult: (String?) -> Unit) {
         scanCallback = onResult
-        scanLauncher.launch(Intent(activity, ScannerActivity::class.java))
+        scanLauncher.launch(Unit)
     }
 }
