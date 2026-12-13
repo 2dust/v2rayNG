@@ -104,7 +104,7 @@ fun SettingsScreen(
     var vpnMtu by rememberMmkvString(AppConfig.PREF_VPN_MTU, "")
 
     var mux by rememberMmkvBool(AppConfig.PREF_MUX_ENABLED, false)
-    var muxConcurrency by rememberMmkvString(AppConfig.PREF_MUX_CONCURRENCY, "8")
+    var muxConcurrency by rememberMmkvString(AppConfig.PREF_MUX_MAX_INNER_CONNS, AppConfig.DEFAULT_MUX_MAX_INNER_CONNS)
     var muxXudpConcurrency by rememberMmkvString(AppConfig.PREF_MUX_XUDP_CONCURRENCY, AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY)
     var muxXudpQuic by rememberMmkvString(AppConfig.PREF_MUX_XUDP_QUIC, "reject")
 
@@ -172,7 +172,6 @@ fun SettingsScreen(
     val hevTunEnabled = isVpn && useHevTun
     val localProxyForced = hevTunEnabled
     val effectiveLocalProxy = enableLocalProxy || localProxyForced
-    val muxXudpConcurrencyInt = muxXudpConcurrency.toIntOrNull() ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
 
     val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     LaunchedEffect(dynamicColorSupported) {
@@ -531,21 +530,24 @@ fun SettingsScreen(
                     value = muxConcurrency,
                     enabled = mux,
                     keyboardNumber = true,
-                    onValueChanged = { muxConcurrency = it }
+                    onValueChanged = {
+                        viewModel.validateMuxConcurrency(it, xudp = false)?.let { value -> muxConcurrency = value }
+                    }
                 )
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_mux_xudp_concurrency),
                     value = muxXudpConcurrency,
                     enabled = mux,
-                    keyboardNumber = true,
-                    onValueChanged = { muxXudpConcurrency = it }
+                    onValueChanged = {
+                        viewModel.validateMuxConcurrency(it, xudp = true)?.let { value -> muxXudpConcurrency = value }
+                    }
                 )
                 SettingsListItem(
                     title = stringResource(R.string.title_pref_mux_xudp_quic),
                     entries = xudpQuicEntries,
                     values = xudpQuicValues,
                     selectedValue = muxXudpQuic,
-                    enabled = mux && muxXudpConcurrencyInt >= 0,
+                    enabled = mux,
                     onSelected = { muxXudpQuic = it }
                 )
             }

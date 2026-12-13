@@ -8,6 +8,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.WebDavManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
@@ -234,6 +235,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                 }
 
                 val count = MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                if (count > 0) SettingsManager.migrateMuxConcurrency()
                 SettingsChangeManager.makeSetupGroupTab()
                 SettingsChangeManager.makeRestartService()
                 count > 0

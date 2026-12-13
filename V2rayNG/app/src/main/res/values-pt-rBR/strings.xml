@@ -210,7 +210,7 @@
     <string name="title_mux_settings">Configurações de Mux</string>
     <string name="title_pref_mux_enabled">Ativar Mux</string>
     <string name="summary_pref_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo como lidar com TCP, UDP e QUIC</string>
-    <string name="title_pref_mux_concurrency">Conexões TCP (intervalo de -1 a 1024)</string>
+    <string name="title_pref_mux_concurrency">Conexões TCP (intervalo de 0 a 1024)</string>
     <string name="title_pref_mux_xudp_concurrency">Conexões XUDP (intervalo de -1 a 1024)</string>
     <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
     <string-array name="mux_xudp_quic_entries">

@@ -46,7 +46,7 @@ object CoreOutboundBuilder {
         settings.multiplex = buildMultiplex(
             xdrive = xdrive,
             vision = !settings.flow.isNullOrEmpty(),
-            concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_CONCURRENCY),
+            concurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_MAX_INNER_CONNS),
             xudpConcurrency = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_CONCURRENCY),
             xudpProxyUDP443 = MmkvManager.decodeSettingsString(AppConfig.PREF_MUX_XUDP_QUIC)
         )
@@ -423,25 +423,35 @@ object CoreOutboundBuilder {
         xudpConcurrency: String?,
         xudpProxyUDP443: String?,
     ): OutboundBean.MultiplexBean? {
-        val tcp = concurrency?.trim()?.toShortOrNull()?.toInt() ?: 8
+        val defaultTcp = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
         val defaultXudp = AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
+        val tcp = concurrency?.trim()?.toShortOrNull()?.toInt() ?: defaultTcp
         val udp = xudpConcurrency?.trim()?.toShortOrNull()?.toInt() ?: defaultXudp
-        val maxInnerConns = when {
-            xdrive && tcp <= 0 -> 8
-            vision -> 0
-            tcp == 0 -> 128 // The old core used its default TCP pool for zero.
-            else -> tcp.coerceAtLeast(0)
-        }
-        // With no separate XUDP pool the new core shares the TCP pool, if present.
-        val xudpMaxInnerConns = if (xdrive && udp < 0) defaultXudp else udp.coerceAtLeast(0)
-        if (maxInnerConns == 0 && xudpMaxInnerConns == 0) return null
-
         val udp443 = when (xudpProxyUDP443) {
             "allow" -> "allow"
             "skip" -> if (xdrive) "reject" else "skip"
             else -> "reject"
         }
-        return OutboundBean.MultiplexBean(maxInnerConns, xudpMaxInnerConns, udp443)
+        return buildMultiplex(
+            tcp = when {
+                xdrive && tcp <= 0 -> defaultTcp
+                vision -> 0
+                else -> tcp.coerceAtLeast(0)
+            },
+            udp = if (xdrive && udp < 0) defaultXudp else udp,
+            udp443 = udp443
+        )
+    }
+
+    internal fun buildMultiplex(tcp: Int, udp: Int, udp443: String): OutboundBean.MultiplexBean? {
+        // Zero shares the TCP pool. A negative XUDP limit must never opt into sharing.
+        if (udp > 0 || (udp == 0 && tcp > 0)) return OutboundBean.MultiplexBean(tcp, udp, udp443)
+        if (tcp == 0 && udp443 != "reject") return null
+
+        // Xray needs a pool to enforce UDP/443 rejection. Limit each carrier to one
+        // session and bypass it for permitted UDP/443, as the old handler did.
+        val policy = if (udp443 == "reject") "reject" else "skip"
+        return OutboundBean.MultiplexBean(tcp, 1, policy, xudpMaxReuseTimes = 1)
     }
 
     /**

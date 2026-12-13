@@ -1,10 +1,19 @@
 package com.v2ray.ang.core
 
 import com.google.gson.JsonObject
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.util.JsonUtil
 
 /** Translate legacy custom JSON before the typed model or Xray can discard its fields. */
 internal object OutboundConfigMigration {
+    fun tcpPreference(legacy: String?): String {
+        val limit = legacy?.trim()?.toShortOrNull() ?: return AppConfig.DEFAULT_MUX_MAX_INNER_CONNS
+        return legacyTcpLimit(limit.toInt()).toString()
+    }
+
+    // The legacy outbound handler raised every non-negative TCP limit below 128 to 128.
+    private fun legacyTcpLimit(concurrency: Int): Int = if (concurrency < 0) 0 else concurrency.coerceAtLeast(128)
+
     fun parseConfig(raw: String): JsonObject? {
         val config = JsonUtil.parseString(raw) ?: return null
         config["outbounds"]?.takeIf { it.isJsonArray }?.asJsonArray?.forEach {
@@ -44,17 +53,20 @@ internal object OutboundConfigMigration {
         }
 
         val mux = outbound.remove("mux")?.takeIf { it.isJsonObject }?.asJsonObject ?: return
-        if (key != "vnext" || settings.has("multiplex")) return
-        if (mux["enabled"]?.takeIf { it.isJsonPrimitive }?.asBoolean != true) return
-        val tcp = mux.poolSize("concurrency").let { if (it == 0) 128 else it.coerceAtLeast(0) }
-        val udp = mux.poolSize("xudpConcurrency").coerceAtLeast(0)
-        if (tcp == 0 && udp == 0) return
-
-        settings.add("multiplex", JsonObject().apply {
-            addProperty("maxInnerConns", tcp)
-            addProperty("xudpMaxInnerConns", udp)
-            mux["xudpProxyUDP443"]?.let { add("xudpProxyUDP443", it) }
-        })
+        if (key != "vnext" || settings["multiplex"]?.isJsonNull == false) return
+        val enabled = mux["enabled"]?.takeUnless { it.isJsonNull } ?: return
+        require(enabled.isJsonPrimitive && enabled.asJsonPrimitive.isBoolean) { "Invalid legacy mux enabled" }
+        if (!enabled.asBoolean) return
+        val policy = mux["xudpProxyUDP443"]?.takeUnless { it.isJsonNull }
+        require(policy == null || policy.isJsonPrimitive) { "Invalid legacy mux xudpProxyUDP443" }
+        val udp443 = policy?.asString.orEmpty().ifEmpty { "reject" }
+        require(udp443 in setOf("reject", "allow", "skip")) { "Invalid legacy mux xudpProxyUDP443" }
+        val multiplex = CoreOutboundBuilder.buildMultiplex(
+            tcp = legacyTcpLimit(mux.poolSize("concurrency")),
+            udp = mux.poolSize("xudpConcurrency"),
+            udp443 = udp443
+        ) ?: return
+        settings.add("multiplex", JsonUtil.toJsonTree(multiplex))
     }
 
     private fun JsonObject.singleObject(key: String, optional: Boolean = false): JsonObject {
@@ -71,6 +83,10 @@ internal object OutboundConfigMigration {
         val value = get(key)?.takeUnless { it.isJsonNull } ?: return 0
         require(value.isJsonPrimitive && value.asJsonPrimitive.isNumber) { "Invalid legacy mux $key" }
         // Array imports can reserialize integer values as e.g. 8.0.
-        return value.asBigDecimal.shortValueExact().toInt()
+        return try {
+            value.asBigDecimal.shortValueExact().toInt()
+        } catch (e: ArithmeticException) {
+            throw IllegalArgumentException("Invalid legacy mux $key", e)
+        }
     }
 }

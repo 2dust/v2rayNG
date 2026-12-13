@@ -145,6 +145,23 @@ class CoreOutboundBuilderXdriveTest {
     }
 
     @Test
+    fun newLimitsAreLiteralAndNegativeXudpNeverSharesTcp() {
+        assertEquals(
+            OutboundBean.MultiplexBean(8, 0, "allow"),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "8", "0", "allow")
+        )
+        assertEquals(
+            OutboundBean.MultiplexBean(8, 1, "skip", xudpMaxReuseTimes = 1),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "8", "-1", "allow")
+        )
+        assertEquals(
+            OutboundBean.MultiplexBean(0, 1, "reject", xudpMaxReuseTimes = 1),
+            CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = true, "8", "0", "reject")
+        )
+        assertNull(CoreOutboundBuilder.buildMultiplex(xdrive = false, vision = false, "0", "0", "skip"))
+    }
+
+    @Test
     fun generatedOutboundWritesMultiplexUnderSettings() {
         val outbound = OutboundBean(
             protocol = "vmess",
@@ -155,7 +172,7 @@ class CoreOutboundBuilderXdriveTest {
         val json = JsonParser.parseString(JsonUtil.toJson(outbound)).asJsonObject
         val multiplex = json.getAsJsonObject("settings").getAsJsonObject("multiplex")
         assertEquals(setOf("maxInnerConns", "xudpMaxInnerConns", "xudpProxyUDP443"), multiplex.keySet())
-        assertEquals(128, multiplex["maxInnerConns"].asInt)
+        assertEquals(0, multiplex["maxInnerConns"].asInt)
         assertEquals(4, multiplex["xudpMaxInnerConns"].asInt)
         assertEquals("allow", multiplex["xudpProxyUDP443"].asString)
         assertTrue(!json.has("mux"))

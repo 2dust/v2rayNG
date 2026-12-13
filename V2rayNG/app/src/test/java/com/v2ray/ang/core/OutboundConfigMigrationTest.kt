@@ -73,9 +73,9 @@ class OutboundConfigMigrationTest {
     }
 
     @Test
-    fun legacyMuxWithDisabledPoolsIsOmitted() {
+    fun disabledMuxAndUnpooledDirectTrafficNeedNoMultiplex() {
         for (mux in listOf("""{"enabled":false,"concurrency":8}""",
-            """{"enabled":true,"concurrency":-1,"xudpConcurrency":-1}""")) {
+            """{"enabled":true,"concurrency":-1,"xudpConcurrency":-1,"xudpProxyUDP443":"allow"}""")) {
             val outbound = OutboundConfigMigration.parseOutbound(
                 """{"protocol":"vmess","settings":{"address":"192.0.2.10","port":443},"mux":$mux}"""
             )
@@ -122,15 +122,82 @@ class OutboundConfigMigrationTest {
     }
 
     @Test
+    fun freshDefaultIsLiteralButAnExistingDefaultKeepsItsEffectiveLimit() {
+        for (legacy in listOf(null, "", "garbage", "32768")) {
+            assertEquals("8", OutboundConfigMigration.tcpPreference(legacy))
+        }
+        assertEquals("128", OutboundConfigMigration.tcpPreference("8"))
+        assertEquals("128", OutboundConfigMigration.tcpPreference("0"))
+        assertEquals("0", OutboundConfigMigration.tcpPreference("-1"))
+        assertEquals("256", OutboundConfigMigration.tcpPreference(" 256 "))
+    }
+
+    @Test
+    fun legacyTcpLimitsMatchTheReleasedHandlerAndMigrateOnlyOnce() {
+        val limits = mapOf(null to 128, -1 to 0, 0 to 128, 8 to 128, 127 to 128, 128 to 128, 129 to 129, 1024 to 1024)
+        for ((legacy, expected) in limits) {
+            val field = legacy?.let { ""","concurrency":$it""" }.orEmpty()
+            val raw = """{"protocol":"vless","settings":{"address":"localhost","port":443},
+                "mux":{"enabled":true,"xudpConcurrency":4$field}}"""
+            val migrated = OutboundConfigMigration.parseOutbound(raw)
+            val mux = migrated.getAsJsonObject("settings").getAsJsonObject("multiplex")
+            assertEquals(expected, mux["maxInnerConns"].asInt, "legacy concurrency=$legacy")
+            assertEquals(4, mux["xudpMaxInnerConns"].asInt)
+            assertEquals(migrated, OutboundConfigMigration.parseOutbound(migrated.toString()))
+        }
+    }
+
+    @Test
+    fun legacyZeroSharesTcpButNoPoolStillEnforcesDefaultUdp443Rejection() {
+        for (tcp in listOf(8, -1)) {
+            val raw = """{"outbounds":[{"protocol":"vmess","settings":{"address":"localhost","port":443},
+                "mux":{"enabled":true,"concurrency":$tcp}}]}"""
+            val config = requireNotNull(OutboundConfigMigration.parseConfig(raw))
+            val settings = config.getAsJsonArray("outbounds")[0].asJsonObject.getAsJsonObject("settings")
+            val expected = if (tcp == 8) {
+                """{"maxInnerConns":128,"xudpMaxInnerConns":0,"xudpProxyUDP443":"reject"}"""
+            } else {
+                """{"maxInnerConns":0,"xudpMaxInnerConns":1,"xudpMaxReuseTimes":1,"xudpProxyUDP443":"reject"}"""
+            }
+            assertEquals(JsonParser.parseString(expected), settings["multiplex"])
+        }
+    }
+
+    @Test
     fun numericLimitsFromAnImportedConfigArrayRemainIntegers() {
         val outbound = OutboundConfigMigration.parseOutbound(
             """{"protocol":"vmess","settings":{"address":"localhost","port":443},
                 "mux":{"enabled":true,"concurrency":16.0,"xudpConcurrency":-1.0,"xudpProxyUDP443":"reject"}}"""
         )
         assertEquals(
-            JsonParser.parseString("""{"maxInnerConns":16,"xudpMaxInnerConns":0,"xudpProxyUDP443":"reject"}"""),
+            JsonParser.parseString("""{"maxInnerConns":128,"xudpMaxInnerConns":1,"xudpMaxReuseTimes":1,"xudpProxyUDP443":"reject"}"""),
             outbound.getAsJsonObject("settings")["multiplex"]
         )
+    }
+
+    @Test
+    fun legacyMuxStillAppliesWhenNativeMultiplexIsNull() {
+        val raw = """{"protocol":"vmess","settings":{"address":"localhost","port":443,"multiplex":null},
+            "mux":{"enabled":true,"concurrency":8,"xudpConcurrency":-1,"xudpProxyUDP443":"allow"}}"""
+        val settings = OutboundConfigMigration.parseOutbound(raw).getAsJsonObject("settings")
+        assertEquals(
+            JsonParser.parseString("""{"maxInnerConns":128,"xudpMaxInnerConns":1,"xudpMaxReuseTimes":1,"xudpProxyUDP443":"skip"}"""),
+            settings["multiplex"]
+        )
+    }
+
+    @Test
+    fun invalidLegacyMuxIsNotSilentlyEnabledOrRounded() {
+        for (mux in listOf(
+            """{"enabled":"true"}""",
+            """{"enabled":true,"concurrency":8.5}""",
+            """{"enabled":true,"xudpConcurrency":32768}""",
+            """{"enabled":true,"xudpProxyUDP443":"invalid"}""",
+        )) {
+            assertThrows(IllegalArgumentException::class.java) {
+                OutboundConfigMigration.parseOutbound("""{"protocol":"vless","settings":{"address":"localhost"},"mux":$mux}""")
+            }
+        }
     }
 
     @Test
