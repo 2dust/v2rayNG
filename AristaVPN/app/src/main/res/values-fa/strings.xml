@@ -623,4 +623,6 @@
     <string name="arista_status_connecting_attempt">در حال اتصال به سرور %1$d از %2$d…</string>
     <string name="arista_status_testing_connection">کانفیگ‌ها اضافه شدند؛ در حال آزمایش کیفیت اتصال…</string>
     <string name="arista_live_speed">آپلود %1$s   دانلود %2$s</string>
+    <string name="arista_download_no_configs">کانفیگی دریافت نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.</string>
+    <string name="arista_download_cached">دریافت از شبکه ناموفق بود؛ از کانفیگ‌های ذخیره‌شده استفاده می‌شود.</string>
 </resources>
