@@ -6,6 +6,7 @@ on:
       - arista-vpn-redesign
     paths:
       - ".github/workflows/arista-vpn-namespace-migration.yml"
+      - ".github/scripts/arista-vpn-namespace-migration.sh"
   workflow_dispatch:
 
 permissions:
