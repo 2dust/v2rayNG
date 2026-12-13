@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">AristaVPN</string>
     <string name="app_widget_name">开关</string>
     <string name="app_tile_name">开关</string>
     <string name="app_tile_first_use">初次使用此功能请先用 APP 添加配置</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">请下拉刷新!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">v2rayNG 服务</string>
+    <string name="notification_channel_service">AristaVPN 服务</string>
     <string name="notification_channel_subscription_updates">订阅更新</string>
     <string name="notification_channel_connection_checks">连接检查</string>
     <string name="notification_action_stop_v2ray">停止</string>
@@ -151,7 +151,7 @@
     <string name="server_lab_pinned_ca256">证书指纹 (SHA-256)</string>
     <string name="server_lab_browser_dialer">启用 Browser Dialer</string>
     <string name="server_lab_browser_dialer_tip">仅支持 xhttp（packet-up）和 ws 出站；TLS 相关设置可能会被忽略或产生冲突</string>
-    <string name="toast_allow_insecure_deprecated">当前节点使用未加密连接，您的通信可能被威权政府控制的网络中间设施直接查看。\n出于安全考虑，此类节点无法使用 26.2.6+ 版本的 Xray 核心连接。\n如为自建节点，请启用 TLS 等安全加密，或固定证书 pinnedCA256。\n如节点由服务商提供，请联系服务商完成技术升级。若服务商拒绝配合，建议改用更重视用户安全的服务商。\n更多信息请访问 https://github.com/2dust/v2rayN/discussions/9460</string>
+    <string name="toast_allow_insecure_deprecated">当前节点使用未加密连接，您的通信可能被威权政府控制的网络中间设施直接查看。\n出于安全考虑，此类节点无法使用 26.2.6+ 版本的 Xray 核心连接。\n如为自建节点，请启用 TLS 等安全加密，或固定证书 pinnedCA256。\n如节点由服务商提供，请联系服务商完成技术升级。若服务商拒绝配合，建议改用更重视用户安全的服务商。\n更多信息请访问 https://t.me/aristapanel</string>
     <string name="pinned_ca256_action_fetch">获取证书指纹</string>
     <string name="toast_fetch_cert_sha256_success">证书指纹获取成功</string>
     <string name="toast_fetch_cert_sha256_failed">获取证书指纹失败</string>
