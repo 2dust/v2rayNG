@@ -637,8 +637,7 @@ private fun AristaHomeHero(
                 }
                 androidx.compose.material3.Icon(
                     painter = painterResource(
-                        if (isConnected) com.arista.vpn.R.drawable.ic_shield_24dp
-                        else com.arista.vpn.R.drawable.ic_lock_24dp
+                        com.arista.vpn.R.drawable.ic_lock_24dp
                     ),
                     contentDescription = null,
                     tint = if (isConnected) Color(0xFF35D6C1) else Color(0xFF39BDF5),
