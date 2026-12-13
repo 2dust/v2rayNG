@@ -135,6 +135,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun handleMainAction(action: MainAction) {
         when (action) {
             MainAction.ToggleService,
+            MainAction.AutoConnectBestServer,
             MainAction.TestCurrentServer,
             MainAction.TestAllServers,
             MainAction.TestRealAllServers,
@@ -150,6 +151,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         }
         when (action) {
             MainAction.ToggleService -> handleFabAction()
+            MainAction.AutoConnectBestServer -> mainViewModel.startAutoConnectBestServer()
             MainAction.TestCurrentServer -> handleLayoutTestClick()
             MainAction.ImportQRcode -> importQRcode()
             MainAction.ImportConfigLocal -> importConfigLocal()
