@@ -11,6 +11,7 @@ import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.WebDavManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,10 +32,18 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         object RestoreSuccess : BackupViewModelEvent
     }
 
-    fun saveWebDavConfig(config: WebDavConfig) {
-        MmkvManager.encodeWebDavConfig(config)
-        _webDavConfig.value = config
-        toastSuccess(R.string.toast_success)
+    fun saveWebDavConfig(config: WebDavConfig) = launchLoading {
+        try {
+            val saved = withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
+            check(saved) { "WebDAV configuration write rejected" }
+            _webDavConfig.value = config
+            toastSuccess(R.string.toast_success)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to save WebDAV configuration", e)
+            toastError(R.string.toast_failure)
+        }
     }
 
     fun cleanupProfileStorage() {
