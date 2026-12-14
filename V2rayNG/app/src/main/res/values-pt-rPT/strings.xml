@@ -333,6 +333,8 @@
     <string name="summary_pref_use_hev_tunnel">Quando ativado, o TUN usará o hev-socks5-tunnel; caso contrário, usará o xray-core.</string>
     <string name="title_pref_hev_tunnel_loglevel">Nível de log do Hev TUN</string>
     <string name="title_pref_hev_tunnel_rw_timeout">Tempo limite de leitura/escrita do Hev TUN (segundos; predefinições TCP/UDP: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">Bloquear aplicações fora da VPN no túnel</string>
+    <string name="summary_pref_tun_block_unidentified_apps">Impede que as aplicações excluídas da VPN enviem tráfego pela interface do túnel, o que revelaria o endereço IP do servidor. Funciona apenas com Xray TUN, routeOnly ativado e Android 10+. Desative se uma aplicação de partilha de ligação encaminhar outros dispositivos para o túnel.</string>
     <string name="title_mode_settings">Definições de modo</string>
     <string name="title_root_mode_enabled">Ativar modo root (utilizadores root)</string>
     <string name="summary_root_mode_enabled">Usa o acesso root para proxy transparente de baixo nível. O modo root lida com o tráfego de rede diretamente, em vez de usar o serviço de VPN do Android. O modo predefinido, o encaminhamento por aplicação e as definições relacionadas com a VPN não se aplicam enquanto o modo root está ativado.</string>
