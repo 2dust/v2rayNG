@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile
 
 import android.content.Intent
 import android.os.Bundle
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -120,6 +122,7 @@ fun AboutScreen(
     }
 
     if (showOssDialog) {
+        var scrollOffset by rememberSaveable { mutableIntStateOf(0) }
         AlertDialog(
             onDismissRequest = { showOssDialog = false },
             title = { Text(stringResource(R.string.title_oss_license)) },
@@ -127,6 +130,8 @@ fun AboutScreen(
                 AndroidView(
                     factory = { ctx ->
                         WebView(ctx).apply {
+                            restoreScrollAfterLoad(scrollOffset)
+                            setOnScrollChangeListener { _, _, y, _, _ -> scrollOffset = y }
                             loadUrl("file:///android_asset/open_source_licenses.html")
                         }
                     },
@@ -143,5 +148,21 @@ fun AboutScreen(
             containerColor = MaterialTheme.colorScheme.surface,
             modifier = Modifier.padding(bottom = 60.dp)
         )
+    }
+}
+
+private fun WebView.restoreScrollAfterLoad(offset: Int) {
+    if (offset == 0) return
+    webChromeClient = object : WebChromeClient() {
+        override fun onProgressChanged(view: WebView, newProgress: Int) {
+            if (newProgress != 100) return
+            view.webChromeClient = null
+            // WebView can still shift the scroll position between load completion and the first rendered frame.
+            view.postVisualStateCallback(0, object : WebView.VisualStateCallback() {
+                override fun onComplete(requestId: Long) {
+                    view.scrollTo(0, offset)
+                }
+            })
+        }
     }
 }
