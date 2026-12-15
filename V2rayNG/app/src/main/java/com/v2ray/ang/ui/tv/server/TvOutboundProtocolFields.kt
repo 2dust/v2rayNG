@@ -10,6 +10,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
+import com.v2ray.ang.vm.DEFAULT_MASQUE_ALPN
 
 @Composable
 internal fun TvOutboundFields.ProtocolFields(state: TvOutboundDraft, fetchFingerprint: () -> Unit) {
@@ -58,10 +59,22 @@ internal fun TvOutboundFields.ProtocolFields(state: TvOutboundDraft, fetchFinger
 
 @Composable
 private fun TvOutboundFields.TransportFields(state: TvOutboundDraft) {
-    Choice(R.string.server_lab_network, state.network, R.array.networks) { state.network = it }
+    val tcpHeaders = stringArrayResource(R.array.header_type_tcp).toList()
+    val kcpHeaders = stringArrayResource(R.array.header_type_kcp_and_quic).toList()
+    Choice(R.string.server_lab_network, state.network, R.array.networks) { network ->
+        if (network != state.network) {
+            val headers = when (network) {
+                NetworkType.TCP.type -> tcpHeaders
+                NetworkType.KCP.type -> kcpHeaders
+                else -> null
+            }
+            if (headers != null && state.headerType !in headers) state.headerType = "none"
+            state.network = network
+        }
+    }
     when (state.network) {
-        NetworkType.TCP.type -> Choice(R.string.server_lab_head_type, state.headerType, R.array.header_type_tcp) { state.headerType = it }
-        NetworkType.KCP.type -> Choice(R.string.server_lab_head_type, state.headerType, R.array.header_type_kcp_and_quic) { state.headerType = it }
+        NetworkType.TCP.type -> Choice(R.string.server_lab_head_type, state.headerType, tcpHeaders) { state.headerType = it }
+        NetworkType.KCP.type -> Choice(R.string.server_lab_head_type, state.headerType, kcpHeaders) { state.headerType = it }
         NetworkType.GRPC.type -> Choice(R.string.server_lab_mode_type, state.mode, R.array.mode_type_grpc) { state.mode = it }
         NetworkType.XHTTP.type -> Choice(R.string.server_lab_xhttp_mode, state.xhttpMode, R.array.xhttp_mode) { state.xhttpMode = it }
         NetworkType.XDRIVE.type -> {
@@ -125,14 +138,14 @@ private fun TvOutboundFields.SecurityFields(state: TvOutboundDraft, fetchFingerp
         AppConfig.TLS -> {
             if (!masque) Toggle(R.string.server_lab_allow_insecure, state.allowInsecure) { state.allowInsecure = it }
             Choice(R.string.server_lab_stream_alpn, state.alpn,
-                if (masque) listOf("h2", "h3") else stringArrayResource(R.array.streamsecurity_alpn).toList()) { state.alpn = it }
+                if (masque) listOf("h2", DEFAULT_MASQUE_ALPN) else stringArrayResource(R.array.streamsecurity_alpn).toList()) { state.alpn = it }
             if (!masque) Input(R.string.server_lab_ech_config_list, state.echConfigList, multiline = true)
             Input(R.string.server_lab_verify_peer_cert_by_name, state.verifyPeerCertByName)
             Input(R.string.server_lab_pinned_ca256, state.pinnedCA256)
             Action(R.string.pinned_ca256_action_fetch, onClick = fetchFingerprint)
         }
         AppConfig.REALITY -> {
-            Input(R.string.server_lab_public_key, state.publicKeyReality)
+            Input(R.string.server_lab_public_key, state.publicKey)
             Input(R.string.server_lab_short_id, state.shortId)
             Input(R.string.server_lab_spider_x, state.spiderX)
             Input(R.string.server_lab_mldsa65_verify, state.mldsa65Verify)
@@ -160,14 +173,15 @@ private fun TvOutboundFields.HysteriaFields(state: TvOutboundDraft, fetchFingerp
     Input(R.string.server_lab_id3, state.password, announceValue = false)
     val obfs = when {
         state.obfs.equals("gecko", ignoreCase = true) -> "gecko"
+        state.minPacketSize.text.isNotEmpty() || state.maxPacketSize.text.isNotEmpty() -> "gecko"
         state.obfs.equals("salamander", ignoreCase = true) -> "salamander"
         state.obfsPassword.text.isNotBlank() && !state.obfs.equals("none", ignoreCase = true) -> "salamander"
         else -> "none"
     }
     Choice(R.string.server_obfs_type, obfs, listOf("none", "salamander", "gecko")) {
         state.obfs = if (it == "none") "" else it
-        if (it == "none") {
-            state.obfsPassword.clearText()
+        if (it == "none") state.obfsPassword.clearText()
+        if (it != "gecko") {
             state.minPacketSize.clearText()
             state.maxPacketSize.clearText()
         }

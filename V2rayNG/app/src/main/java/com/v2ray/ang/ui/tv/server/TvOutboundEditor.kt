@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -22,7 +23,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +32,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
@@ -40,7 +41,6 @@ import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
 import com.v2ray.ang.ui.tv.compose.recordTvEditorState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.tvFormImeClearance
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun TvOutboundEditor(
@@ -97,25 +97,22 @@ internal fun TvOutboundEditor(
                         enabled = !busy, contentDescription = stringResource(R.string.acc_delete))
                 }
             }
-            if (busy || fetching) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
     }) { padding ->
-        val scope = rememberCoroutineScope()
         Column(
             Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(bottom = tvFormImeClearance())
                 .verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            fields.ProtocolFields(draft) {
-                if (!fetching) scope.launch {
-                    fetching = true
-                    try {
-                        onFetchFingerprint(draft.toProfileItem(initial))?.let { draft.pinnedCA256.setTextAndPlaceCursorAtEnd(it) }
-                    } finally {
-                        fetching = false
-                    }
-                }
-            }
+            fields.ProtocolFields(draft) { fetching = true }
+        }
+    }
+    if (fetching) {
+        Dialog(onDismissRequest = { fetching = false }) { CircularProgressIndicator() }
+        LaunchedEffect(Unit) {
+            onFetchFingerprint(draft.toProfileItem(initial))?.let { draft.pinnedCA256.setTextAndPlaceCursorAtEnd(it) }
+            fetching = false
         }
     }
     if (fields.dialog == R.string.action_delete) {

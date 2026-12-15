@@ -110,13 +110,8 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
 
     /** Validate before scheduling a write so an editor can focus the offending field immediately. */
     internal fun saveOutbound(guid: String, subscriptionId: String?, config: ProfileItem): Int? {
-        val error = when {
-            config.remarks.isBlank() -> R.string.server_lab_remarks
-            config.server.isNullOrBlank() -> R.string.server_lab_address
-            invalidPort(config.configType, config.serverPort) -> R.string.server_lab_port
-            else -> passwordError(config)
-                ?: configError(config) ?: normalizeOutboundProtocol(config)
-        }
+        val error = if (config.remarks.isBlank()) R.string.server_lab_remarks
+        else endpointError(config) ?: passwordError(config) ?: configError(config) ?: normalizeOutboundProtocol(config)
         if (error != null) {
             toast(error)
             return error
@@ -180,13 +175,15 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             streamSecurity == request.security && pinnedCA256 == request.pinnedCA256 &&
             (configType != EConfigType.MASQUE || alpn == request.alpn)
 
+    private fun endpointError(profile: ProfileItem): Int? = when {
+        profile.server.isNullOrBlank() -> R.string.server_lab_address
+        invalidPort(profile.configType, profile.serverPort) -> R.string.server_lab_port
+        else -> null
+    }
+
     internal suspend fun fetchCertificateFingerprint(profile: ProfileItem): String? {
-        if (profile.server.isNullOrBlank()) {
-            toast(R.string.server_lab_address)
-            return null
-        }
-        if (invalidPort(profile.configType, profile.serverPort)) {
-            toast(R.string.server_lab_port)
+        endpointError(profile)?.let {
+            toast(it)
             return null
         }
         val sha256 = withContext(Dispatchers.IO) { CertificateFingerprintManager.fetchForManualFill(profile) }
@@ -202,6 +199,8 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
 private fun invalidPort(type: EConfigType, port: String?) =
     type != EConfigType.HYSTERIA2 && (port?.toIntOrNull() ?: 0) <= 0
 
+internal const val DEFAULT_MASQUE_ALPN = "h3"
+
 // The phone activities supply these protocol rules via validateProtocolConfig.
 internal fun normalizeOutboundProtocol(config: ProfileItem): Int? {
     when (config.configType) {
@@ -213,8 +212,8 @@ internal fun normalizeOutboundProtocol(config: ProfileItem): Int? {
                     return R.string.sub_setting_request_headers
                 }
             }
-            val alpn = config.alpn.orEmpty().trim().ifEmpty { "h3" }
-            if (alpn != "h2" && alpn != "h3") return R.string.server_lab_stream_alpn
+            val alpn = config.alpn.orEmpty().trim().ifEmpty { DEFAULT_MASQUE_ALPN }
+            if (alpn != "h2" && alpn != DEFAULT_MASQUE_ALPN) return R.string.server_lab_stream_alpn
             config.security = AppConfig.TLS
             config.insecure = false
             config.alpn = alpn

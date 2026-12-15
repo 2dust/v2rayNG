@@ -34,17 +34,15 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.tv.compose.TvFormTextField
-import com.v2ray.ang.ui.tv.compose.TvTextFieldState
 import com.v2ray.ang.ui.tv.compose.dpadClickable
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.settings.TvSettingsListDialog
 
-/** Only visible fields register an editor. A transport change can replace several controls. */
 internal class TvOutboundFields(initialFocus: Int, initialDialog: Int?) {
     private val targets = mutableMapOf<Int, FocusRequester>()
-    private val editors = mutableMapOf<Int, TvTextFieldState>()
-    val isEditing get() = editors.values.any { it.isEditing }
+    var isEditing = false
+        private set
     var focused by mutableStateOf(initialFocus)
     var restore by mutableStateOf<Int?>(initialFocus)
     var invalid by mutableStateOf<Int?>(null)
@@ -64,9 +62,9 @@ internal class TvOutboundFields(initialFocus: Int, initialDialog: Int?) {
         multiline: Boolean = false, supportingText: String? = null
     ) = key(label) {
         val editor = rememberTvTextFieldState(target(label), restoreEditing = true)
-        DisposableEffect(editor) {
-            editors[label] = editor
-            onDispose { editors.remove(label) }
+        if (editor.isEditing) DisposableEffect(editor) {
+            isEditing = true
+            onDispose { isEditing = false }
         }
         if (invalid == label && editor.isEditing) LaunchedEffect(input) { invalid = null }
         TvFormTextField(
@@ -95,10 +93,13 @@ internal class TvOutboundFields(initialFocus: Int, initialDialog: Int?) {
     }
 
     @Composable
+    private fun rowModifier(label: Int) = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        .then(track(label)).then(navigation(label)).dpadFocusOutline(target(label))
+
+    @Composable
     fun Toggle(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).then(track(label)).then(navigation(label))
-                .dpadFocusOutline(target(label)).toggleable(checked, role = Role.Switch, onValueChange = onChange)
+            rowModifier(label).toggleable(checked, role = Role.Switch, onValueChange = onChange)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -110,8 +111,7 @@ internal class TvOutboundFields(initialFocus: Int, initialDialog: Int?) {
     @Composable
     fun Action(label: Int, value: String? = null, onClick: () -> Unit) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).then(track(label)).then(navigation(label))
-                .dpadFocusOutline(target(label)).dpadClickable(onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            rowModifier(label).dpadClickable(onClick).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(stringResource(label), Modifier.weight(1f))

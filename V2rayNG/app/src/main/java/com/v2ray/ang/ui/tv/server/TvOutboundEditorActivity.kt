@@ -49,18 +49,18 @@ class TvOutboundEditorActivity : BaseComponentActivity() {
             return
         }
 
-        val running = intent.getBooleanExtra("isRunning", false)
+        val selected = intent.getBooleanExtra("isSelected", false)
         val busy by viewModel.isLoading.collectAsStateWithLifecycle()
         LaunchedEffect(viewModel) {
             viewModel.viewModelEvent.collect { event ->
                 when (event) {
-                    is ServerViewModel.ProfileSaved -> finishSaved(event.guid, running)
+                    is ServerViewModel.ProfileSaved -> finishSaved(event.guid, selected && intent.getBooleanExtra("isRunning", false))
                     ServerViewModel.ProfileDeleted -> finishDeleted(guid)
                 }
             }
         }
         TvOutboundEditor(
-            initial, guid.isNotEmpty() && !running, busy, ::finish,
+            initial, guid.isNotEmpty() && !selected, busy, ::finish,
             onSave = { viewModel.saveOutbound(guid, intent.getStringExtra("subscriptionId"), it) },
             onDelete = { viewModel.deleteOutbound(guid) },
             onFetchFingerprint = viewModel::fetchCertificateFingerprint
@@ -80,11 +80,12 @@ class TvOutboundEditorActivity : BaseComponentActivity() {
             else -> false
         }
 
-        fun createIntent(context: Context, type: EConfigType, guid: String?, subscriptionId: String, running: Boolean) =
+        fun createIntent(context: Context, type: EConfigType, guid: String?, subscriptionId: String, selected: Boolean, running: Boolean) =
             Intent(context, TvOutboundEditorActivity::class.java).apply {
                 putExtra("createConfigType", type.value)
                 putExtra("guid", guid)
                 putExtra("subscriptionId", subscriptionId)
+                putExtra("isSelected", selected)
                 putExtra("isRunning", running)
             }
     }

@@ -1,9 +1,10 @@
 package com.v2ray.ang.ui.tv.server
 
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.DEFAULT_PORT
@@ -15,6 +16,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.vm.DEFAULT_MASQUE_ALPN
 
 /** TV form state; validation and persistence take a profile, not Compose state. */
 internal class TvOutboundDraft(initialConfig: ProfileItem) {
@@ -64,8 +66,7 @@ internal class TvOutboundDraft(initialConfig: ProfileItem) {
     val sni = TextFieldState(initialConfig.sni ?: "")
     var allowInsecure by mutableStateOf(configType != EConfigType.MASQUE && initialConfig.insecure == true)
     var fingerPrint by mutableStateOf(initialConfig.fingerPrint ?: "")
-    var alpn by mutableStateOf(initialConfig.alpn.orEmpty().ifBlank { if (configType == EConfigType.MASQUE) "h3" else "" })
-    val publicKeyReality = TextFieldState(initialConfig.publicKey ?: "")
+    var alpn by mutableStateOf(initialConfig.alpn.orEmpty().ifBlank { if (configType == EConfigType.MASQUE) DEFAULT_MASQUE_ALPN else "" })
     val shortId = TextFieldState(initialConfig.shortId ?: "")
     val spiderX = TextFieldState(initialConfig.spiderX ?: "")
     val mldsa65Verify = TextFieldState(initialConfig.mldsa65Verify ?: "")
@@ -97,11 +98,7 @@ internal class TvOutboundDraft(initialConfig: ProfileItem) {
             flow = if (isVless) flow else null,
             username = if (isSocksOrHttp) username.text.toString() else null,
             secretKey = if (isWireguard || isMasque) secretKey.text.toString() else null,
-            publicKey = when {
-                isWireguard || isMasque -> publicKey.text.toString()
-                streamSecurity == REALITY -> publicKeyReality.text.toString()
-                else -> null
-            },
+            publicKey = if (isWireguard || isMasque || streamSecurity == REALITY) publicKey.text.toString() else null,
             preSharedKey = if (isWireguard) preSharedKey.text.toString() else null,
             reserved = if (isWireguard) reserved.text.toString() else null,
             localAddress = if (isWireguard || isMasque) localAddress.text.toString() else null,
@@ -124,7 +121,7 @@ internal class TvOutboundDraft(initialConfig: ProfileItem) {
             host = host.text.toString(),
             path = path.text.toString(),
             headers = if (isMasque) headers.text.toString().nullIfBlank() else null,
-            xhttpExtra = xhttpExtra.text.toString().nullIfBlank(),
+            xhttpExtra = if (network == NetworkType.XHTTP.type) xhttpExtra.text.toString().nullIfBlank() else null,
             xdriveService = if (isXdrive) xdriveService.ifBlank { XDRIVE_SERVICE_GOOGLE_DRIVE } else null,
             xdriveSecrets = if (isXdrive) xdriveSecrets.text.toString().nullIfBlank() else null,
             xdriveExtra = if (isXdrive) xdriveExtra.text.toString().nullIfBlank() else null,
@@ -132,7 +129,7 @@ internal class TvOutboundDraft(initialConfig: ProfileItem) {
             seed = seed.text.toString().nullIfBlank(),
             kcpMtu = kcpMtu.text.toString().toIntOrNull(),
             kcpTti = kcpTti.text.toString().toIntOrNull(),
-            browserDialerMode = if (network in listOf(NetworkType.WS.type, NetworkType.XHTTP.type)) {
+            browserDialerMode = if (network == NetworkType.WS.type || network == NetworkType.XHTTP.type) {
                 browserDialerMode.nullIfBlank()
             } else {
                 null
@@ -152,9 +149,37 @@ internal class TvOutboundDraft(initialConfig: ProfileItem) {
     }
 
     companion object {
-        val Saver: Saver<TvOutboundDraft, String> = Saver(
-            save = { JsonUtil.toJson(it.toProfileItem(ProfileItem.create(it.configType))) },
-            restore = { saved -> JsonUtil.fromJsonSafe(saved, ProfileItem::class.java)?.let(::TvOutboundDraft) }
+        // A configuration change is not a save: keep raw numbers and temporarily inactive fields.
+        val Saver = mapSaver<TvOutboundDraft>(
+            save = { draft ->
+                mapOf(
+                    "profile" to JsonUtil.toJson(draft.toProfileItem(ProfileItem.create(draft.configType))),
+                    "mtu" to draft.mtu.text.toString(),
+                    "kcpMtu" to draft.kcpMtu.text.toString(),
+                    "kcpTti" to draft.kcpTti.text.toString(),
+                    "publicKey" to draft.publicKey.text.toString(),
+                    "xhttpExtra" to draft.xhttpExtra.text.toString(),
+                    "xdriveService" to draft.xdriveService,
+                    "xdriveSecrets" to draft.xdriveSecrets.text.toString(),
+                    "xdriveExtra" to draft.xdriveExtra.text.toString(),
+                    "browserDialerMode" to draft.browserDialerMode
+                )
+            },
+            restore = { saved ->
+                JsonUtil.fromJsonSafe(saved["profile"] as String, ProfileItem::class.java)?.let { profile ->
+                    TvOutboundDraft(profile).apply {
+                        mtu.setTextAndPlaceCursorAtEnd(saved["mtu"] as String)
+                        kcpMtu.setTextAndPlaceCursorAtEnd(saved["kcpMtu"] as String)
+                        kcpTti.setTextAndPlaceCursorAtEnd(saved["kcpTti"] as String)
+                        publicKey.setTextAndPlaceCursorAtEnd(saved["publicKey"] as String)
+                        xhttpExtra.setTextAndPlaceCursorAtEnd(saved["xhttpExtra"] as String)
+                        xdriveService = saved["xdriveService"] as String
+                        xdriveSecrets.setTextAndPlaceCursorAtEnd(saved["xdriveSecrets"] as String)
+                        xdriveExtra.setTextAndPlaceCursorAtEnd(saved["xdriveExtra"] as String)
+                        browserDialerMode = saved["browserDialerMode"] as String
+                    }
+                }
+            }
         )
     }
 }
