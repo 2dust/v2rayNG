@@ -46,7 +46,7 @@ internal class TvMainDialogActions(
 @Composable
 internal fun TvMainDialogs(
     shareQRCodeBitmap: Bitmap?,
-    selectedGuid: String?,
+    activeGuid: String?,
     onAction: (MainAction) -> Unit,
     onEdit: (MainAction.EditServer, TvMainFocusTarget.Profile) -> Unit,
     onRestoreFocus: (TvMainFocusTarget) -> Unit,
@@ -76,7 +76,11 @@ internal fun TvMainDialogs(
     }
     shareTarget?.let { target ->
         TvActionDialog(
-            serverMenuActions(target.profile.configType.isComplexType(), target.origin.action == ProfileRowAction.More),
+            serverMenuActions(
+                isComplexProfile = target.profile.configType.isComplexType(),
+                includeManagementActions = target.origin.action == ProfileRowAction.More,
+                canDelete = target.origin.guid != activeGuid,
+            ),
             { stringResource(it.labelRes) },
             { action ->
                 shareTarget = null
@@ -105,7 +109,7 @@ internal fun TvMainDialogs(
         fun close(confirmed: Boolean) {
             deleteTarget = null
             val origin = target.origin
-            onRestoreFocus(if (confirmed && origin.guid != selectedGuid) TvMainFocusTarget.AfterRemoval(origin, target.neighbor) else origin)
+            onRestoreFocus(if (confirmed && origin.guid != activeGuid) TvMainFocusTarget.AfterRemoval(origin, target.neighbor) else origin)
             if (confirmed) onAction(MainAction.RemoveServer(origin.guid))
         }
         TvDeleteConfirmDialog(

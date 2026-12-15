@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.server
 
 import android.os.Bundle
 import android.view.WindowManager.LayoutParams
+import androidx.activity.viewModels
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -75,17 +76,15 @@ import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.horizontalScrollbar
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishDeleted
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.vm.ServerViewModel
 import kotlinx.coroutines.flow.collectLatest
 
 class ServerCustomConfigActivity : BaseComponentActivity() {
 
-    private val editGuid by lazy { intent.getStringExtra("guid").orEmpty() }
-    private val isRunning by lazy {
-        intent.getBooleanExtra("isRunning", false)
-                && editGuid.isNotEmpty()
-                && editGuid == MmkvManager.getSelectServer()
-    }
+    private val viewModel: ServerViewModel by viewModels()
+    private val editGuid get() = viewModel.editGuid
 
     private var initialRemarks: String = ""
     private var initialContent: String = ""
@@ -109,13 +108,12 @@ class ServerCustomConfigActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         ServerCustomConfigScreen(
-            editGuid = editGuid,
-            isRunning = isRunning,
+            showDelete = viewModel.canDelete,
             initialRemarks = initialRemarks,
             initialContent = initialContent,
             onBackClick = { finish() },
             onSave = { remarks, content -> saveServer(remarks, content) },
-            onDelete = { deleteServer() }
+            onDelete = { viewModel.deleteServer { finishDeleted(it) } }
         )
     }
 
@@ -177,27 +175,8 @@ class ServerCustomConfigActivity : BaseComponentActivity() {
         ProfileEditorResult.run {
             finishSaved(
                 guid = savedGuid,
-                restartService = isRunning
+                restartService = viewModel.isActive
             )
-        }
-
-        return true
-    }
-
-    private fun deleteServer(): Boolean {
-        if (editGuid.isEmpty()) {
-            return false
-        }
-
-        if (editGuid == MmkvManager.getSelectServer()) {
-            toast(R.string.toast_action_not_allowed)
-            return false
-        }
-
-        MmkvManager.removeServer(editGuid)
-
-        ProfileEditorResult.run {
-            finishDeleted(editGuid)
         }
 
         return true
@@ -217,8 +196,7 @@ private enum class CustomEditorField { Remarks, Json }
 
 @Composable
 fun ServerCustomConfigScreen(
-    editGuid: String,
-    isRunning: Boolean,
+    showDelete: Boolean,
     initialRemarks: String,
     initialContent: String,
     onBackClick: () -> Unit,
@@ -228,8 +206,7 @@ fun ServerCustomConfigScreen(
     var remarks by rememberSaveable { mutableStateOf(initialRemarks) }
     var isRemarksError by rememberSaveable { mutableStateOf(false) }
     val textFieldState = rememberTextFieldState(initialText = initialContent)
-    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
-    val showDelete = editGuid.isNotEmpty() && !isRunning
+    var showDeleteConfirm by rememberSaveable(showDelete) { mutableStateOf(false) }
     var focusedField by rememberSaveable { mutableStateOf<CustomEditorField?>(null) }
     val remarksFocus = remember { FocusRequester() }
     val jsonFocus = remember { FocusRequester() }

@@ -57,8 +57,11 @@ internal enum class ServerMenuAction(
 internal fun serverMenuActions(
     isComplexProfile: Boolean,
     includeManagementActions: Boolean,
+    canDelete: Boolean = true,
 ): List<ServerMenuAction> = ServerMenuAction.entries.filter { action ->
-    (includeManagementActions || action.isShareAction) && (!isComplexProfile || action.supportsComplexProfiles)
+    (includeManagementActions || action.isShareAction) &&
+        (!isComplexProfile || action.supportsComplexProfiles) &&
+        (canDelete || action != ServerMenuAction.Delete)
 }
 
 @Composable
@@ -80,6 +83,7 @@ fun ShareMethodDialog(
     guid: String,
     profile: ProfileItem,
     more: Boolean,
+    canDelete: Boolean,
     onDismiss: () -> Unit,
     onAction: (MainAction) -> Unit,
     onRemove: (String, String) -> Unit,
@@ -87,6 +91,7 @@ fun ShareMethodDialog(
     val menuActions = serverMenuActions(
         isComplexProfile = profile.configType.isComplexType(),
         includeManagementActions = more,
+        canDelete = canDelete,
     )
     SelectListDialog(
         options = menuActions,

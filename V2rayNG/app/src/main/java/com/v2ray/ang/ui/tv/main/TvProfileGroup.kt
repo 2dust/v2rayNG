@@ -55,10 +55,12 @@ import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-private class ProfileRowFocus(actions: List<ProfileRowAction>) {
-    val row = FocusRequester()
-    val buttons = actions.associateWith { FocusRequester() }
+private class ProfileRowFocus(val row: FocusRequester, val buttons: Map<ProfileRowAction, FocusRequester>) {
+    constructor(actions: List<ProfileRowAction>) : this(FocusRequester(), actions.associateWith { FocusRequester() })
+
     val order = listOf(row) + buttons.values
+    fun withoutDelete() = ProfileRowFocus(row, buttons - ProfileRowAction.Delete)
+    fun buttonFor(action: ProfileRowAction) = buttons[action] ?: buttons[ProfileRowAction.Edit]
 }
 
 internal data class ProfileReveal(val generation: Int, val guid: String, val doubleColumn: Boolean)
@@ -93,7 +95,10 @@ internal fun TvProfileGroup(
     val rowActions = if (doubleColumn) gridProfileActions else singleColumnProfileActions
     val keys = remember(rows) { rows.map { it.guid } }
     val targets = key(doubleColumn) { rememberDpadFocusTargets(keys) { ProfileRowFocus(rowActions) } }
-    val focusRows = remember(keys, targets) { keys.map { targets.getValue(it).order } }
+    val activeGuid = if (doubleColumn) null else uiState.activeGuid
+    val activeFocus = remember(targets[activeGuid]) { targets[activeGuid]?.withoutDelete() }
+    fun focusFor(guid: String) = if (guid == activeGuid && activeFocus != null) activeFocus else targets.getValue(guid)
+    val focusRows = remember(keys, targets, activeFocus) { keys.map { focusFor(it).order } }
     val requestFocus = rememberLazyDpadFocus(focusRows) {
         if (doubleColumn) scroll.grid.scrollToItem(it) else scroll.list.scrollToItem(it)
     }
@@ -119,7 +124,7 @@ internal fun TvProfileGroup(
             val index = profile?.let { keys.indexOf(it.guid) } ?: -1
             // Group data may be ready before the corresponding rows have been composed.
             if (index < 0 && profile != null && groupStateFlow.value.rows.any { it.guid == profile.guid }) return@LaunchedEffect
-            val focus = profile?.let { targets[it.guid] }
+            val focus = keys.getOrNull(index)?.let(::focusFor)
             val action = profile?.action?.let { profileReturnAction(it, doubleColumn) }
             val target = action?.let { focus?.buttons?.get(it) } ?: focus?.row
             val restored = target != null && (target.requestFocus() || run {
@@ -155,7 +160,7 @@ internal fun TvProfileGroup(
         itemModifier = { guid -> if (reorder?.isMoving(guid) == true) Modifier.zIndex(1f) else Modifier }
     ) { index, row, dragScope, dragging ->
         val stride = if (doubleColumn) 2 else 1
-        fun targetAt(position: Int) = keys.getOrNull(position)?.let(targets::get)
+        fun targetAt(position: Int) = keys.getOrNull(position)?.let(::focusFor)
         val leadingColumn = !doubleColumn || index % 2 == 0
         val reorderItem = reorder?.let {
             DpadReorderItem(it, row.guid, index, rows.size, moveTarget) { _, destination ->
@@ -169,7 +174,7 @@ internal fun TvProfileGroup(
             TvProfileRow(
                 row = row,
                 selected = row.guid == uiState.selectedGuid,
-                current = targets.getValue(row.guid),
+                current = focusFor(row.guid),
                 above = targetAt(index - stride),
                 below = targetAt(index + stride),
                 nextColumn = if (doubleColumn && leadingColumn) targetAt(index + 1)?.row else null,
@@ -263,10 +268,8 @@ private fun TvProfileRow(
             interaction = interaction,
             actions = {
                 current.buttons.forEach { (action, target) ->
-                    val previous = above?.buttons?.get(action)
-                    val next = below?.buttons?.get(action)
                     val navigation = Modifier.dpadRowActionNavigation(
-                        target, current.order, previous, next, requestFocus,
+                        target, current.order, above?.buttonFor(action), below?.buttonFor(action), requestFocus,
                         onAfterLast = nextColumn?.takeIf { action == ProfileRowAction.More }?.let { column -> { requestFocus(column) } }
                     )
                     TvIconButton(
