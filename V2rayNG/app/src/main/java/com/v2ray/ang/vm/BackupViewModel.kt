@@ -55,6 +55,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun cleanupProfileStorage() {
+        if (isLoading.value) return
         launchLoading {
             try {
                 val removed = withContext(Dispatchers.IO) {
@@ -81,27 +82,24 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun shareBackup(cacheDir: File, appName: String) {
-        launchLoading {
-            val ret = backupConfigurationToCache(cacheDir, appName)
-            if (ret.first) {
-                _viewModelEvent.send(BackupViewModelEvent.ShareFile(ret.second))
-            } else {
-                toastError(R.string.toast_failure)
+        launchFileOperation("share backup") {
+            val archive = backupConfigurationToCache(cacheDir, appName, forShare = true) ?: return@launchFileOperation
+            try {
+                _viewModelEvent.send(BackupViewModelEvent.ShareFile(archive.absolutePath))
+            } catch (e: CancellationException) {
+                archive.delete()
+                throw e
             }
         }
     }
 
     fun exportBackupToUri(cacheDir: File, appName: String, targetUri: Uri) {
+        if (isLoading.value) return
         launchLoading {
             withContext(Dispatchers.IO) {
                 var cacheFile: File? = null
                 try {
-                    val ret = backupConfigurationToCache(cacheDir, appName)
-                    if (!ret.first) {
-                        toastError(R.string.toast_failure)
-                        return@withContext
-                    }
-                    cacheFile = File(ret.second)
+                    cacheFile = backupConfigurationToCache(cacheDir, appName) ?: return@withContext
                     app.contentResolver.openOutputStream(targetUri)?.use { output ->
                         cacheFile.inputStream().use { input ->
                             input.copyTo(output)
@@ -109,6 +107,8 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                     } ?: throw IOException("Unable to open output stream for targetUri: $targetUri")
 
                     toastSuccess(R.string.toast_success)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Failed to copy backup to Uri", e)
                     toastError(R.string.toast_failure)
@@ -120,6 +120,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun restoreFromUri(cacheDir: File, uri: Uri) {
+        if (isLoading.value) return
         launchLoading {
             withContext(Dispatchers.IO) {
                 var tempFile: File? = null
@@ -138,6 +139,8 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                     } else {
                         toastError(R.string.toast_failure)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     LogUtil.e(AppConfig.TAG, "Error during file restore from Uri", e)
                     toastError(R.string.toast_failure)
@@ -155,35 +158,17 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             return
         }
 
-        launchLoading {
-            var tempFile: File? = null
+        launchFileOperation("upload WebDAV backup") {
+            val archive = backupConfigurationToCache(cacheDir, appName) ?: return@launchFileOperation
             try {
-                val ret = backupConfigurationToCache(cacheDir, appName)
-                if (!ret.first) {
-                    toastError(R.string.toast_failure)
-                    return@launchLoading
-                }
-
-                tempFile = File(ret.second)
                 WebDavManager.init(config)
-
-                val ok = try {
-                    WebDavManager.uploadFile(tempFile, AppConfig.WEBDAV_BACKUP_FILE_NAME)
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "WebDAV upload error", e)
-                    false
-                }
-
-                if (ok) {
+                if (WebDavManager.uploadFile(archive, AppConfig.WEBDAV_BACKUP_FILE_NAME)) {
                     toastSuccess(R.string.toast_success)
                 } else {
                     toastError(R.string.toast_failure)
                 }
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "WebDAV backup error", e)
-                toastError(R.string.toast_failure)
             } finally {
-                tempFile?.delete()
+                archive.delete()
             }
         }
     }
@@ -195,50 +180,53 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
             return
         }
 
-        launchLoading {
-            var target: File? = null
+        launchFileOperation("download WebDAV backup") {
+            val target = File.createTempFile("download_", ".zip", cacheDir)
             try {
-                target = File(cacheDir, "download_${System.currentTimeMillis()}.zip")
                 WebDavManager.init(config)
                 val ok = WebDavManager.downloadFile(AppConfig.WEBDAV_BACKUP_FILE_NAME, target)
-                if (!ok) {
-                    toastError(R.string.toast_failure)
-                    return@launchLoading
-                }
-
-                if (performRestore(cacheDir, target)) {
+                if (ok && performRestore(cacheDir, target)) {
                     toastSuccess(R.string.toast_success)
                     _viewModelEvent.send(BackupViewModelEvent.RestoreSuccess)
                 } else {
                     toastError(R.string.toast_failure)
                 }
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "WebDAV download error", e)
-                toastError(R.string.toast_failure)
             } finally {
-                target?.delete()
+                target.delete()
             }
         }
     }
 
-    private fun backupConfigurationToCache(cacheDir: File, appName: String): Pair<Boolean, String> {
-        val dateFormatted = SimpleDateFormat(
-            "yyyy-MM-dd-HH-mm-ss",
-            Locale.getDefault()
-        ).format(System.currentTimeMillis())
-        val folderName = "${appName}_$dateFormatted"
-        val backupDir = cacheDir.absolutePath + "/$folderName"
-        val outputZipFilePath = "${cacheDir.absolutePath}/$folderName.zip"
-
-        val count = MMKV.backupAllToDirectory(backupDir)
-        if (count <= 0) {
-            return Pair(false, "")
+    private fun launchFileOperation(operation: String, block: suspend () -> Unit) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                withContext(Dispatchers.IO) { block() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to $operation", e)
+                toastError(R.string.toast_failure)
+            }
         }
+    }
 
-        return if (ZipUtil.zipFromFolder(backupDir, outputZipFilePath)) {
-            Pair(true, outputZipFilePath)
-        } else {
-            Pair(false, "")
+    private fun backupConfigurationToCache(cacheDir: File, appName: String, forShare: Boolean = false): File? {
+        val snapshot = File(cacheDir, "backup_${System.nanoTime()}")
+        try {
+            if (MMKV.backupAllToDirectory(snapshot.absolutePath) > 0) {
+                val archive = if (forShare) {
+                    File(cacheDir, generateBackupFileName(appName))
+                } else {
+                    File.createTempFile(appName, ".zip", cacheDir)
+                }
+                if (ZipUtil.zipFromFolder(snapshot.absolutePath, archive.absolutePath)) return archive
+                archive.delete()
+            }
+            toastError(R.string.toast_failure)
+            return null
+        } finally {
+            snapshot.deleteRecursively()
         }
     }
 
