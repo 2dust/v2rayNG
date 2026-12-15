@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
+import com.v2ray.ang.ui.tv.about.TvAboutActivity
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
 import com.v2ray.ang.ui.tv.backup.TvBackupActivity
 import com.v2ray.ang.ui.tv.logcat.TvLogcatActivity
@@ -42,6 +43,7 @@ class TvMainActivity : MainActivity() {
                     MainDestination.Logcat -> TvLogcatActivity::class.java
                     MainDestination.PerAppProxy -> TvPerAppProxyActivity::class.java
                     MainDestination.Routing -> TvRoutingSettingActivity::class.java
+                    MainDestination.About -> TvAboutActivity::class.java
                     MainDestination.Settings -> TvSettingsActivity::class.java
                     MainDestination.Subscriptions -> TvSubSettingActivity::class.java
                     MainDestination.UserAssets -> TvUserAssetActivity::class.java
