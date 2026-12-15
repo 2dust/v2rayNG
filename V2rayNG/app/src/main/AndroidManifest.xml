@@ -87,6 +87,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.tv.server.TvOutboundEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
