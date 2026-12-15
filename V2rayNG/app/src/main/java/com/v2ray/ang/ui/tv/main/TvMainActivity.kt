@@ -57,8 +57,8 @@ class TvMainActivity : MainActivity() {
                 if (type != null && TvOutboundEditorActivity.supports(type)) {
                     val state = mainViewModel.uiState.value
                     val guid = (action as? MainAction.EditServer)?.guid
-                    val running = guid != null && state.isRunning && guid == state.selectedGuid
-                    outboundEditor.launch(TvOutboundEditorActivity.createIntent(this, type, guid, state.selectedGroupId, running))
+                    val selected = guid != null && guid == state.selectedGuid
+                    outboundEditor.launch(TvOutboundEditorActivity.createIntent(this, type, guid, state.selectedGroupId, selected, state.isRunning))
                 } else onAction(action)
             }) { destination ->
                 val activityClass = when (destination) {
