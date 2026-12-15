@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.net.Uri
+import androidx.lifecycle.viewModelScope
 import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -11,10 +12,12 @@ import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.WebDavManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -32,9 +35,23 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun saveWebDavConfig(config: WebDavConfig) {
-        MmkvManager.encodeWebDavConfig(config)
-        _webDavConfig.value = config
-        toastSuccess(R.string.toast_success)
+        viewModelScope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) { MmkvManager.encodeWebDavConfig(config) }
+                if (saved) {
+                    _webDavConfig.value = config
+                    toastSuccess(R.string.toast_success)
+                } else {
+                    LogUtil.e(AppConfig.TAG, "WebDAV configuration write rejected")
+                    toastError(R.string.toast_failure)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to save WebDAV configuration", e)
+                toastError(R.string.toast_failure)
+            }
+        }
     }
 
     fun cleanupProfileStorage() {
