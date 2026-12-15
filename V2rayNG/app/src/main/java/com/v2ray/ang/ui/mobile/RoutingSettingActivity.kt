@@ -43,7 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.RoutingType
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.helper.QRCodeScanContract
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppDropdownMenuItems
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
@@ -72,8 +73,11 @@ private enum class RoutingPreset(val type: RoutingType, @StringRes val labelRes:
     RussiaWhitelist(RoutingType.WHITE_RUSSIA, R.string.routing_preset_russia_whitelist)
 }
 
-class RoutingSettingActivity : HelperBaseComponentActivity() {
+class RoutingSettingActivity : BaseComponentActivity() {
     private val viewModel: RoutingSettingsViewModel by viewModels()
+    private val qrScanner = registerForActivityResult(QRCodeScanContract()) { text ->
+        if (text != null) viewModel.importRulesets(text)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,7 +95,7 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
             onDomainStrategySelected = { value -> viewModel.setDomainStrategy(value) },
             onImportPredefined = { type -> viewModel.importPredefined(type) },
             onImportClipboard = { viewModel.importFromClipboard() },
-            onImportQRcode = { importQRcode() },
+            onImportQRcode = { qrScanner.launch(Unit) },
             onExportClipboard = { viewModel.exportToClipboard() }
         )
     }
@@ -99,14 +103,6 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.reload()
-    }
-
-    private fun importQRcode() {
-        launchQRCodeScanner { scanResult ->
-            if (scanResult != null) {
-                viewModel.importRulesets(scanResult)
-            }
-        }
     }
 }
 
