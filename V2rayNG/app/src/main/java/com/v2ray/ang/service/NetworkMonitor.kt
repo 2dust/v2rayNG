@@ -11,6 +11,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 /**
@@ -26,15 +28,17 @@ import kotlinx.coroutines.launch
 class NetworkMonitor(
     private val connectivity: ConnectivityManager,
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
-    private val onHandover: () -> Unit,
+    private val onHandover: (NetworkMonitor) -> Unit,
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
     }
 
-    private var upstream: Network? = null
+    @Volatile private var upstream: Network? = null
     private var handoverJob: Job? = null
-    private var registered = false
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile var isRegistered = false
+        private set
 
     /**
      * Unfortunately registerDefaultNetworkCallback is going to return our VPN interface:
@@ -55,9 +59,10 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            if (!isRegistered) return
             val previous = upstream
             upstream = network
-            onUnderlyingNetworksChanged(arrayOf(network))
+            if (isRegistered && upstream == network) onUnderlyingNetworksChanged(arrayOf(network))
             if (previous != null && previous != network) {
                 scheduleHandover(network)
             }
@@ -65,11 +70,11 @@ class NetworkMonitor(
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
             // it's a good idea to refresh capabilities
-            onUnderlyingNetworksChanged(arrayOf(network))
+            if (isRegistered && upstream == network) onUnderlyingNetworksChanged(arrayOf(network))
         }
 
         override fun onLost(network: Network) {
-            onUnderlyingNetworksChanged(null)
+            if (isRegistered && upstream == network) onUnderlyingNetworksChanged(null)
         }
     }
 
@@ -77,11 +82,12 @@ class NetworkMonitor(
      * Starts watching. Safe to call more than once, only the first call registers.
      */
     fun register() {
-        if (registered) return
+        if (isRegistered) return
+        isRegistered = true
         try {
             connectivity.requestNetwork(request, callback)
-            registered = true
         } catch (e: Exception) {
+            isRegistered = false
             LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
         }
     }
@@ -90,11 +96,11 @@ class NetworkMonitor(
      * Stops watching and drops the tracked state. Safe to call more than once.
      */
     fun unregister() {
-        handoverJob?.cancel()
+        if (!isRegistered) return
+        isRegistered = false
+        scope.coroutineContext.cancelChildren()
         handoverJob = null
         upstream = null
-        if (!registered) return
-        registered = false
         try {
             connectivity.unregisterNetworkCallback(callback)
         } catch (e: Exception) {
@@ -105,10 +111,10 @@ class NetworkMonitor(
     private fun scheduleHandover(network: Network) {
         LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
         handoverJob?.cancel()
-        handoverJob = CoroutineScope(Dispatchers.IO).launch {
+        handoverJob = scope.launch {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
-                onHandover()
+                if (isRegistered && upstream == network) onHandover(this@NetworkMonitor)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

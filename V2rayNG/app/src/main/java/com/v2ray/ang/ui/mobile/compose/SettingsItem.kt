@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -26,6 +27,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
@@ -219,7 +222,7 @@ fun SettingsListItem(
 fun SettingsMenuItem(
     icon: Painter? = null,
     title: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     subtitle: String? = null
 ) {
@@ -233,6 +236,7 @@ fun SettingsMenuItem(
     )
 }
 
+/** A status control keeps its text readable when disabled and exposes the whole row as one switch. */
 @Composable
 fun SettingsSwitchItem(
     icon: Painter? = null,
@@ -241,24 +245,29 @@ fun SettingsSwitchItem(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    isStatusControl: Boolean = false
 ) {
+    val focus = LocalEditorFocus.current
+    val rowModifier = modifier.then(focus?.target() ?: Modifier)
     SettingsItemRow(
         icon = icon,
         title = title,
         description = summary,
-        enabled = enabled,
-        onClick = if (enabled) {
+        enabled = enabled || isStatusControl,
+        onClick = if (enabled && !isStatusControl) {
             { onCheckedChange(!checked) }
         } else null,
-        modifier = modifier.then(LocalEditorFocus.current?.target() ?: Modifier),
+        modifier = if (isStatusControl) {
+            rowModifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+        } else rowModifier,
         trailing = {
             Switch(
                 checked = checked,
-                onCheckedChange = if (enabled) onCheckedChange else null,
+                onCheckedChange = onCheckedChange.takeIf { enabled && !isStatusControl },
                 modifier = Modifier
                     .scale(0.8f)
-                    .then(LocalEditorFocus.current?.target() ?: Modifier),
+                    .then(if (isStatusControl) Modifier.clearAndSetSemantics {} else focus?.target() ?: Modifier),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                     checkedTrackColor = MaterialTheme.colorScheme.secondary
