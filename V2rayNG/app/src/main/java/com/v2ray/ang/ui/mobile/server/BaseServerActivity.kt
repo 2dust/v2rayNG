@@ -103,7 +103,13 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         val uTlsOptions: List<String>,
         val alpnOptions: List<String>,
         val browserDialerOptions: List<String>
-    )
+    ) {
+        fun headerOptionsFor(network: String): List<String>? = when (network) {
+            NetworkType.TCP.type -> tcpHeaderOptions
+            NetworkType.KCP.type -> kcpHeaderOptions
+            else -> null
+        }
+    }
 
     @Composable
     protected fun CommonBasicFields(
@@ -142,16 +148,20 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 stringResource(R.string.server_lab_network),
                 state.network,
                 options.networkOptions,
-                { state.network = it }
+                { network ->
+                    if (network != state.network) {
+                        val headers = options.headerOptionsFor(network)
+                        if (headers != null && state.headerType !in headers) state.headerType = "none"
+                        state.network = network
+                    }
+                }
             )
 
             val headerOptions = when (state.network) {
-                NetworkType.TCP.type -> options.tcpHeaderOptions
-                NetworkType.KCP.type -> options.kcpHeaderOptions
                 NetworkType.GRPC.type -> options.grpcModeOptions
                 NetworkType.XHTTP.type -> options.xhttpModeOptions
                 NetworkType.XDRIVE.type -> options.xdriveServiceOptions
-                else -> listOf("---")
+                else -> options.headerOptionsFor(state.network).orEmpty()
             }
             if (headerOptions.size > 1) {
                 FormDropdownField(
