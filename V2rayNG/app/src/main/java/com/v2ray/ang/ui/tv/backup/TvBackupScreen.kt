@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.WebDavConfig
@@ -154,66 +156,81 @@ internal fun TvBackupScreen(
     }
 }
 
-private enum class WebDavField(val title: Int) {
+private enum class WebDavControl(val title: Int) {
     Url(R.string.title_webdav_url), User(R.string.title_webdav_user),
-    Password(R.string.title_webdav_pass), Path(R.string.title_webdav_remote_path)
+    Password(R.string.title_webdav_pass), Path(R.string.title_webdav_remote_path),
+    Cancel(R.string.action_cancel), Save(R.string.menu_item_save_config)
 }
 
 @Composable
 private fun TvWebDavDialog(config: WebDavConfig?, onSave: (WebDavConfig) -> Unit, onDismiss: () -> Unit) {
     val initial = config ?: WebDavConfig("")
-    val fields = listOf(
-        rememberTextFieldState(initial.baseUrl), rememberTextFieldState(initial.username.orEmpty()),
-        rememberTextFieldState(initial.password.orEmpty()), rememberTextFieldState(initial.remoteBasePath)
+    val fields = mapOf(
+        WebDavControl.Url to rememberTextFieldState(initial.baseUrl),
+        WebDavControl.User to rememberTextFieldState(initial.username.orEmpty()),
+        WebDavControl.Password to rememberTextFieldState(initial.password.orEmpty()),
+        WebDavControl.Path to rememberTextFieldState(initial.remoteBasePath)
     )
-    val targets = remember { WebDavField.entries.map { FocusRequester() } }
-    val editors = targets.map { rememberTvTextFieldState(it, restoreEditing = true) }
-    var lastField by rememberSaveable { mutableStateOf(WebDavField.Url) }
-    val cancel = remember { FocusRequester() }
-    val save = remember { FocusRequester() }
-    val actions = listOf(cancel, save)
+    val targets = remember { WebDavControl.entries.associateWith { FocusRequester() } }
+    val cancel = targets.getValue(WebDavControl.Cancel)
+    val save = targets.getValue(WebDavControl.Save)
+    var focused by rememberSaveable { mutableStateOf(WebDavControl.Url) }
+    // The dialog can focus its first field before the restoration effect runs.
+    val initialFocus = remember { targets.getValue(focused) }
+    var overlayPadding by remember { mutableStateOf(0.dp) }
 
+    fun track(control: WebDavControl) = Modifier.onFocusChanged { if (it.isFocused) focused = control }
     @Composable
-    fun buttonNavigation(target: FocusRequester) = Modifier.dpadOrderedFocusNavigation(target, actions)
-        .dpadVerticalFocusNavigation(onMoveUp = { targets.last().requestFocus() }, onMoveDown = { true })
+    fun buttonNavigation(control: WebDavControl) = track(control)
+        .dpadOrderedFocusNavigation(targets.getValue(control), listOf(cancel, save))
+        .dpadVerticalFocusNavigation(onMoveUp = { targets.getValue(WebDavControl.Path).requestFocus() }, onMoveDown = { true })
 
-    LaunchedEffect(Unit) {
-        if (editors.none { it.isEditing }) requestFocusWhenReady(targets[lastField.ordinal])
-    }
     AlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
+        properties = DialogProperties(decorFitsSystemWindows = false),
+        modifier = Modifier.imePadding().padding(bottom = overlayPadding),
         title = { Text(stringResource(R.string.title_webdav_config_setting)) },
         text = {
-            Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState())
-                .padding(bottom = tvFormImeClearance()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                WebDavField.entries.forEachIndexed { index, field ->
+            // The dialog owns the IME insets. Keep the whole scroll viewport above Android TV overlay keyboards.
+            val clearance = tvFormImeClearance()
+            SideEffect { overlayPadding = clearance }
+            val editors = fields.keys.associateWith { rememberTvTextFieldState(targets.getValue(it), restoreEditing = true) }
+            LaunchedEffect(Unit) {
+                if (editors.none { it.value.isEditing }) requestFocusWhenReady(initialFocus)
+            }
+            val order = fields.keys.map(targets::getValue)
+            Column(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fields.keys.forEachIndexed { index, field ->
                     val options = when (field) {
-                        WebDavField.Url -> KeyboardOptions(keyboardType = KeyboardType.Uri)
-                        WebDavField.Password -> KeyboardOptions(keyboardType = KeyboardType.Password)
+                        WebDavControl.Url -> KeyboardOptions(keyboardType = KeyboardType.Uri)
+                        WebDavControl.Password -> KeyboardOptions(keyboardType = KeyboardType.Password)
                         else -> KeyboardOptions.Default
                     }
-                    TvFormTextField(stringResource(field.title), fields[index], editors[index], singleLine = true, keyboardOptions = options,
-                        modifier = Modifier.onFocusChanged { if (it.isFocused) lastField = field },
-                        announceValue = field != WebDavField.Password && field != WebDavField.Url,
+                    TvFormTextField(stringResource(field.title), fields.getValue(field), editors.getValue(field),
+                        modifier = track(field), singleLine = true, keyboardOptions = options,
+                        announceValue = field != WebDavControl.Password && field != WebDavControl.Url,
                         passiveModifier = Modifier.dpadLogicalHorizontalNavigation(onMovePrevious = { cancel.requestFocus() }, onMoveNext = {})
                             .dpadVerticalFocusNavigation(
-                                onMoveUp = { targets.getOrNull(index - 1)?.requestFocus() ?: true },
-                                onMoveDown = { (targets.getOrNull(index + 1) ?: save).requestFocus() }
+                                onMoveUp = { order.getOrNull(index - 1)?.requestFocus() ?: true },
+                                onMoveDown = { (order.getOrNull(index + 1) ?: save).requestFocus() }
                             ))
                 }
             }
         },
-        dismissButton = { TvDialogButton(stringResource(R.string.action_cancel), onDismiss, buttonNavigation(cancel), focusRequester = cancel) },
+        dismissButton = {
+            TvDialogButton(stringResource(WebDavControl.Cancel.title), onDismiss,
+                buttonNavigation(WebDavControl.Cancel), focusRequester = cancel)
+        },
         confirmButton = {
-            TvDialogButton(stringResource(R.string.menu_item_save_config), {
+            TvDialogButton(stringResource(WebDavControl.Save.title), {
                 onSave(initial.copy(
-                    baseUrl = fields[WebDavField.Url.ordinal].text.toString().trim(),
-                    username = fields[WebDavField.User.ordinal].text.toString().trim().ifEmpty { null },
-                    password = fields[WebDavField.Password.ordinal].text.toString(),
-                    remoteBasePath = fields[WebDavField.Path.ordinal].text.toString().trim().ifEmpty { AppConfig.WEBDAV_BACKUP_DIR }
+                    baseUrl = fields.getValue(WebDavControl.Url).text.toString().trim(),
+                    username = fields.getValue(WebDavControl.User).text.toString().trim().ifEmpty { null },
+                    password = fields.getValue(WebDavControl.Password).text.toString(),
+                    remoteBasePath = fields.getValue(WebDavControl.Path).text.toString().trim().ifEmpty { AppConfig.WEBDAV_BACKUP_DIR }
                 ))
-            }, buttonNavigation(save), focusRequester = save)
+            }, buttonNavigation(WebDavControl.Save), focusRequester = save)
         }
     )
 }
