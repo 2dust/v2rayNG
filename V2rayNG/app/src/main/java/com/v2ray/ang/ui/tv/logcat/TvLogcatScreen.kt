@@ -25,15 +25,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.retain.retain
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -55,6 +56,7 @@ import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
 import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
 import com.v2ray.ang.ui.tv.compose.rememberLazyDpadFocus
+import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.LogcatEntry
@@ -79,35 +81,69 @@ internal fun TvLogcatScreen(viewModel: LogcatViewModel, onBack: () -> Unit, onSh
     val context = LocalContext.current
     val toolbar = remember { LogAction.entries.associateWith { FocusRequester() } }
     val back = toolbar.getValue(LogAction.Back)
-    val searchField = remember { FocusRequester() }
+    val searchField = toolbar.getValue(LogAction.Search)
     val clearSearch = remember { FocusRequester() }
-    var searching by rememberSaveable { mutableStateOf(false) }
-    var detail by remember { mutableStateOf<LogcatEntry?>(null) }
+    // Log keys include the entire message. Retain them with the log snapshot, never in saved instance state.
+    var searching by retain { mutableStateOf(false) }
+    var focusedButton by retain { mutableIntStateOf(0) }
+    var focusedLog by retain { mutableStateOf<String?>(null) }
+    var detail by retain { mutableStateOf<LogcatEntry?>(null) }
+    val editor = rememberTvTextFieldState(searchField, restoreEditing = searching)
+    val actions = buildMap<LogAction, () -> Unit> {
+        put(LogAction.Update, viewModel::loadLogcat)
+        if (!searching) put(LogAction.Search) {
+            searching = true
+            editor.beginEditing()
+        }
+        put(LogAction.Clear, viewModel::clearLogcat)
+        put(LogAction.Copy, viewModel::copyLogcat)
+        put(LogAction.Share, onShare)
+    }
+    val order = buildList {
+        add(back)
+        if (searching) {
+            add(searchField)
+            if (query.isNotEmpty()) add(clearSearch)
+        }
+        actions.keys.mapTo(this, toolbar::getValue)
+    }
     val keys = remember(logs) { logs.map { it.key } }
     val targets = rememberDpadFocusTargets(keys, ::FocusRequester)
     val focusRows = remember(keys) { keys.map { listOf(targets.getValue(it)) } }
     val requestRow = rememberLazyDpadFocus(focusRows) { listState.scrollToItem(it) }
-    val firstTarget by rememberUpdatedState(targets.values.firstOrNull())
+
+    fun onToolbarFocus(target: FocusRequester) {
+        focusedLog = null
+        focusedButton = order.indexOf(target)
+    }
 
     fun closeSearch() {
+        editor.finishEditing()
+        back.requestFocus()
         viewModel.filter("")
         searching = false
     }
-    fun goToLogs() = firstTarget?.let(requestRow) ?: false
+
+    fun goToLogs() = targets.values.firstOrNull()?.let(requestRow) ?: false
 
     BackHandler(enabled = searching, onBack = ::closeSearch)
-    LaunchedEffect(searching) { if (!searching) requestFocusWhenReady(back) }
+    val initialRow = remember { focusedLog }
+    val initialButton = remember { focusedButton }
+    LaunchedEffect(Unit) {
+        if (editor.isEditing) return@LaunchedEffect
+        val row = targets[initialRow]
+        if (row != null && requestRow(row)) return@LaunchedEffect
+        requestFocusWhenReady(order.getOrElse(initialButton) { back })
+    }
 
     Scaffold(topBar = {
         Column {
-            val order = if (!searching) toolbar.values.toList()
-            else listOfNotNull(back, searchField, clearSearch.takeIf { query.isNotEmpty() }) +
-                toolbar.filterKeys { it != LogAction.Back && it != LogAction.Search }.values
             @Composable
             fun actionButton(action: LogAction, onClick: () -> Unit) {
                 val target = toolbar.getValue(action)
                 TvIconButton(painterResource(action.icon), stringResource(action.title), onClick,
-                    Modifier.dpadTopBarFocusNavigation(target, order, ::goToLogs), target,
+                    Modifier.onFocusChanged { if (it.isFocused) onToolbarFocus(target) }
+                        .dpadTopBarFocusNavigation(target, order, ::goToLogs), target,
                     contentDescription = stringResource(action.description))
             }
 
@@ -115,17 +151,13 @@ internal fun TvLogcatScreen(viewModel: LogcatViewModel, onBack: () -> Unit, onSh
                 actionButton(LogAction.Back, if (searching) ::closeSearch else onBack)
                 if (searching) {
                     Box(Modifier.weight(1f)) {
-                        TvTopBarSearchField(query, viewModel::filter, searchField, clearSearch, order, ::goToLogs)
+                        TvTopBarSearchField(query, viewModel::filter, editor, clearSearch, order, ::goToLogs, ::onToolbarFocus)
                     }
                 } else {
                     Text(stringResource(R.string.title_logcat), Modifier.weight(1f).padding(horizontal = 12.dp),
                         style = MaterialTheme.typography.titleLarge)
                 }
-                actionButton(LogAction.Update, viewModel::loadLogcat)
-                if (!searching) actionButton(LogAction.Search) { searching = true }
-                actionButton(LogAction.Clear, viewModel::clearLogcat)
-                actionButton(LogAction.Copy, viewModel::copyLogcat)
-                actionButton(LogAction.Share, onShare)
+                actions.forEach { (action, onClick) -> actionButton(action, onClick) }
             }
             if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         }
@@ -145,6 +177,7 @@ internal fun TvLogcatScreen(viewModel: LogcatViewModel, onBack: () -> Unit, onSh
                     else header.substringBefore('(').trim() to log.text.substringAfter("):").trim()
                 }
                 Column(Modifier.fillMaxWidth()
+                    .onFocusChanged { if (it.isFocused) focusedLog = log.key }
                     .dpadVerticalFocusNavigation(onMoveUp = { move(-1) ?: back.requestFocus() }, onMoveDown = { move(1) ?: true })
                     .dpadFocusOutline(targets.getValue(log.key))
                     .combinedClickable(interactionSource = remember { MutableInteractionSource() }, indication = null,

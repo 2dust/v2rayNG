@@ -18,7 +18,8 @@ class TvLogcatActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) viewModel.loadLogcat()
+        // A saved bundle can outlive the process, but only a retained activity has the previous log snapshot.
+        if (lastNonConfigurationInstance == null) viewModel.loadLogcat()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.viewModelEvent.collect { event ->
