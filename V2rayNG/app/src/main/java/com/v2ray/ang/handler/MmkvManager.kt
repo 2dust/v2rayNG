@@ -101,8 +101,11 @@ object MmkvManager {
         if (!success) throw ProfileStorageException(message)
     }
 
+    private fun writeServerIndex(serverList: List<String>, subscriptionId: String): Boolean =
+        mainStorage.encode(serverListKey(subscriptionId), JsonUtil.toJson(serverList))
+
     private fun persistServerList(serverList: List<String>, subscriptionId: String): Boolean {
-        val saved = mainStorage.encode(serverListKey(subscriptionId), JsonUtil.toJson(serverList))
+        val saved = writeServerIndex(serverList, subscriptionId)
         if (saved) invalidateLegacyOwners()
         return saved
     }
@@ -208,7 +211,8 @@ object MmkvManager {
         withProfileIndexLock {
             val order = decodeServerList(groupId)
             if (!order.moveGuid(fromGuid, toGuid)) return@withProfileIndexLock null
-            requireStorageWrite(persistServerList(order, groupId), "Failed to save profile order")
+            // Reordering preserves membership, so the cached owners are still valid.
+            requireStorageWrite(writeServerIndex(order, groupId), "Failed to save profile order")
             order
         }
 
@@ -653,7 +657,7 @@ object MmkvManager {
             val profiles = profileFullStorage.allKeys().orEmpty().map { guid ->
                 StoredProfileReference(
                     guid = guid,
-                    subscriptionId = decodeServerConfig(guid)?.subscriptionId,
+                    subscriptionId = readStoredProfile(guid)?.subscriptionId,
                 )
             }
             val orphans = OrphanProfileCleaner.findOrphans(
