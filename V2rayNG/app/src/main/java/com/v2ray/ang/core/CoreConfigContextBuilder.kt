@@ -189,9 +189,7 @@ object CoreConfigContextBuilder {
             return chainRemarks
                 .asSequence()
                 .mapNotNull { remark -> SettingsManager.getProfileEntryViaRemarks(remark) }
-                .filter { it.profile.server.isNotNullEmpty() }
-                .filter { Utils.isPureIpAddress(it.profile.server!!) || Utils.isValidUrl(it.profile.server!!) }
-                .filter { !it.profile.configType.isComplexType() }
+                .filter { it.profile.canBeChainMember() }
                 .toList()
                 .reversed()
         } catch (e: Exception) {

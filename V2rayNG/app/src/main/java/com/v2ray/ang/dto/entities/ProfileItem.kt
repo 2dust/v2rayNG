@@ -2,6 +2,7 @@ package com.v2ray.ang.dto.entities
 
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.util.Utils
 
@@ -89,6 +90,11 @@ data class ProfileItem(
     companion object {
         fun create(configType: EConfigType): ProfileItem =
             ProfileItem(configType = configType)
+    }
+
+    internal fun canBeChainMember(): Boolean {
+        val address = server ?: return false
+        return !configType.isComplexType() && (Utils.isPureIpAddress(address) || Utils.isValidUrl(address))
     }
 
     fun getServerAddressAndPort(): String {
