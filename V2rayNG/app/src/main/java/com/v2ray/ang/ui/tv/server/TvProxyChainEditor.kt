@@ -15,7 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,7 +30,6 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
-import com.v2ray.ang.ui.tv.compose.TvSearchableOptionsDialog
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
 import com.v2ray.ang.ui.tv.compose.dpadLongPressToMove
 import com.v2ray.ang.ui.tv.compose.rememberDpadFocusTargets
@@ -47,8 +46,9 @@ private data class Member(val name: String, val id: String = UUID.randomUUID().t
     val removeId get() = "remove:$id"
 }
 
-private val membersSaver = listSaver<List<Member>, String>(
-    save = { rows -> rows.flatMap { listOf(it.name, it.id) } },
+// listSaver treats an empty list as no saved state, recreating the two initial rows.
+private val membersSaver = Saver<List<Member>, ArrayList<String>>(
+    save = { rows -> rows.flatMapTo(arrayListOf()) { listOf(it.name, it.id) } },
     restore = { values -> values.chunked(2).map { Member(it[0], it[1]) } }
 )
 
@@ -83,12 +83,12 @@ internal fun TvProxyChainEditor(
                 fun remove() {
                     val next = members.getOrNull(index + 1) ?: members.getOrNull(index - 1)
                     members = members.filterNot { it.id == row.id }
-                    focus.dismiss(next?.id ?: ADD)
+                    focus.restoreFocus(next?.id ?: ADD)
                 }
                 Row(Modifier.fillMaxWidth().zIndex(if (moving) 1f else 0f)
                     .bringIntoViewRequester(scrolling.getValue(row.id)).tvListRowDecoration(focused = false, moving = moving)
                     .padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).then(focus.track(row.id)).then(focus.row(row.id, row.removeId))
+                    Row(Modifier.weight(1f).then(focus.row(row.id, row.removeId))
                         .dpadFocusOutline(focus[row.id], showFocus = !moving)
                         .dpadLongPressToMove(drag, enabled = !busy) { focus.open(row.id) }
                         .padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -105,22 +105,22 @@ internal fun TvProxyChainEditor(
                         focus[row.removeId], enabled = !busy, contentDescription = stringResource(R.string.acc_remove))
                 }
                 when (focus.dialog) {
-                    row.id -> TvSearchableOptionsDialog(pick, group.selectableRemarks, row.name,
+                    row.id -> TvGroupPicker(group, pick, row.name,
                         onChoose = { selected ->
                             members = members.toMutableList().apply { set(index, row.copy(name = selected)) }
-                            focus.dismiss(row.id)
-                        }, onDismiss = { focus.dismiss(row.id) })
+                            focus.restoreFocus(row.id)
+                        }, onDismiss = { focus.restoreFocus(row.id) })
                     row.removeId -> TvDeleteConfirmDialog(stringResource(R.string.confirm_delete_proxy_chain_member),
-                        onConfirm = ::remove, onDismiss = { focus.dismiss(row.removeId) }, itemName = row.name)
+                        onConfirm = ::remove, onDismiss = { focus.restoreFocus(row.removeId) }, itemName = row.name)
                 }
             }
         }
         OutlinedButton(onClick = {
             val member = Member("")
             members = members + member
-            focus.dismiss(member.id)
+            focus.restoreFocus(member.id)
         }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .then(focus.track(ADD)).then(focus.row(ADD)).dpadFocusOutline(focus[ADD], 24.dp),
+            .then(focus.row(ADD)).dpadFocusOutline(focus[ADD], 24.dp),
             shape = RoundedCornerShape(24.dp)) {
             Text(stringResource(R.string.tv_add_chain_member))
         }

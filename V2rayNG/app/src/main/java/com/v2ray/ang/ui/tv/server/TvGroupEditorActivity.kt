@@ -33,7 +33,7 @@ class TvGroupEditorActivity : BaseComponentActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to load group profile", e)
+                LogUtil.e(AppConfig.TAG, "Failed to load group profile (guid=$guid)", e)
                 viewModel.toastError(R.string.toast_failure)
                 finish()
             }
@@ -45,8 +45,9 @@ class TvGroupEditorActivity : BaseComponentActivity() {
         }
         LaunchedEffect(group) {
             viewModel.viewModelEvent.collect { event ->
-                if (event is ServerViewModel.GroupSaved) {
-                    finishSaved(event.guid, group.selected && intent.getBooleanExtra("isRunning", false))
+                when (event) {
+                    is ServerViewModel.GroupSaved -> finishSaved(event.guid, group.selected && intent.getBooleanExtra("isRunning", false))
+                    is ServerViewModel.GroupDeleted -> finishDeleted(event.guid)
                 }
             }
         }
@@ -56,10 +57,7 @@ class TvGroupEditorActivity : BaseComponentActivity() {
             if (profile.subscriptionId.isEmpty()) profile.subscriptionId = subscriptionId
             viewModel.saveGroup(guid, profile)
         }
-        fun delete() {
-            viewModel.deleteServer(guid) { finishDeleted(it) }
-        }
-        val onDelete = if (guid.isNotEmpty() && !group.selected) ::delete else null
+        val onDelete: (() -> Unit)? = if (guid.isNotEmpty() && !group.selected) ({ viewModel.deleteGroup(guid) }) else null
         if (type == EConfigType.PROXYCHAIN) {
             TvProxyChainEditor(group, busy, ::finish, ::save, onDelete)
         } else {

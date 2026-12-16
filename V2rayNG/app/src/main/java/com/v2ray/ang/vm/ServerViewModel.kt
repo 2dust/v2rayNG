@@ -30,27 +30,48 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
     }
 
     internal data class GroupSource(
+        val guid: String,
         val profile: ProfileItem,
         val subscriptions: Map<String, String>,
-        val selectableRemarks: List<String>,
         val selected: Boolean
-    )
+    ) {
+        suspend fun memberRemarks(): List<String> = withContext(Dispatchers.IO) {
+            if (profile.configType == EConfigType.PROXYCHAIN) {
+                MmkvManager.proxyChainMemberRemarks(guid, profile).toList()
+            } else {
+                val profiles = MmkvManager.decodeAllServerList().asSequence().mapNotNull(MmkvManager::decodeServerConfig)
+                    .filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+                    .distinctBy { it.remarks }
+                    .filterNot { it.configType.isComplexType() }
+                    .map { it.remarks }
+                (AppConfig.BUILTIN_OUTBOUND_TAGS + profiles).filter { it != AppConfig.TAG_PROXY }
+            }
+        }
+    }
 
     internal suspend fun loadGroup(guid: String, type: EConfigType): GroupSource = withContext(Dispatchers.IO) {
         val subscriptions = if (type == EConfigType.POLICYGROUP) {
             MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription.remarks.ifBlank { it.guid } }
         } else emptyMap()
-        GroupSource(loadConfig(guid, type), subscriptions, selectableRemarks(), guid.isNotEmpty() && guid == MmkvManager.getSelectServer())
+        GroupSource(guid, loadConfig(guid, type), subscriptions, guid.isNotEmpty() && guid == MmkvManager.getSelectServer())
     }
 
-    private fun selectableRemarks(): List<String> =
-        MmkvManager.decodeAllServerList().asSequence().mapNotNull(MmkvManager::decodeServerConfig)
-            .filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
-            // Core resolves the first exact match, even if a later profile with the same name is usable.
-            .distinctBy { it.remarks }
-            .filterNot { it.configType.isComplexType() }
-            .map { it.remarks }
-            .toList()
+    internal data class GroupDeleted(val guid: String) : ViewModelEvent
+
+    internal fun deleteGroup(guid: String) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                val deleted = withContext(Dispatchers.IO) { deleteServer(guid) {} }
+                if (deleted) _viewModelEvent.send(GroupDeleted(guid))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to delete group profile (guid=$guid)", e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
 
     internal data class GroupSaved(val guid: String) : ViewModelEvent
 

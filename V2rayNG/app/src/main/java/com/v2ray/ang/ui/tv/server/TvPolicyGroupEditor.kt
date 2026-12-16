@@ -17,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,21 +29,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.ui.tv.compose.TvFormTextField
 import com.v2ray.ang.ui.tv.compose.TvIconButton
-import com.v2ray.ang.ui.tv.compose.TvSearchableOptionsDialog
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
-import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 import com.v2ray.ang.ui.tv.settings.TvSettingsListDialog
 import com.v2ray.ang.vm.ServerViewModel
 
 private const val STRATEGY = "strategy"
 private const val SUBSCRIPTION = "subscription"
-private const val FILTER = "filter"
 private const val TEST = "test"
 private const val FALLBACK = "fallback"
 private const val CLEAR = "clear"
@@ -84,7 +79,7 @@ internal fun TvPolicyGroupEditor(
             description = "${strategies[strategy]} - $subscriptionName - $regex"))
     }
 
-    TvGroupLayout(profile, rows, listOf(CLEAR), busy, onBack, ::save, onDelete) { focus ->
+    TvGroupLayout(profile, rows, if (FALLBACK in rows) listOf(CLEAR) else emptyList(), busy, onBack, ::save, onDelete) { focus ->
         val strategyLabel = stringResource(R.string.title_policy_group_type)
         val subscriptionLabel = stringResource(R.string.title_policy_group_subscription_id)
         val fallbackLabel = stringResource(R.string.title_policy_group_fallback)
@@ -92,7 +87,7 @@ internal fun TvPolicyGroupEditor(
         fun choice(id: String, label: String, value: String, modifier: Modifier = Modifier) {
             OutlinedButton(
                 onClick = { focus.open(id) }, enabled = !busy, shape = RoundedCornerShape(12.dp),
-                modifier = modifier.fillMaxWidth().then(focus.track(id)).then(focus.row(id, if (id == FALLBACK) CLEAR else null))
+                modifier = modifier.fillMaxWidth().then(focus.row(id, if (id == FALLBACK) CLEAR else null))
                     .dpadFocusOutline(focus[id])
             ) {
                 Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
@@ -105,10 +100,10 @@ internal fun TvPolicyGroupEditor(
         choice(STRATEGY, strategyLabel, strategies[strategy])
         choice(SUBSCRIPTION, subscriptionLabel, subscriptionName)
         TvFormTextField(stringResource(R.string.title_policy_group_subscription_filter), filter,
-            rememberTvTextFieldState(focus[FILTER], restoreEditing = true), focus.track(FILTER), focus.row(FILTER),
+            focus.editors.getValue(FILTER), focus.track(FILTER), focus.navigation(FILTER),
             enabled = !busy, singleLine = true)
         if (supportsTest) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(focus.track(TEST)).then(focus.row(TEST))
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).then(focus.row(TEST))
                 .dpadFocusOutline(focus[TEST]).toggleable(test, enabled = !busy, role = Role.Switch, onValueChange = { test = it })
                 .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.title_policy_group_test_outbounds), Modifier.weight(1f))
@@ -127,24 +122,19 @@ internal fun TvPolicyGroupEditor(
 
         when (focus.dialog) {
             STRATEGY -> TvSettingsListDialog(strategyLabel, strategies.mapIndexed { i, name -> name to i.toString() },
-                strategy.toString(), onDismiss = { focus.dismiss(STRATEGY) }) {
+                strategy.toString(), onDismiss = { focus.restoreFocus(STRATEGY) }) {
                 strategy = it.toInt()
-                focus.dismiss(STRATEGY)
+                focus.restoreFocus(STRATEGY)
             }
             SUBSCRIPTION -> TvSettingsListDialog(subscriptionLabel, listOf(all to "") + group.subscriptions.map { it.value to it.key },
-                subscription, onDismiss = { focus.dismiss(SUBSCRIPTION) }) {
+                subscription, onDismiss = { focus.restoreFocus(SUBSCRIPTION) }) {
                 subscription = it
-                focus.dismiss(SUBSCRIPTION)
+                focus.restoreFocus(SUBSCRIPTION)
             }
-            FALLBACK -> {
-                val options = remember(group) {
-                    (AppConfig.BUILTIN_OUTBOUND_TAGS + group.selectableRemarks).filter { it != AppConfig.TAG_PROXY }.distinct()
-                }
-                TvSearchableOptionsDialog(fallbackLabel, options, fallback, onChoose = {
-                    fallback = it
-                    focus.dismiss(FALLBACK)
-                }, onDismiss = { focus.dismiss(FALLBACK) })
-            }
+            FALLBACK -> TvGroupPicker(group, fallbackLabel, fallback, onChoose = {
+                fallback = it
+                focus.restoreFocus(FALLBACK)
+            }, onDismiss = { focus.restoreFocus(FALLBACK) })
         }
     }
 }
