@@ -6,6 +6,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
@@ -27,6 +28,29 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         val existingConfig = MmkvManager.decodeServerConfig(editGuid)
         return existingConfig ?: ProfileItem.create(serverConfigType)
     }
+
+    internal data class GroupSource(
+        val profile: ProfileItem,
+        val subscriptions: Map<String, String>,
+        val selectableRemarks: List<String>,
+        val selected: Boolean
+    )
+
+    internal suspend fun loadGroup(guid: String, type: EConfigType): GroupSource = withContext(Dispatchers.IO) {
+        val subscriptions = if (type == EConfigType.POLICYGROUP) {
+            MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription.remarks.ifBlank { it.guid } }
+        } else emptyMap()
+        GroupSource(loadConfig(guid, type), subscriptions, selectableRemarks(), guid.isNotEmpty() && guid == MmkvManager.getSelectServer())
+    }
+
+    private fun selectableRemarks(): List<String> =
+        MmkvManager.decodeAllServerList().asSequence().mapNotNull(MmkvManager::decodeServerConfig)
+            .filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+            // Core resolves the first exact match, even if a later profile with the same name is usable.
+            .distinctBy { it.remarks }
+            .filterNot { it.configType.isComplexType() }
+            .map { it.remarks }
+            .toList()
 
     internal data class GroupSaved(val guid: String) : ViewModelEvent
 
