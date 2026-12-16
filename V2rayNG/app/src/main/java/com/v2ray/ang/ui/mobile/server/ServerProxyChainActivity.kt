@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.server
 
-import android.os.Bundle
+import androidx.activity.compose.BackHandler
+import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -26,8 +27,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,15 +40,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
-import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -54,6 +56,12 @@ import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
 import com.v2ray.ang.ui.mobile.compose.reorderableDragHandle
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishSaved
+import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.vm.ServerViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.util.UUID
@@ -61,116 +69,52 @@ import java.util.UUID
 class ServerProxyChainActivity : BaseComponentActivity() {
 
     private val editGuid by lazy { intent.getStringExtra("guid").orEmpty() }
-    private val isRunning by lazy {
-        intent.getBooleanExtra("isRunning", false)
-                && editGuid.isNotEmpty()
-                && editGuid == MmkvManager.getSelectServer()
-    }
-    private val subscriptionId by lazy { intent.getStringExtra("subscriptionId") }
+    private val viewModel: ServerViewModel by viewModels()
+    private val subscriptionId by lazy { intent.getStringExtra("subscriptionId").orEmpty() }
 
-    private lateinit var allRemarks: List<String>
-    private lateinit var initialRemarks: String
-    private lateinit var initialMembers: List<String>
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-
-        allRemarks = SettingsManager.getProfileRemarks(
-            excludeConfigTypes = setOf(
-                EConfigType.CUSTOM,
-                EConfigType.CUSTOM_OUTBOUND,
-                EConfigType.POLICYGROUP,
-                EConfigType.PROXYCHAIN,
-            )
-        )
-        val config = MmkvManager.decodeServerConfig(editGuid)
-        initialRemarks = config?.remarks ?: ""
-        initialMembers = config?.proxyChainProfileList?.map { it.trim() }?.filter { it.isNotEmpty() } ?: listOf("", "")
-    }
+    private data class Chain(val profile: ProfileItem, val running: Boolean, val choices: List<String>)
 
     @Composable
     override fun ScreenContent() {
+        val initial by produceState<Chain?>(null) {
+            try {
+                value = withContext(Dispatchers.IO) {
+                    val config = viewModel.loadConfig(editGuid, EConfigType.PROXYCHAIN)
+                    if (config.subscriptionId.isEmpty()) config.subscriptionId = subscriptionId
+                    val running = intent.getBooleanExtra("isRunning", false) &&
+                        editGuid.isNotEmpty() && editGuid == MmkvManager.getSelectServer()
+                    Chain(config, running, MmkvManager.proxyChainMemberRemarks(editGuid, config).toList())
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to load proxy chain (guid=$editGuid)", e)
+                viewModel.toastError(R.string.toast_failure)
+                finish()
+            }
+        }
+        val chain = initial ?: return
+        LaunchedEffect(chain) {
+            viewModel.viewModelEvent.collect { event ->
+                if (event is ServerViewModel.GroupSaved) finishSaved(event.guid, chain.running)
+            }
+        }
+        val busy by viewModel.isLoading.collectAsStateWithLifecycle()
+        BackHandler(enabled = busy) {}
         ProxyChainScreen(
             editGuid = editGuid,
-            isRunning = isRunning,
-            initialRemarks = initialRemarks,
-            initialMembers = initialMembers,
-            allRemarks = allRemarks,
+            isRunning = chain.running,
+            initialRemarks = chain.profile.remarks,
+            initialMembers = chain.profile.proxyChainProfileList?.map(String::trim)?.filter(String::isNotEmpty) ?: listOf("", ""),
+            allRemarks = chain.choices,
+            busy = busy,
             onBackClick = { finish() },
-            onSave = { remarks, members -> saveServer(remarks, members) },
+            onSave = { remarks, members ->
+                viewModel.saveGroup(editGuid, chain.profile.copy(remarks = remarks.trim(),
+                    proxyChainProfileList = members, description = members.joinToString(" -> ")))
+            },
             onDelete = { deleteServer() }
         )
-    }
-
-    private fun saveServer(
-        remarks: String,
-        members: List<String>
-    ): Boolean {
-        if (remarks.isBlank()) {
-            return false
-        }
-
-        val chainMembers = members
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-
-        if (chainMembers.size != members.size) {
-            toast(R.string.server_proxy_chain_members_unselected)
-            return false
-        }
-
-        if (chainMembers.size < 2) {
-            toast(R.string.server_proxy_chain_members_insufficient)
-            return false
-        }
-
-        val invalidMembers = chainMembers.filter { member ->
-            val entry = SettingsManager.getProfileEntryViaRemarks(member)
-            entry == null || entry.profile.configType.isComplexType()
-        }
-
-        if (invalidMembers.isNotEmpty()) {
-            toast(
-                getString(
-                    R.string.server_proxy_chain_members_invalid,
-                    invalidMembers.joinToString(", ")
-                )
-            )
-            return false
-        }
-
-        val config =
-            MmkvManager.decodeServerConfig(editGuid)
-                ?: ProfileItem.create(EConfigType.PROXYCHAIN)
-
-        config.remarks = remarks.trim()
-        config.proxyChainProfileList = chainMembers
-
-        config.description =
-            chainMembers.joinToString(" -> ")
-
-        if (
-            config.subscriptionId.isEmpty() &&
-            !subscriptionId.isNullOrEmpty()
-        ) {
-            config.subscriptionId = subscriptionId.orEmpty()
-        }
-
-        val savedGuid = MmkvManager.encodeServerConfig(
-            editGuid,
-            config
-        )
-
-        toastSuccess(R.string.toast_success)
-
-        ProfileEditorResult.run {
-            finishSaved(
-                guid = savedGuid,
-                restartService = isRunning
-            )
-        }
-
-        return true
     }
 
     private fun deleteServer(): Boolean {
@@ -200,8 +144,9 @@ fun ProxyChainScreen(
     initialRemarks: String,
     initialMembers: List<String>,
     allRemarks: List<String>,
+    busy: Boolean,
     onBackClick: () -> Unit,
-    onSave: (String, List<String>) -> Boolean,
+    onSave: (String, List<String>) -> Unit,
     onDelete: () -> Unit
 ) {
     var remarks by rememberSaveable { mutableStateOf(initialRemarks) }
@@ -233,14 +178,14 @@ fun ProxyChainScreen(
         topBar = {
             AppTopBar(
                 title = EConfigType.PROXYCHAIN.toString(),
-                onBackClick = onBackClick,
+                onBackClick = { if (!busy) onBackClick() },
                 actions = {
                     if (showDelete) {
-                        IconButton(onClick = { showProfileDeleteConfirm = true }) {
+                        IconButton(enabled = !busy, onClick = { showProfileDeleteConfirm = true }) {
                             Icon(painterResource(R.drawable.ic_delete_24dp), contentDescription = stringResource(R.string.acc_delete))
                         }
                     }
-                    IconButton(onClick = {
+                    IconButton(enabled = !busy, onClick = {
                         val remarksErr = remarks.isBlank()
                         isRemarksError = remarksErr
 
