@@ -151,11 +151,7 @@ object CoreConfigContextBuilder {
                 .mapNotNull { id -> MmkvManager.decodeServerConfig(id)?.let { ProfileEntry(id, it) } }
                 .filter {
                     val subscriptionId = entry.profile.policyGroupSubscriptionId
-                    if (subscriptionId.isNullOrBlank()) {
-                        true
-                    } else {
-                        it.profile.subscriptionId == subscriptionId
-                    }
+                    subscriptionId.isNullOrBlank() || MmkvManager.getSubscriptionId(it.profile.subscriptionId) == subscriptionId
                 }
                 .filter {
                     val filter = entry.profile.policyGroupFilter

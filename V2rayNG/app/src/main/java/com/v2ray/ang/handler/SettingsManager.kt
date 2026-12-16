@@ -39,8 +39,8 @@ object SettingsManager {
         ensureDefaultSettings()
         //ensureDefaultSubscription()
         initRoutingRulesets(context)
+        MmkvManager.invalidateLegacyOwners()
         migrateServerListToSubscriptions()
-        MmkvManager.migrateV2rayNSubscriptionIds()
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
     }
