@@ -72,9 +72,10 @@ class ServerHysteria2Activity : BaseServerActivity() {
         )
         val obfsOptions = listOf("none", "salamander", "gecko")
         val selectedObfs = when {
+            state.obfs.equals("none", ignoreCase = true) -> "none"
             state.obfs.equals("gecko", ignoreCase = true) -> "gecko"
-            state.obfs.equals("salamander", ignoreCase = true) -> "salamander"
-            state.obfsPassword.isNotBlank() && !state.obfs.equals("none", ignoreCase = true) -> "salamander"
+            state.minPacketSize.isNotBlank() || state.maxPacketSize.isNotBlank() -> "gecko"
+            state.obfs.equals("salamander", ignoreCase = true) || state.obfsPassword.isNotBlank() -> "salamander"
             else -> "none"
         }
         FormDropdownField(
@@ -83,8 +84,8 @@ class ServerHysteria2Activity : BaseServerActivity() {
             options = obfsOptions,
             onValueChange = {
                 state.obfs = if (it == "none") "" else it
-                if (it == "none") {
-                    state.obfsPassword = ""
+                if (it == "none") state.obfsPassword = ""
+                if (it != "gecko") {
                     state.minPacketSize = ""
                     state.maxPacketSize = ""
                 }
