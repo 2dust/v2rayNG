@@ -2,14 +2,18 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.server.ServerUiState
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,6 +27,77 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
     fun loadConfig(editGuid: String, serverConfigType: EConfigType): ProfileItem {
         val existingConfig = MmkvManager.decodeServerConfig(editGuid)
         return existingConfig ?: ProfileItem.create(serverConfigType)
+    }
+
+    internal data class GroupSource(
+        val guid: String,
+        val profile: ProfileItem,
+        val subscriptions: Map<String, String>,
+        val selected: Boolean
+    ) {
+        suspend fun memberRemarks(): List<String> = withContext(Dispatchers.IO) {
+            if (profile.configType == EConfigType.PROXYCHAIN) {
+                MmkvManager.proxyChainMemberRemarks(guid, profile).toList()
+            } else {
+                val profiles = MmkvManager.decodeAllServerList().asSequence().mapNotNull(MmkvManager::decodeServerConfig)
+                    .filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+                    .distinctBy { it.remarks }
+                    .filterNot { it.configType.isComplexType() }
+                    .map { it.remarks }
+                (AppConfig.BUILTIN_OUTBOUND_TAGS + profiles).filter { it != AppConfig.TAG_PROXY }
+            }
+        }
+    }
+
+    internal suspend fun loadGroup(guid: String, type: EConfigType): GroupSource = withContext(Dispatchers.IO) {
+        val subscriptions = if (type == EConfigType.POLICYGROUP) {
+            MmkvManager.decodeSubscriptions().associate { it.guid to it.subscription.remarks.ifBlank { it.guid } }
+        } else emptyMap()
+        GroupSource(guid, loadConfig(guid, type), subscriptions, guid.isNotEmpty() && guid == MmkvManager.getSelectServer())
+    }
+
+    internal data class GroupDeleted(val guid: String) : ViewModelEvent
+
+    internal fun deleteGroup(guid: String) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                val deleted = withContext(Dispatchers.IO) { deleteServer(guid) {} }
+                if (deleted) _viewModelEvent.send(GroupDeleted(guid))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to delete group profile (guid=$guid)", e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
+
+    internal data class GroupSaved(val guid: String) : ViewModelEvent
+
+    internal fun saveGroup(guid: String, profile: ProfileItem) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                if (profile.configType == EConfigType.PROXYCHAIN) {
+                    val members = profile.proxyChainProfileList.orEmpty()
+                    if (members.any(String::isBlank)) return@launchLoading toast(R.string.server_proxy_chain_members_unselected)
+                    if (members.size < 2) return@launchLoading toast(R.string.server_proxy_chain_members_insufficient)
+                    val invalid = withContext(Dispatchers.IO) { members - MmkvManager.proxyChainMemberRemarks(guid, profile) }
+                    if (invalid.isNotEmpty()) {
+                        return@launchLoading toast(getString(R.string.server_proxy_chain_members_invalid, invalid.joinToString(", ")))
+                    }
+                }
+                val savedGuid = withContext(Dispatchers.IO) { MmkvManager.encodeServerConfig(guid, profile) }
+                toastSuccess(R.string.toast_success)
+                _viewModelEvent.send(GroupSaved(savedGuid))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to save group profile (guid=$guid)", e)
+                toastError(R.string.toast_failure)
+            }
+        }
     }
 
     fun validateBasicConfig(state: ServerUiState): Boolean {

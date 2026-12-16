@@ -233,21 +233,25 @@ object MmkvManager {
      *
      * @return The list of all server GUIDs.
      */
-    fun decodeAllServerList(): MutableList<String> {
-        val allServers = mutableListOf<String>()
-        val subsList = decodeSubsList()
+    fun decodeAllServerList(): MutableList<String> =
+        profileGroupOrder().flatMapTo(mutableListOf(), ::decodeServerList)
 
-        // If DEFAULT_SUBSCRIPTION_ID is not in the subscriptions list, add its servers
-        if (!subsList.contains(DEFAULT_SUBSCRIPTION_ID)) {
-            allServers.addAll(decodeServerList(DEFAULT_SUBSCRIPTION_ID))
-        }
+    private fun profileGroupOrder(): List<String> = decodeSubsList().apply {
+        if (DEFAULT_SUBSCRIPTION_ID !in this) add(0, DEFAULT_SUBSCRIPTION_ID)
+    }
 
-        // Add servers from all subscriptions
-        subsList.forEach { guid ->
-            allServers.addAll(decodeServerList(guid))
-        }
-
-        return allServers
+    /** Resolve the first exact match as the core will see it after encodeServerConfig. */
+    internal fun proxyChainMemberRemarks(editGuid: String, draft: ProfileItem): Set<String> {
+        val target = getSubscriptionId(draft.subscriptionId)
+        return profileGroupOrder().asSequence().flatMap { group ->
+            val ids = decodeServerList(group)
+            // A new chain is prepended within its subscription; an edit retains its position.
+            if (group == target && editGuid !in ids) ids.add(0, editGuid)
+            ids.asSequence().mapNotNull { if (it == editGuid) draft else decodeServerConfig(it) }
+        }.filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+            .distinctBy { it.remarks }
+            .filter { it.canBeChainMember() }
+            .mapTo(linkedSetOf()) { it.remarks }
     }
 
 
