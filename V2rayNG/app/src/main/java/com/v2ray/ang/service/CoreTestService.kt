@@ -164,7 +164,7 @@ class CoreTestService : Service() {
             is RealPingEvent.Finish -> {
                 if (message.subscriptionId.isNotEmpty()) {
                     if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)) {
-                        AngConfigManager.removeInvalidServer(message.subscriptionId)
+                        AngConfigManager.removeInvalidServer(message.subscriptionId, event.failedGuids)
                     }
 
                     if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)) {

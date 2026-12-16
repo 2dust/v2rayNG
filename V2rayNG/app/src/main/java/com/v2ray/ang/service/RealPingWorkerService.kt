@@ -20,6 +20,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -57,6 +58,7 @@ class RealPingWorkerService(
     private val totalCount = AtomicInteger(0)
 
     fun start() {
+        val failedGuids = ConcurrentHashMap.newKeySet<String>()
         val jobs = guids.map { guid ->
             totalCount.incrementAndGet()
             scope.launch {
@@ -64,6 +66,7 @@ class RealPingWorkerService(
                 try {
                     val result = if (onlyTcp) startTcping(guid) else startRealPing(guid)
                     if (scope.isActive) {
+                        if (result < 0L) failedGuids.add(guid)
                         onEvent(RealPingEvent.Result(guid, result))
                     }
                 } catch (_: Throwable) {
@@ -82,7 +85,7 @@ class RealPingWorkerService(
             try {
                 joinAll(*jobs.toTypedArray())
                 if (isActive) {
-                    onEvent(RealPingEvent.Finish("0"))
+                    onEvent(RealPingEvent.Finish("0", failedGuids))
                 }
             } catch (_: CancellationException) {
                 // If cancelled, don't send finish event to avoid confusion
@@ -105,9 +108,7 @@ class RealPingWorkerService(
     }
 
     private suspend fun startRealPing(guid: String): Long {
-        val retFailure = -1L
-
-        val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
+        val config = MmkvManager.decodeServerConfig(guid) ?: return 0L
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2
             && config.configType != EConfigType.WIREGUARD
@@ -119,23 +120,20 @@ class RealPingWorkerService(
             val port = config.serverPort.orEmpty().toInt()
             val tcpTime = SpeedtestManager.socketConnectTime(url, port, 1000)
             if (tcpTime <= -1L) {
-                return retFailure
+                return -1L
             }
         }
 
         val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
-        if (!configResult.status) {
-            return retFailure
-        }
+        // A shared routing error can prevent every probe from starting.
+        if (!configResult.status) return 0L
         return RealPingExecutionLimiter.run(config.configType) {
             CoreNativeManager.measureOutboundDelay(configResult.content, SettingsManager.getDelayTestUrl())
         }
     }
 
     private fun startTcping(guid: String): Long {
-        val retFailure = -1L
-
-        val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
+        val config = MmkvManager.decodeServerConfig(guid) ?: return 0L
         if (!config.configType.isComplexType()
             && config.configType != EConfigType.HYSTERIA2
             && config.configType != EConfigType.WIREGUARD
@@ -145,11 +143,10 @@ class RealPingWorkerService(
         ) {
             val url = config.server.orEmpty()
             val port = config.serverPort.orEmpty().toInt()
-            val tcpTime = SpeedtestManager.socketConnectTime(url, port, 1000)
-
-            return tcpTime
+            return SpeedtestManager.socketConnectTime(url, port, 1000)
         }
 
-        return retFailure
+        // Zero means untested. A negative delay makes a profile eligible for deletion.
+        return 0L
     }
 }

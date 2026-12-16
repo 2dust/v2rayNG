@@ -133,7 +133,7 @@ class SubscriptionUpdateService : Service() {
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {
-            testSubscriptionServers(sub)
+            val failedGuids = testSubscriptionServers(sub)
 
             if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)) {
                 LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: removing invalid servers for ${subItem.remarks}")
@@ -142,7 +142,7 @@ class SubscriptionUpdateService : Service() {
                     titleResId = R.string.title_del_invalid_config,
                     content = subItem.remarks
                 )
-                AngConfigManager.removeInvalidServer(subId)
+                AngConfigManager.removeInvalidServer(subId, failedGuids)
             }
             if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)) {
                 LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: sorting servers for ${subItem.remarks}")
@@ -158,7 +158,7 @@ class SubscriptionUpdateService : Service() {
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: Finished ${subItem.remarks}")
     }
 
-    private suspend fun testSubscriptionServers(sub: SubscriptionCache) {
+    private suspend fun testSubscriptionServers(sub: SubscriptionCache): Set<String> {
         val subId = sub.guid
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: starting test phase for ${sub.subscription.remarks}")
         showNotification(
@@ -169,26 +169,28 @@ class SubscriptionUpdateService : Service() {
 
         val guids = MmkvManager.decodeServerList(subId)
         if (guids.isNotEmpty()) {
-            val deferred = CompletableDeferred<Unit>()
+            val deferred = CompletableDeferred<Set<String>>()
             lateinit var worker: RealPingWorkerService
             worker = RealPingWorkerService(
                 context = this,
                 guids = guids,
                 onEvent = { event ->
-                    handleWorkerEvent(event, sub.subscription.remarks) {
+                    handleWorkerEvent(event, sub.subscription.remarks) { failedGuids ->
                         activeWorkers.remove(worker)
-                        deferred.complete(Unit)
+                        deferred.complete(failedGuids)
                     }
                 }
             )
             activeWorkers.add(worker)
             worker.start()
-            deferred.await()
+            val failures = deferred.await()
             LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: test phase finished for ${sub.subscription.remarks}")
+            return failures
         }
+        return emptySet()
     }
 
-    private fun handleWorkerEvent(event: RealPingEvent, remarks: String, onWorkerDone: () -> Unit) {
+    private fun handleWorkerEvent(event: RealPingEvent, remarks: String, onWorkerDone: (Set<String>) -> Unit) {
         when (event) {
             is RealPingEvent.Progress -> {
                 val notificationText = getString(
@@ -209,7 +211,7 @@ class SubscriptionUpdateService : Service() {
             }
 
             is RealPingEvent.Finish -> {
-                onWorkerDone()
+                onWorkerDone(event.failedGuids)
             }
         }
     }
