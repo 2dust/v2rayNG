@@ -241,17 +241,18 @@ object MmkvManager {
     }
 
     /** Resolve the first exact match as the core will see it after encodeServerConfig. */
-    internal fun proxyChainMemberRemarks(editGuid: String, draft: ProfileItem): Set<String> {
+    internal fun proxyChainMemberRemarks(editGuid: String, draft: ProfileItem): List<String> {
         val target = getSubscriptionId(draft.subscriptionId)
         return profileGroupOrder().asSequence().flatMap { group ->
             val ids = decodeServerList(group)
             // A new chain is prepended within its subscription; an edit retains its position.
             if (group == target && editGuid !in ids) ids.add(0, editGuid)
             ids.asSequence().mapNotNull { if (it == editGuid) draft else decodeServerConfig(it) }
-        }.filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+        }.filter { it.remarks.isNotBlank() }
             .distinctBy { it.remarks }
             .filter { it.canBeChainMember() }
-            .mapTo(linkedSetOf()) { it.remarks }
+            .map { it.remarks }
+            .toList()
     }
 
 

@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.mobile.server
 
-import androidx.activity.compose.BackHandler
 import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
@@ -19,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -72,42 +73,49 @@ class ServerProxyChainActivity : BaseComponentActivity() {
     private val viewModel: ServerViewModel by viewModels()
     private val subscriptionId by lazy { intent.getStringExtra("subscriptionId").orEmpty() }
 
-    private data class Chain(val profile: ProfileItem, val running: Boolean, val choices: List<String>)
+    private data class Chain(val profile: ProfileItem, val running: Boolean)
+
+    private suspend fun <T> loadChainData(load: () -> T): T? = try {
+        withContext(Dispatchers.IO) { load() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        LogUtil.e(AppConfig.TAG, "Failed to load proxy chain (guid=$editGuid)", e)
+        viewModel.toastError(R.string.toast_failure)
+        null
+    }
 
     @Composable
     override fun ScreenContent() {
         val initial by produceState<Chain?>(null) {
-            try {
-                value = withContext(Dispatchers.IO) {
-                    val config = viewModel.loadConfig(editGuid, EConfigType.PROXYCHAIN)
-                    if (config.subscriptionId.isEmpty()) config.subscriptionId = subscriptionId
-                    val running = intent.getBooleanExtra("isRunning", false) &&
-                        editGuid.isNotEmpty() && editGuid == MmkvManager.getSelectServer()
-                    Chain(config, running, MmkvManager.proxyChainMemberRemarks(editGuid, config).toList())
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to load proxy chain (guid=$editGuid)", e)
-                viewModel.toastError(R.string.toast_failure)
-                finish()
-            }
+            value = loadChainData {
+                val config = viewModel.loadConfig(editGuid, EConfigType.PROXYCHAIN)
+                if (config.subscriptionId.isEmpty()) config.subscriptionId = subscriptionId
+                val running = intent.getBooleanExtra("isRunning", false) &&
+                    editGuid.isNotEmpty() && editGuid == MmkvManager.getSelectServer()
+                Chain(config, running)
+            } ?: return@produceState finish()
         }
-        val chain = initial ?: return
+        val chain = initial
+        if (chain == null) {
+            AppTopBar(title = EConfigType.PROXYCHAIN.toString(), onBackClick = ::finish, isLoading = true)
+            return
+        }
         LaunchedEffect(chain) {
             viewModel.viewModelEvent.collect { event ->
                 if (event is ServerViewModel.GroupSaved) finishSaved(event.guid, chain.running)
             }
         }
         val busy by viewModel.isLoading.collectAsStateWithLifecycle()
-        BackHandler(enabled = busy) {}
+        if (busy) Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
         ProxyChainScreen(
             editGuid = editGuid,
             isRunning = chain.running,
             initialRemarks = chain.profile.remarks,
-            initialMembers = chain.profile.proxyChainProfileList?.map(String::trim)?.filter(String::isNotEmpty) ?: listOf("", ""),
-            allRemarks = chain.choices,
-            busy = busy,
+            initialMembers = chain.profile.proxyChainProfileList ?: listOf("", ""),
+            loadChoices = { name ->
+                loadChainData { MmkvManager.proxyChainMemberRemarks(editGuid, chain.profile.copy(remarks = name.trim())) }
+            },
             onBackClick = { finish() },
             onSave = { remarks, members ->
                 viewModel.saveGroup(editGuid, chain.profile.copy(remarks = remarks.trim(),
@@ -143,8 +151,7 @@ fun ProxyChainScreen(
     isRunning: Boolean,
     initialRemarks: String,
     initialMembers: List<String>,
-    allRemarks: List<String>,
-    busy: Boolean,
+    loadChoices: suspend (String) -> List<String>?,
     onBackClick: () -> Unit,
     onSave: (String, List<String>) -> Unit,
     onDelete: () -> Unit
@@ -178,21 +185,16 @@ fun ProxyChainScreen(
         topBar = {
             AppTopBar(
                 title = EConfigType.PROXYCHAIN.toString(),
-                onBackClick = { if (!busy) onBackClick() },
+                onBackClick = onBackClick,
                 actions = {
                     if (showDelete) {
-                        IconButton(enabled = !busy, onClick = { showProfileDeleteConfirm = true }) {
+                        IconButton(onClick = { showProfileDeleteConfirm = true }) {
                             Icon(painterResource(R.drawable.ic_delete_24dp), contentDescription = stringResource(R.string.acc_delete))
                         }
                     }
-                    IconButton(enabled = !busy, onClick = {
-                        val remarksErr = remarks.isBlank()
-                        isRemarksError = remarksErr
-
-                        val hasError = remarksErr
-                        if (!hasError) {
-                            onSave(remarks, members)
-                        }
+                    IconButton(onClick = {
+                        isRemarksError = remarks.isBlank()
+                        if (!isRemarksError) onSave(remarks, members)
                     }) {
                         Icon(painterResource(R.drawable.ic_fab_check), contentDescription = stringResource(R.string.acc_save))
                     }
@@ -338,10 +340,17 @@ fun ProxyChainScreen(
     }
     editingMemberKey?.let { memberKey ->
         val currentIndex = memberKeys.indexOf(memberKey)
-        if (currentIndex != -1) {
+        val choices by produceState<List<String>?>(null, memberKey) {
+            value = loadChoices(remarks)
+            if (value == null) editingMemberKey = null
+        }
+        val options = choices
+        if (options == null) {
+            Dialog(onDismissRequest = { editingMemberKey = null }) { CircularProgressIndicator() }
+        } else if (currentIndex != -1) {
             ServerSelectListDialog(
                 title = stringResource(R.string.server_proxy_chain_pick_members),
-                options = allRemarks,
+                options = options,
                 selectedOption = members.getOrNull(currentIndex),
                 onSelected = { selectedRemark ->
                     members = members.toMutableList().also { it[currentIndex] = selectedRemark }

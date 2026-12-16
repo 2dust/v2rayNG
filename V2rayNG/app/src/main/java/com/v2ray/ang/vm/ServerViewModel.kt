@@ -34,16 +34,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         if (isLoading.value) return
         launchLoading {
             try {
-                if (profile.configType == EConfigType.PROXYCHAIN) {
-                    val members = profile.proxyChainProfileList.orEmpty()
-                    if (members.any(String::isBlank)) return@launchLoading toast(R.string.server_proxy_chain_members_unselected)
-                    if (members.size < 2) return@launchLoading toast(R.string.server_proxy_chain_members_insufficient)
-                    val invalid = withContext(Dispatchers.IO) { members - MmkvManager.proxyChainMemberRemarks(guid, profile) }
-                    if (invalid.isNotEmpty()) {
-                        return@launchLoading toast(getString(R.string.server_proxy_chain_members_invalid, invalid.joinToString(", ")))
-                    }
-                }
-                val savedGuid = withContext(Dispatchers.IO) { MmkvManager.encodeServerConfig(guid, profile) }
+                val savedGuid = withContext(Dispatchers.IO) {
+                    if (profile.configType == EConfigType.PROXYCHAIN && !validateChain(guid, profile)) return@withContext null
+                    MmkvManager.encodeServerConfig(guid, profile)
+                } ?: return@launchLoading
                 toastSuccess(R.string.toast_success)
                 _viewModelEvent.send(GroupSaved(savedGuid))
             } catch (e: CancellationException) {
@@ -53,6 +47,22 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
                 toastError(R.string.toast_failure)
             }
         }
+    }
+
+    private fun validateChain(guid: String, profile: ProfileItem): Boolean {
+        val members = profile.proxyChainProfileList.orEmpty()
+        if (members.any(String::isBlank)) {
+            toast(R.string.server_proxy_chain_members_unselected)
+            return false
+        }
+        if (members.size < 2) {
+            toast(R.string.server_proxy_chain_members_insufficient)
+            return false
+        }
+        val invalid = members - MmkvManager.proxyChainMemberRemarks(guid, profile)
+        if (invalid.isEmpty()) return true
+        toast(getString(R.string.server_proxy_chain_members_invalid, invalid.joinToString(", ")))
+        return false
     }
 
     fun validateBasicConfig(state: ServerUiState): Boolean {
