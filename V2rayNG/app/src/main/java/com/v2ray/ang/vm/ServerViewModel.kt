@@ -36,7 +36,12 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             try {
                 val savedGuid = withContext(Dispatchers.IO) {
                     if (profile.configType == EConfigType.PROXYCHAIN && !validateChain(guid, profile)) return@withContext null
-                    MmkvManager.encodeServerConfig(guid, profile)
+                    if (guid.isEmpty()) return@withContext MmkvManager.encodeServerConfig(guid, profile)
+                    if (!MmkvManager.updateServerConfig(guid, profile)) {
+                        toastError(R.string.toast_server_not_found_in_group)
+                        return@withContext null
+                    }
+                    guid
                 } ?: return@launchLoading
                 toastSuccess(R.string.toast_success)
                 _viewModelEvent.send(GroupSaved(savedGuid))
@@ -133,7 +138,7 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         return true
     }
 
-    fun deleteServer(guid: String, onDeleted: (String) -> Unit): Boolean {
+    fun deleteServer(guid: String, onDeleted: (String) -> Unit = {}): Boolean {
         if (guid.isEmpty() || guid == MmkvManager.getSelectServer()) {
             toast(R.string.toast_action_not_allowed)
             return false

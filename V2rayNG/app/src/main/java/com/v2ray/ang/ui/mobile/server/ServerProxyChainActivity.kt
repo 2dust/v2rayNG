@@ -42,12 +42,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveItem
-import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
@@ -57,11 +57,13 @@ import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
 import com.v2ray.ang.ui.mobile.compose.reorderableDragHandle
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishDeleted
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishSaved
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.vm.ServerViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -75,12 +77,12 @@ class ServerProxyChainActivity : BaseComponentActivity() {
 
     private data class Chain(val profile: ProfileItem, val running: Boolean)
 
-    private suspend fun <T> loadChainData(load: () -> T): T? = try {
-        withContext(Dispatchers.IO) { load() }
+    private suspend fun <T> runChainIo(block: () -> T): T? = try {
+        withContext(Dispatchers.IO) { block() }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        LogUtil.e(AppConfig.TAG, "Failed to load proxy chain (guid=$editGuid)", e)
+        LogUtil.e(AppConfig.TAG, "Proxy chain editor operation failed (guid=$editGuid)", e)
         viewModel.toastError(R.string.toast_failure)
         null
     }
@@ -88,7 +90,7 @@ class ServerProxyChainActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         val initial by produceState<Chain?>(null) {
-            value = loadChainData {
+            value = runChainIo {
                 val config = viewModel.loadConfig(editGuid, EConfigType.PROXYCHAIN)
                 if (config.subscriptionId.isEmpty()) config.subscriptionId = subscriptionId
                 val running = intent.getBooleanExtra("isRunning", false) &&
@@ -114,34 +116,19 @@ class ServerProxyChainActivity : BaseComponentActivity() {
             initialRemarks = chain.profile.remarks,
             initialMembers = chain.profile.proxyChainProfileList ?: listOf("", ""),
             loadChoices = { name ->
-                loadChainData { MmkvManager.proxyChainMemberRemarks(editGuid, chain.profile.copy(remarks = name.trim())) }
+                runChainIo { MmkvManager.proxyChainMemberRemarks(editGuid, chain.profile.copy(remarks = name.trim())) }
             },
             onBackClick = { finish() },
             onSave = { remarks, members ->
                 viewModel.saveGroup(editGuid, chain.profile.copy(remarks = remarks.trim(),
                     proxyChainProfileList = members, description = members.joinToString(" -> ")))
             },
-            onDelete = { deleteServer() }
+            onDelete = {
+                lifecycleScope.launch {
+                    if (runChainIo { viewModel.deleteServer(editGuid) } == true) finishDeleted(editGuid)
+                }
+            }
         )
-    }
-
-    private fun deleteServer(): Boolean {
-        if (editGuid.isEmpty()) {
-            return false
-        }
-
-        if (editGuid == MmkvManager.getSelectServer()) {
-            toast(R.string.toast_action_not_allowed)
-            return false
-        }
-
-        MmkvManager.removeServer(editGuid)
-
-        ProfileEditorResult.run {
-            finishDeleted(editGuid)
-        }
-
-        return true
     }
 }
 

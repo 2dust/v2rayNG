@@ -274,6 +274,17 @@ object MmkvManager {
     }
 
 
+    private fun persistServerConfig(guid: String, config: ProfileItem) {
+        requireStorageWrite(profileFullStorage.encode(guid, JsonUtil.toJson(config)), "Failed to save profile payload")
+    }
+
+    /** A subscription refresh may replace an open editor's profile with a new GUID. */
+    internal fun updateServerConfig(guid: String, config: ProfileItem): Boolean = withProfileIndexLock {
+        if (guid !in decodeServerList(config.subscriptionId)) return@withProfileIndexLock false
+        persistServerConfig(guid, config)
+        true
+    }
+
     /**
      * Encodes the server configuration.
      *
@@ -284,10 +295,7 @@ object MmkvManager {
     fun encodeServerConfig(guid: String, config: ProfileItem): String {
         val key = guid.ifBlank { Utils.getUuid() }
         withProfileIndexLock {
-            requireStorageWrite(
-                profileFullStorage.encode(key, JsonUtil.toJson(config)),
-                "Failed to save profile payload",
-            )
+            persistServerConfig(key, config)
 
             // Use default subscription for servers without subscription
             val subId = getSubscriptionId(config.subscriptionId)
