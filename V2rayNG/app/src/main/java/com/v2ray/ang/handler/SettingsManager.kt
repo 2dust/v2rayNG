@@ -40,6 +40,7 @@ object SettingsManager {
         //ensureDefaultSubscription()
         initRoutingRulesets(context)
         migrateServerListToSubscriptions()
+        MmkvManager.migrateV2rayNSubscriptionIds()
         migrateHysteria2PinSHA256()
         migrateProxyChainProfileList()
     }

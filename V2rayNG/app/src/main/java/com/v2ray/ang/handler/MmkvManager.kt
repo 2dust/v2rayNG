@@ -8,6 +8,8 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import com.google.gson.JsonObject
+import com.google.gson.JsonPrimitive
 import com.tencent.mmkv.MMKV
 import com.tencent.mmkv.MMKVHandler
 import com.tencent.mmkv.MMKVLogLevel
@@ -25,6 +27,8 @@ import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.enums.BalancerStrategyType
+import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
@@ -577,6 +581,42 @@ object MmkvManager {
      */
     fun decodeServerRaw(guid: String): String? {
         return serverRawStorage.decodeString(guid)
+    }
+
+    /** Older v2rayN imports recorded the destination in the index but not in the profile. */
+    internal fun migrateV2rayNSubscriptionIds() {
+        val migrated = "v2rayn_subscription_ids_migrated"
+        if (mainStorage.decodeBool(migrated)) return
+
+        withProfileIndexLock {
+            val owners = mutableMapOf<String, String>()
+            for (key in mainStorage.allKeys() ?: return@withProfileIndexLock) {
+                if (!key.startsWith(KEY_SUB_SERVER_PREFIX)) continue
+                val owner = key.removePrefix(KEY_SUB_SERVER_PREFIX)
+                val json = mainStorage.decodeString(key) ?: return@withProfileIndexLock
+                val ids = JsonUtil.fromJsonSafe(json, Array<String>::class.java) ?: return@withProfileIndexLock
+                for (id in ids) {
+                    // Never guess when two subscriptions reference the same profile.
+                    if (owners.getOrPut(id) { owner } != owner) owners[id] = ""
+                }
+            }
+            val legacyStrategies = BalancerStrategyType.entries.map { JsonPrimitive(it.policyGroupType) }
+            for ((id, owner) in owners) {
+                if (owner.isBlank()) continue
+                val json = profileFullStorage.decodeString(id) ?: continue
+                // The v2rayN importer wrote policyGroupType even on ordinary nodes.
+                if ("\"policyGroupType\"" !in json) continue
+                val profile = JsonUtil.fromJsonSafe(json, JsonObject::class.java) ?: continue
+                if (profile["subscriptionId"] != JsonPrimitive("")) continue
+                // A self group can already have an editor strategy code instead of a strategy name.
+                val selfGroup = profile["configType"] == JsonPrimitive(EConfigType.POLICYGROUP.name) &&
+                    profile["policyGroupSubscriptionId"] == JsonPrimitive(owner)
+                if (!selfGroup && profile["policyGroupType"] !in legacyStrategies) continue
+                profile.addProperty("subscriptionId", owner)
+                if (!profileFullStorage.encode(id, JsonUtil.toJson(profile))) return@withProfileIndexLock
+            }
+            mainStorage.encode(migrated, true)
+        }
     }
 
     /**
