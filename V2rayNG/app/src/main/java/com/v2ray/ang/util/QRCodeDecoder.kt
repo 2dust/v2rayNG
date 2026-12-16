@@ -9,10 +9,14 @@ import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
 import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ReaderException
 import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
+import java.nio.ByteBuffer
 import java.util.EnumMap
 
 /**
@@ -20,6 +24,32 @@ import java.util.EnumMap
  */
 object QRCodeDecoder {
     val HINTS: MutableMap<DecodeHintType, Any?> = EnumMap(DecodeHintType::class.java)
+
+    /** One instance per serial camera analyzer. ZXing can read the packed luminance plane directly. */
+    internal class CameraFrameDecoder {
+        private val reader = QRCodeReader()
+        private var pixels = ByteArray(0)
+
+        fun decode(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int): String? {
+            if (width <= 0 || height <= 0 || rowStride < width || (height - 1L) * rowStride + width > buffer.remaining()) return null
+            if (pixels.size != width * height) pixels = ByteArray(width * height)
+            val plane = buffer.duplicate()
+            if (rowStride == width) {
+                plane.get(pixels)
+            } else {
+                for (row in 0 until height) {
+                    plane.position(buffer.position() + row * rowStride)
+                    plane.get(pixels, row * width, width)
+                }
+            }
+            val source = PlanarYUVLuminanceSource(pixels, width, height, 0, 0, width, height, false)
+            return try {
+                reader.decode(BinaryBitmap(HybridBinarizer(source)), HINTS).text
+            } catch (_: ReaderException) {
+                null
+            }
+        }
+    }
 
     /**
      * Creates a QR code bitmap from the given text.

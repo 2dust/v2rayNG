@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.tv.scanner.TvQrScanContract
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.UserAssetViewModel
 import java.io.File
@@ -15,6 +16,12 @@ import java.io.File
 class TvUserAssetActivity : HelperBaseComponentActivity() {
     private val viewModel: UserAssetViewModel by viewModels()
     private val extDir by lazy { File(Utils.userAssetPath(this)) }
+    private val qrScanner = registerForActivityResult(TvQrScanContract()) { url ->
+        if (url != null) {
+            if (Utils.isValidUrl(url)) openSourceEditor(scannedUrl = url)
+            else toast(R.string.toast_invalid_url)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
@@ -47,14 +54,7 @@ class TvUserAssetActivity : HelperBaseComponentActivity() {
         when (action) {
             TvAddAssetAction.File -> launchFileChooser { uri -> uri?.let { viewModel.importLocalAsset(it, extDir) } }
             TvAddAssetAction.Url -> openSourceEditor()
-            TvAddAssetAction.QRCode -> launchQRCodeScanner { url ->
-                if (url == null) return@launchQRCodeScanner
-                if (Utils.isValidUrl(url)) {
-                    openSourceEditor(scannedUrl = url)
-                } else {
-                    toast(R.string.toast_invalid_url)
-                }
-            }
+            TvAddAssetAction.QRCode -> qrScanner.launch(Unit)
         }
     }
 
