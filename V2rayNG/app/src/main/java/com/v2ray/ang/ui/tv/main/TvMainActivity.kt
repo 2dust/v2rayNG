@@ -11,6 +11,8 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
 import com.v2ray.ang.ui.tv.assets.TvUserAssetActivity
+import com.v2ray.ang.ui.tv.backup.TvBackupActivity
+import com.v2ray.ang.ui.tv.logcat.TvLogcatActivity
 import com.v2ray.ang.ui.tv.perappproxy.TvPerAppProxyActivity
 import com.v2ray.ang.ui.tv.settings.TvSettingsActivity
 import com.v2ray.ang.ui.tv.subscription.TvSubSettingActivity
@@ -35,6 +37,8 @@ class TvMainActivity : MainActivity() {
                 if (action == MainAction.ImportQRcode) qrScanner.launch(Unit) else onAction(action)
             }) { destination ->
                 val activityClass = when (destination) {
+                    MainDestination.BackupRestore -> TvBackupActivity::class.java
+                    MainDestination.Logcat -> TvLogcatActivity::class.java
                     MainDestination.PerAppProxy -> TvPerAppProxyActivity::class.java
                     MainDestination.Routing -> TvRoutingSettingActivity::class.java
                     MainDestination.Settings -> TvSettingsActivity::class.java

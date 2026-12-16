@@ -292,6 +292,7 @@
     <string name="summary_root_lan_sharing">د Wi-Fi هاټ سپاټ او د USB له لارې تړل شوو وسیلو ترافیک د VPN له لارې تېروي.</string>
     <string name="logcat_copy">کاپي کول</string>
     <string name="logcat_clear">پاکول</string>
+    <string name="logcat_update">تازه کول</string>
     <string name="logcat_share">لاګ شریکول</string>
     <string name="title_service_restart">خدمت بیا پیلول</string>
     <string name="title_del_all_config">کانفیګونه ړنګول</string>
