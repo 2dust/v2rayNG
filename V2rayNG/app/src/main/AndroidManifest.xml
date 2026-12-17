@@ -257,6 +257,9 @@
             android:name=".ui.mobile.CheckUpdateActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.BackupActivity"
             android:exported="false" />
         <activity
@@ -267,7 +270,13 @@
             android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.about.TvAboutActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.TranslatorsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.about.TvTranslatorsActivity"
             android:exported="false" />
 
         <service
