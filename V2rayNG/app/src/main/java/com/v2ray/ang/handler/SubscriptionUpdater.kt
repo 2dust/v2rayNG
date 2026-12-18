@@ -43,7 +43,7 @@ object SubscriptionUpdater {
             }
 
         MmkvManager.decodeSubscriptions()
-            .filter { it.subscription.autoUpdate && it.subscription.url.isNotEmpty() }
+            .filter { it.subscription.autoUpdate && it.subscription.hasUpdateSource() }
             .forEach { sub ->
                 scheduleOne(
                     context = context,
@@ -108,8 +108,9 @@ object SubscriptionUpdater {
             return
         }
 
-        if (subItem.url.isEmpty()) {
-            LogUtil.i(AppConfig.TAG, "SubscriptionUpdater: url isEmpty for ${subItem.remarks}, skip")
+        if (!subItem.hasUpdateSource()) {
+            cancelOne(context, subId)
+            LogUtil.i(AppConfig.TAG, "SubscriptionUpdater: no URL or config links for ${subItem.remarks}, cancelled")
             return
         }
 

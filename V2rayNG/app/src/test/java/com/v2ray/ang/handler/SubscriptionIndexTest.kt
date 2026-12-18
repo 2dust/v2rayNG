@@ -2,43 +2,28 @@ package com.v2ray.ang.handler
 
 import android.text.TextUtils
 import android.util.Log
-import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig.DEFAULT_SUBSCRIPTION_ID
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.util.JsonUtil
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.MockMakers
-import org.mockito.Mockito
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
-import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
-import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
 
 class SubscriptionIndexTest {
-    private val mainValues = mutableMapOf<String, String>()
-    private val subValues = mutableMapOf<String, String>()
-    private val profileValues = mutableMapOf<String, String>()
+    private val main = InMemoryStorage.main
+    private val profiles = InMemoryStorage.profiles
+    private val mainValues = InMemoryStorage.mainValues
+    private val subValues = InMemoryStorage.subValues
+    private val profileValues = InMemoryStorage.profileValues
 
     @BeforeEach
-    fun prepareStorage() {
-        for ((storage, values) in listOf(main to mainValues, subs to subValues, profiles to profileValues)) {
-            reset(storage)
-            whenever(storage.decodeString(any())).thenAnswer { values[it.getArgument<String>(0)] }
-            whenever(storage.encode(any<String>(), any<String>())).thenAnswer {
-                values[it.getArgument(0)] = it.getArgument(1)
-                true
-            }
-            whenever(storage.allKeys()).thenAnswer { values.keys.toTypedArray() }
-        }
-    }
+    fun prepareStorage() = InMemoryStorage.clear()
 
     @Test
     fun duplicateIdsKeepTheirFirstPositionWithoutWritingStorage() {
@@ -148,34 +133,5 @@ class SubscriptionIndexTest {
     companion object {
         private const val LINK =
             "vless://12345678-1234-1234-1234-1234567890ab@vless.example.com:443?type=tcp&encryption=none#Imported"
-
-        // The inline mock maker cannot stub MMKV's native lock, unlock and removeValuesForKeys.
-        private fun nativeSafeMock(): MMKV =
-            Mockito.mock(MMKV::class.java, Mockito.withSettings().mockMaker(MockMakers.SUBCLASS))
-
-        private val main: MMKV = nativeSafeMock()
-        private val subs: MMKV = mock()
-        private val settings: MMKV = mock()
-        private val profiles: MMKV = nativeSafeMock()
-        private val raws: MMKV = nativeSafeMock()
-        private val affiliations: MMKV = nativeSafeMock()
-
-        @BeforeAll
-        @JvmStatic
-        fun initializeHandles() {
-            mockStatic(MMKV::class.java).use {
-                it.`when`<MMKV> { MMKV.mmkvWithID("MAIN", MMKV.MULTI_PROCESS_MODE) }.thenReturn(main)
-                it.`when`<MMKV> { MMKV.mmkvWithID("SUB", MMKV.MULTI_PROCESS_MODE) }.thenReturn(subs)
-                it.`when`<MMKV> { MMKV.mmkvWithID("SETTING", MMKV.MULTI_PROCESS_MODE) }.thenReturn(settings)
-                it.`when`<MMKV> { MMKV.mmkvWithID("PROFILE_FULL_CONFIG", MMKV.MULTI_PROCESS_MODE) }.thenReturn(profiles)
-                it.`when`<MMKV> { MMKV.mmkvWithID("SERVER_RAW", MMKV.MULTI_PROCESS_MODE) }.thenReturn(raws)
-                it.`when`<MMKV> { MMKV.mmkvWithID("SERVER_AFF", MMKV.MULTI_PROCESS_MODE) }.thenReturn(affiliations)
-                MmkvManager.decodeSubscriptions()
-                MmkvManager.decodeSettingsString("test-initialize")
-                MmkvManager.decodeServerConfig("test-initialize")
-                MmkvManager.decodeServerRaw("test-initialize")
-                MmkvManager.decodeServerAffiliationInfo("test-initialize")
-            }
-        }
     }
 }

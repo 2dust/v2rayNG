@@ -363,6 +363,7 @@
     <string name="action_update_subscriptions">به‌روزرسانی اشتراک‌ها</string>
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">URL اختیاری</string>
+    <string name="sub_setting_config_links">لینک‌های کانفیگ (در هر خط یک لینک)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">سرآیندهای درخواست (قالب JSON)</string>
     <string name="sub_setting_filter">فیلتر عبارت منظم برای نام‌ها</string>

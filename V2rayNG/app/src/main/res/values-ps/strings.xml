@@ -305,6 +305,7 @@
     <string name="action_update_subscriptions">ګډونونه تازه کول</string>
     <string name="sub_setting_remarks">یادښت</string>
     <string name="sub_setting_url">اختیاري URL</string>
+    <string name="sub_setting_config_links">د کانفیګ لینکونه (په هره کرښه کې یو)</string>
     <string name="sub_setting_request_headers">د غوښتنې سرلیکونه (د JSON بڼه)</string>
     <string name="sub_setting_filter">د یادښت فلټر (منظم اظهار / regex)</string>
     <string name="sub_setting_enable">تازه کول فعالول</string>

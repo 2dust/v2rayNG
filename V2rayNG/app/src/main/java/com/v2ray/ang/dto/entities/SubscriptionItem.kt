@@ -15,5 +15,12 @@ data class SubscriptionItem(
     var userAgent: String? = null,
     var requestHeaders: String? = null,
     var usageInfo: SubscriptionUsageInfo? = null,
-)
+    /** Text of the "Config links" box; read it through [configLinkList]. */
+    var configLinks: String? = null,
+) {
+    fun configLinkList(): List<String> =
+        configLinks.orEmpty().lines().map(String::trim).filter(String::isNotEmpty).distinct()
+
+    fun hasUpdateSource(): Boolean = url.isNotEmpty() || configLinkList().isNotEmpty()
+}
 

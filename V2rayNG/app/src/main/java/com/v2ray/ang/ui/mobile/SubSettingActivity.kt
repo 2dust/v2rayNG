@@ -222,13 +222,15 @@ fun SubSettingScreen(
                                     modifier = Modifier.padding(start = 8.dp)
                                 ) {
                                     Row {
-                                        if (subCache.subscription.url.isNotEmpty()) {
+                                        if (subCache.subscription.hasUpdateSource()) {
                                             IconButton(onClick = { onSubUpdate(subCache.guid) }) {
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_refresh_24dp),
                                                     contentDescription = stringResource(R.string.title_sub_update)
                                                 )
                                             }
+                                        }
+                                        if (subCache.subscription.url.isNotEmpty()) {
                                             IconButton(onClick = {
                                                 shareTarget = Pair(subCache.guid, subCache.subscription.url)
                                             }) {
@@ -254,7 +256,7 @@ fun SubSettingScreen(
                                             )
                                         }
                                     }
-                                    if (subCache.subscription.url.isNotEmpty()) {
+                                    if (subCache.subscription.hasUpdateSource()) {
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Switch(
                                             checked = subCache.subscription.enabled,

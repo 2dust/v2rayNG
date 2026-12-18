@@ -19,7 +19,7 @@ class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(appl
 
     fun getUpdatableSubscriptions(): List<SubscriptionCache> {
         return MmkvManager.decodeSubscriptions()
-            .filter { it.subscription.enabled && it.subscription.url.isNotEmpty() }
+            .filter { it.subscription.enabled && it.subscription.hasUpdateSource() }
     }
 
     fun updateSubscriptionsOnly(
@@ -43,7 +43,11 @@ class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(appl
                     }
                 }
 
+                if (result.backgroundCount > 0) toast(R.string.subscription_updater_job_tips)
                 when {
+                    // The progress of these groups is in the notification; skipped groups add nothing to that.
+                    result.backgroundCount > 0 && result.successCount + result.failureCount == 0 -> Unit
+
                     result.successCount + result.failureCount + result.skipCount == 0 ->
                         toast(R.string.title_update_subscription_no_subscription)
 

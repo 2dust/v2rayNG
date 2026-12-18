@@ -361,6 +361,7 @@
     <string name="action_update_subscriptions">Atualizar assinaturas</string>
     <string name="sub_setting_remarks">Observações</string>
     <string name="sub_setting_url">URL opcional</string>
+    <string name="sub_setting_config_links">Links de configurações (um por linha)</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
     <string name="sub_setting_request_headers">Cabeçalhos da requisição (formato JSON)</string>
     <string name="sub_setting_filter">Filtro de observações (expressão regular)</string>

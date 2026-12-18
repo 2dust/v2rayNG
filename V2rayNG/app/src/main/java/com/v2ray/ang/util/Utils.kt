@@ -437,7 +437,8 @@ object Utils {
                 }
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to validate subscription URL", e)
+            // The message of a URI syntax exception repeats the whole URL.
+            LogUtil.e(AppConfig.TAG, "Failed to validate subscription URL: ${e.javaClass.simpleName}")
         }
         return false
     }

@@ -18,16 +18,28 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal enum class SubscriptionEditError { Url, Interval }
+internal enum class SubscriptionEditError { Url, ConfigLinks, Interval }
+
+internal fun SubscriptionItem.accepts(link: String): Boolean =
+    Utils.isValidUrl(link) && (allowInsecureUrl || Utils.isValidSubUrl(link))
+
+internal fun SubscriptionItem.hasInvalidConfigLink(): Boolean = configLinkList().any { !accepts(it) }
 
 internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
-    url.isNotEmpty() && (!Utils.isValidUrl(url) || (!allowInsecureUrl && !Utils.isValidSubUrl(url))) -> SubscriptionEditError.Url
+    url.isNotEmpty() && !accepts(url) -> SubscriptionEditError.Url
+    hasInvalidConfigLink() -> SubscriptionEditError.ConfigLinks
     autoUpdate && updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES -> SubscriptionEditError.Interval
     else -> null
 }
 
+/** Keeps what the TV editor does not edit. Config links belong here only until that editor has their field. */
 internal fun SubscriptionItem.withSubscriptionMetadata(current: SubscriptionItem): SubscriptionItem =
-    copy(addedTime = current.addedTime, lastUpdated = current.lastUpdated, usageInfo = current.usageInfo)
+    copy(
+        addedTime = current.addedTime,
+        lastUpdated = current.lastUpdated,
+        usageInfo = current.usageInfo,
+        configLinks = current.configLinks,
+    )
 
 class SubEditViewModel(application: Application) : BaseViewModel(application) {
 
@@ -54,8 +66,10 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
         if (TextUtils.isEmpty(subItem.remarks) || subItem.invalidSettings() != null) return
 
-        MmkvManager.encodeSubscription(editSubId, subItem)
-        SubscriptionUpdater.syncOne(subId = editSubId)
+        // A new group needs its ID here, otherwise its timer is not scheduled.
+        val subId = editSubId.ifEmpty { Utils.getUuid() }
+        MmkvManager.encodeSubscription(subId, subItem)
+        SubscriptionUpdater.syncOne(subId = subId)
         SettingsChangeManager.makeSetupGroupTab()
         toastSuccess(R.string.toast_success)
         viewModelScope.launch {

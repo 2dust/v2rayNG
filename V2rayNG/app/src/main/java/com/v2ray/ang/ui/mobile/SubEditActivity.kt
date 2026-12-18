@@ -47,8 +47,9 @@ import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
-import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SubEditViewModel
+import com.v2ray.ang.vm.accepts
+import com.v2ray.ang.vm.hasInvalidConfigLink
 import kotlinx.coroutines.launch
 
 class SubEditActivity : BaseComponentActivity() {
@@ -107,6 +108,8 @@ fun SubEditScreen(
     var isRemarksError by rememberSaveable { mutableStateOf(false) }
     var url by rememberSaveable { mutableStateOf(initial.url.orEmpty()) }
     var isUrlError by rememberSaveable { mutableStateOf(false) }
+    var configLinks by rememberSaveable { mutableStateOf(initial.configLinks.orEmpty()) }
+    var isConfigLinksError by rememberSaveable { mutableStateOf(false) }
     var userAgent by rememberSaveable { mutableStateOf(initial.userAgent.orEmpty()) }
     var requestHeaders by rememberSaveable { mutableStateOf(initial.requestHeaders.orEmpty()) }
     var filter by rememberSaveable { mutableStateOf(initial.filter ?: "") }
@@ -128,6 +131,7 @@ fun SubEditScreen(
         val subItem = MmkvManager.decodeSubscription(editSubId) ?: SubscriptionItem()
         subItem.remarks = remarks
         subItem.url = url
+        subItem.configLinks = configLinks
         subItem.userAgent = userAgent
         subItem.requestHeaders = requestHeaders
         subItem.filter = filter
@@ -155,19 +159,20 @@ fun SubEditScreen(
                         }
                     }
                     IconButton(onClick = {
+                        val item = buildSubItem()
                         val remarksErr = remarks.isBlank()
-                        val urlErr = url.isNotEmpty() && (
-                                !Utils.isValidUrl(url) || (!Utils.isValidSubUrl(url) && !allowInsecureUrl)
-                                )
+                        val urlErr = url.isNotEmpty() && !item.accepts(url)
+                        val configLinksErr = item.hasInvalidConfigLink()
                         val intervalErr = autoUpdate && updateInterval.toLongEx() < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES
 
                         isRemarksError = remarksErr
                         isUrlError = urlErr
+                        isConfigLinksError = configLinksErr
                         isUpdateIntervalError = intervalErr
 
-                        val hasError = remarksErr || urlErr || intervalErr
+                        val hasError = remarksErr || urlErr || configLinksErr || intervalErr
                         if (!hasError) {
-                            onSave(buildSubItem())
+                            onSave(item)
                         }
                     }) {
                         Icon(painterResource(R.drawable.ic_fab_check), contentDescription = stringResource(R.string.acc_save))
@@ -199,6 +204,13 @@ fun SubEditScreen(
                 onValueChange = { url = it },
                 isError = isUrlError,
                 supportingText = if (isUrlError) stringResource(R.string.toast_invalid_url) else null
+            )
+            FormTextField(
+                label = stringResource(R.string.sub_setting_config_links),
+                value = configLinks,
+                onValueChange = { configLinks = it },
+                isError = isConfigLinksError,
+                supportingText = if (isConfigLinksError) stringResource(R.string.toast_invalid_url) else null
             )
             FormTextField(stringResource(R.string.sub_setting_user_agent), userAgent, { userAgent = it })
             FormTextField(stringResource(R.string.sub_setting_request_headers), requestHeaders, { requestHeaders = it })

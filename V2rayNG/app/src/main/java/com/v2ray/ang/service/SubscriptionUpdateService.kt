@@ -44,6 +44,20 @@ class SubscriptionUpdateService : Service() {
 
     private val updateSemaphore = Semaphore(2)
 
+    @Volatile
+    private var latestStartId = 0
+
+    private val configLinks = ConfigLinksCoordinator(
+        download = AngConfigManager::downloadConfigLink,
+        onDownload = { group, current, total ->
+            showNotification(
+                context = this,
+                titleResId = R.string.title_pref_auto_update_subscription,
+                content = getString(R.string.subscription_update_updating, "${group.remarks} ($current/$total)")
+            )
+        },
+    )
+
     override fun onCreate() {
         super.onCreate()
         CoreNativeManager.initCoreEnv(this)
@@ -76,7 +90,7 @@ class SubscriptionUpdateService : Service() {
         }
 
         when (message.key) {
-            AppConfig.MSG_SUB_UPDATE_START -> handleUpdateStart(message)
+            AppConfig.MSG_SUB_UPDATE_START -> handleUpdateStart(message, startId)
             AppConfig.MSG_SUB_UPDATE_CANCEL -> {
                 NotificationHelper.stopForeground(this)
                 stopSelf(startId)
@@ -90,24 +104,32 @@ class SubscriptionUpdateService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun handleUpdateStart(message: SubscriptionUpdateMessage) {
+    private fun handleUpdateStart(message: SubscriptionUpdateMessage, startId: Int) {
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService starting update task for ${message.subIds.size} subscriptions")
 
+        // In this order, a run that finishes now either sees this task or stops with an older ID, which has no effect.
         runningTasks.incrementAndGet()
+        latestStartId = startId
         serviceScope.launch {
-            updateSemaphore.withPermit {
-                try {
-                    message.subIds.forEach { subId ->
+            try {
+                val (linkGroups, otherGroups) = message.subIds.partition { subId ->
+                    MmkvManager.decodeSubscription(subId)?.configLinkList()?.isNotEmpty() == true
+                }
+                updateSemaphore.withPermit {
+                    otherGroups.forEach { subId ->
                         updateSingle(subId, message.forcedUpdate)
                     }
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "SubscriptionUpdateService update failed", e)
-                } finally {
-                    if (runningTasks.decrementAndGet() == 0 && activeWorkers.isEmpty()) {
-                        MessageHelper.sendMsg2UI(this@SubscriptionUpdateService, AppConfig.MSG_SUB_UPDATE_FINISH, "")
-                        NotificationHelper.stopForeground(this@SubscriptionUpdateService)
-                        stopSelf()
-                    }
+                }
+                // Outside the permit, so groups waiting for their turn do not hold up other subscriptions.
+                linkGroups.forEach { configLinks.run(it) }
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "SubscriptionUpdateService update failed", e)
+            } finally {
+                val finishedStartId = latestStartId
+                if (runningTasks.decrementAndGet() == 0 && activeWorkers.isEmpty()) {
+                    MessageHelper.sendMsg2UI(this@SubscriptionUpdateService, AppConfig.MSG_SUB_UPDATE_FINISH, "")
+                    // A start that arrived meanwhile keeps the service alive; otherwise onDestroy removes the notification.
+                    stopSelf(finishedStartId)
                 }
             }
         }

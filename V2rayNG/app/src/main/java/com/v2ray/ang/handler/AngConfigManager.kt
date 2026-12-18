@@ -3,11 +3,15 @@ package com.v2ray.ang.handler
 import android.content.Context
 import android.graphics.Bitmap
 import android.text.TextUtils
+import com.v2ray.ang.AngApplication
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.CoreConfigManager
+import com.v2ray.ang.dto.SubscriptionContent
+import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.SubscriptionUpdateResult
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
@@ -24,6 +28,7 @@ import com.v2ray.ang.fmt.V2rayNFmt
 import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.fmt.VmessFmt
 import com.v2ray.ang.fmt.WireguardFmt
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
@@ -187,13 +192,7 @@ object AngConfigManager {
      */
     fun importBatchConfig(server: String?, subid: String, append: Boolean): Pair<Int, Int> {
         return try {
-            var count = parseBatchConfig(Utils.decode(server), subid, append)
-            if (count <= 0) {
-                count = parseBatchConfig(server, subid, append)
-            }
-            if (count <= 0) {
-                count = parseCustomConfigServer(server, subid, append)
-            }
+            val count = commitProfiles(parseConfigs(server, subid), subid, append)
 
             var countSub = parseBatchSubscription(server)
             if (countSub <= 0) {
@@ -242,13 +241,12 @@ object AngConfigManager {
      *
      * @param servers The servers string.
      * @param subid The subscription ID.
-     * @param append Whether to append the configurations.
-     * @return The number of configurations parsed.
+     * @return The parsed configurations, last line first.
      */
-    private fun parseBatchConfig(servers: String?, subid: String, append: Boolean): Int {
+    private fun parseBatchConfig(servers: String?, subid: String): List<ParsedProfile> {
         try {
             if (servers == null) {
-                return 0
+                return emptyList()
             }
             val subItem = MmkvManager.decodeSubscription(subid)
 
@@ -271,23 +269,11 @@ object AngConfigManager {
                 }
 
             val v2raynConfigs = V2rayNFmt.parse(v2raynLines, subid)
-            val allConfigs = v2raynConfigs + configs
-
-            if (allConfigs.isNotEmpty()) {
-                commitProfiles(
-                    configs = allConfigs.map(::ParsedProfile),
-                    subid = subid,
-                    append = append,
-                )
-            }
-
-            return allConfigs.size
-        } catch (e: ProfileStorageException) {
-            throw e
+            return (v2raynConfigs + configs).map(::ParsedProfile)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to parse batch config", e)
         }
-        return 0
+        return emptyList()
     }
 
     /**
@@ -296,12 +282,13 @@ object AngConfigManager {
      * @param configs The parsed profiles to save.
      * @param subid The subscription ID; blank for an import without a subscription, which replaces nothing.
      * @param append Whether to append to the existing server list.
+     * @return The number of profiles saved.
      */
     private fun commitProfiles(
         configs: List<ParsedProfile>,
         subid: String,
         append: Boolean,
-    ) {
+    ): Int {
         val keyToProfile = linkedMapOf<String, ProfileItem>()
         val rawConfigs = mutableMapOf<String, String>()
 
@@ -318,6 +305,26 @@ object AngConfigManager {
             // A blank subid stores into the default group, whose profiles no subscription can restore.
             append = append || subid.isBlank(),
         )
+        return configs.size
+    }
+
+    /**
+     * Adds the configurations of downloaded files on top of the group, except the ones it already has.
+     *
+     * @param contents The downloaded texts, in the order their configurations should be listed.
+     * @param subid The subscription ID.
+     * @return The number of configurations found, including the ones already in the group.
+     */
+    internal fun addNewConfigs(contents: List<String>, subid: String): Int {
+        // Saving puts each profile at the top, so the one to list first comes last.
+        val found = contents.asReversed().flatMap { parseConfigs(it, subid) }.associateBy { Utils.getUuid() }
+        val listed = MmkvManager.decodeServerList(subid).mapNotNull { guid ->
+            MmkvManager.decodeServerConfig(guid)?.let { ServersCache(guid, it) }
+        }
+        val foundInListOrder = found.map { (guid, parsed) -> ServersCache(guid, parsed.profile) }.asReversed()
+        val duplicates = DuplicateProfiles.findDuplicates(listed + foundInListOrder).toSet()
+        commitProfiles(found.filterKeys { it !in duplicates }.values.toList(), subid, append = true)
+        return found.size
     }
 
     /**
@@ -325,12 +332,11 @@ object AngConfigManager {
      *
      * @param server The server string.
      * @param subid The subscription ID.
-     * @param append Whether to append the configurations.
-     * @return The number of configurations parsed.
+     * @return The parsed configurations, last one first.
      */
-    private fun parseCustomConfigServer(server: String?, subid: String, append: Boolean): Int {
+    private fun parseCustomConfigServer(server: String?, subid: String): List<ParsedProfile> {
         if (server == null) {
-            return 0
+            return emptyList()
         }
         if (server.contains("inbounds")
             && server.contains("outbounds")
@@ -341,7 +347,7 @@ object AngConfigManager {
                     JsonUtil.fromJson(server, Array<Any>::class.java) ?: arrayOf()
 
                 if (serverList.isNotEmpty()) {
-                    val configs = serverList.reversed().map { srv ->
+                    return serverList.reversed().map { srv ->
                         val config = CustomFmt.parse(JsonUtil.toJson(srv))
                         config.subscriptionId = subid
                         config.description = generateDescription(config)
@@ -350,11 +356,7 @@ object AngConfigManager {
                             rawConfig = JsonUtil.toJsonPretty(srv) ?: "",
                         )
                     }
-                    commitProfiles(configs, subid, append)
-                    return configs.size
                 }
-            } catch (e: ProfileStorageException) {
-                throw e
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to parse custom config server JSON array", e)
             }
@@ -364,54 +366,33 @@ object AngConfigManager {
                 val config = CustomFmt.parse(server)
                 config.subscriptionId = subid
                 config.description = generateDescription(config)
-                commitProfiles(
-                    configs = listOf(ParsedProfile(config, server)),
-                    subid = subid,
-                    append = append,
-                )
-                return 1
-            } catch (e: ProfileStorageException) {
-                throw e
+                return listOf(ParsedProfile(config, server))
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
             }
-            return 0
+            return emptyList()
         } else if (!server.contains("outbounds") && server.contains("protocol")) {
             try {
                 val (config, rawOutbound) = CustomOutboundFmt.parse(server)
                 config.subscriptionId = subid
                 config.description = generateDescription(config)
-                commitProfiles(
-                    configs = listOf(ParsedProfile(config, rawOutbound)),
-                    subid = subid,
-                    append = append,
-                )
-                return 1
-            } catch (e: ProfileStorageException) {
-                throw e
+                return listOf(ParsedProfile(config, rawOutbound))
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to parse custom outbound", e)
             }
-            return 0
+            return emptyList()
         } else if (server.startsWith("[Interface]") && server.contains("[Peer]")) {
             try {
                 val config = WireguardFmt.parseWireguardConfFile(server)
                 config.subscriptionId = subid
                 config.description = generateDescription(config)
-                commitProfiles(
-                    configs = listOf(ParsedProfile(config, server)),
-                    subid = subid,
-                    append = append,
-                )
-                return 1
-            } catch (e: ProfileStorageException) {
-                throw e
+                return listOf(ParsedProfile(config, server))
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "Failed to parse WireGuard config file", e)
             }
-            return 0
+            return emptyList()
         } else {
-            return 0
+            return emptyList()
         }
     }
 
@@ -454,7 +435,8 @@ object AngConfigManager {
 
             return config
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse config", e)
+            // The message of a URI syntax exception repeats the whole config, credentials included.
+            LogUtil.e(AppConfig.TAG, "Failed to parse config (group=$subid): ${e.javaClass.simpleName}")
             return null
         }
     }
@@ -489,6 +471,15 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(skipCount = 1)
             }
 
+            // Replacing the configs here would erase what the links added, so the service updates these groups.
+            if (it.subscription.configLinkList().isNotEmpty()) {
+                MessageHelper.sendMsg2SubscriptionService(
+                    AngApplication.application,
+                    SubscriptionUpdateMessage(AppConfig.MSG_SUB_UPDATE_START, true, listOf(it.guid))
+                )
+                return SubscriptionUpdateResult(backgroundCount = 1)
+            }
+
             // Validate subscription info
             if (TextUtils.isEmpty(it.guid)
                 || TextUtils.isEmpty(it.subscription.remarks)
@@ -497,75 +488,15 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(skipCount = 1)
             }
 
-            val url = HttpUtil.toIdnUrl(it.subscription.url)
-            if (!Utils.isValidUrl(url)) {
-                return SubscriptionUpdateResult(failureCount = 1)
-            }
-            if (!it.subscription.allowInsecureUrl) {
-                if (!Utils.isValidSubUrl(url)) {
-                    return SubscriptionUpdateResult(failureCount = 1)
-                }
-            }
+            val url = acceptableUrl(it.subscription.url, it.subscription.allowInsecureUrl)
+                ?: return SubscriptionUpdateResult(failureCount = 1)
             LogUtil.i(AppConfig.TAG, url)
-            val userAgent = it.subscription.userAgent
-            val requestHeaders = it.subscription.requestHeaders
-            val proxyUsername = SettingsManager.getSocksUsername()
-            val proxyPassword = SettingsManager.getSocksPassword()
+            val content = downloadContent(url, it.subscription)
+                ?: return SubscriptionUpdateResult(failureCount = 1)
 
-            // Account info (traffic, expiry, support link) the panel sends in the response headers.
-            var usageInfo: SubscriptionUsageInfo? = null
-            val captureUsageInfo: (Headers) -> Unit = { headers ->
-                usageInfo = SubscriptionInfoParser.parse(
-                    userInfo = headers["Subscription-Userinfo"],
-                    profileTitle = headers["Profile-Title"],
-                    supportUrl = headers["Support-Url"],
-                    webPageUrl = headers["Profile-Web-Page-Url"],
-                )
-            }
-
-            var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    captureUsageInfo
-                )
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
-            }
-            if (configText.isEmpty()) {
-                configText = try {
-                    HttpUtil.getUrlContentWithUserAgent(
-                        UrlContentRequest(
-                            url = url,
-                            userAgent = userAgent,
-                            requestHeaders = requestHeaders
-                        ),
-                        captureUsageInfo
-                    )
-                } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
-                    ""
-                }
-            }
-            if (configText.isEmpty()) {
-                return SubscriptionUpdateResult(failureCount = 1)
-            }
-
-            val count = parseConfigViaSub(configText, it.guid, false)
+            val count = commitProfiles(parseConfigs(content.text, it.guid), it.guid, append = false)
             if (count > 0) {
-                it.subscription.lastUpdated = System.currentTimeMillis()
-                // Replaced on every successful update so the box disappears if the panel stops sending the headers.
-                it.subscription.usageInfo = usageInfo
-                MmkvManager.encodeSubscription(it.guid, it.subscription)
+                recordSubscriptionUpdate(it.guid, content)
                 LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
                 return SubscriptionUpdateResult(
                     configCount = count,
@@ -579,6 +510,93 @@ object AngConfigManager {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
             return SubscriptionUpdateResult(failureCount = 1)
         }
+    }
+
+    /**
+     * Downloads one config link of a group. Never logs the link.
+     *
+     * @return The content, or null if the link is not acceptable or the download failed.
+     */
+    internal fun downloadConfigLink(link: String, subscription: SubscriptionItem): SubscriptionContent? {
+        val url = try {
+            acceptableUrl(link, subscription.allowInsecureUrl)
+        } catch (e: Exception) {
+            // The message of a malformed URL exception repeats the link.
+            LogUtil.w(AppConfig.TAG, "Config link rejected: ${e.javaClass.simpleName}")
+            null
+        }
+        return url?.let { downloadContent(it, subscription) }
+    }
+
+    private fun acceptableUrl(value: String, allowInsecure: Boolean): String? =
+        HttpUtil.toIdnUrl(value).takeIf { Utils.isValidUrl(it) && (allowInsecure || Utils.isValidSubUrl(it)) }
+
+    /** Downloads through the running proxy first, then directly. Returns null if both fail. */
+    private fun downloadContent(url: String, subscription: SubscriptionItem): SubscriptionContent? {
+        val userAgent = subscription.userAgent
+        val requestHeaders = subscription.requestHeaders
+        val proxyUsername = SettingsManager.getSocksUsername()
+        val proxyPassword = SettingsManager.getSocksPassword()
+
+        // Account info (traffic, expiry, support link) the panel sends in the response headers.
+        var usageInfo: SubscriptionUsageInfo? = null
+        val captureUsageInfo: (Headers) -> Unit = { headers ->
+            usageInfo = SubscriptionInfoParser.parse(
+                userInfo = headers["Subscription-Userinfo"],
+                profileTitle = headers["Profile-Title"],
+                supportUrl = headers["Support-Url"],
+                webPageUrl = headers["Profile-Web-Page-Url"],
+            )
+        }
+
+        var configText = try {
+            val httpPort = SettingsManager.getHttpPort()
+            HttpUtil.getUrlContentWithUserAgent(
+                UrlContentRequest(
+                    url = url,
+                    userAgent = userAgent,
+                    requestHeaders = requestHeaders,
+                    timeout = 15000,
+                    httpPort = httpPort,
+                    proxyUsername = proxyUsername,
+                    proxyPassword = proxyPassword
+                ),
+                captureUsageInfo
+            )
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
+            ""
+        }
+        if (configText.isEmpty()) {
+            configText = try {
+                HttpUtil.getUrlContentWithUserAgent(
+                    UrlContentRequest(
+                        url = url,
+                        userAgent = userAgent,
+                        requestHeaders = requestHeaders
+                    ),
+                    captureUsageInfo
+                )
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                ""
+            }
+        }
+        return if (configText.isEmpty()) null else SubscriptionContent(configText, usageInfo)
+    }
+
+    /**
+     * Saves the time of a successful update.
+     * Reads the group again, so edits made during the download are kept and a deleted group stays deleted.
+     *
+     * @param optionalUrlContent The content of Optional URL, or null if it was not downloaded.
+     */
+    internal fun recordSubscriptionUpdate(subId: String, optionalUrlContent: SubscriptionContent?) {
+        val current = MmkvManager.decodeSubscription(subId) ?: return
+        current.lastUpdated = System.currentTimeMillis()
+        // Replaced on every successful update so the box disappears if the panel stops sending the headers.
+        if (optionalUrlContent != null) current.usageInfo = optionalUrlContent.usageInfo
+        MmkvManager.encodeSubscription(subId, current)
     }
 
     /**
@@ -617,23 +635,16 @@ object AngConfigManager {
     }
 
     /**
-     * Parses the configuration via a subscription.
+     * Parses a text in any supported format: base64, plain lines or custom JSON.
      *
      * @param server The server string.
      * @param subid The subscription ID.
-     * @param append Whether to append the configurations.
-     * @return The number of configurations parsed.
+     * @return The parsed configurations, in the order they have to be saved.
      */
-    private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
-        var count = parseBatchConfig(Utils.decode(server), subid, append)
-        if (count <= 0) {
-            count = parseBatchConfig(server, subid, append)
-        }
-        if (count <= 0) {
-            count = parseCustomConfigServer(server, subid, append)
-        }
-        return count
-    }
+    private fun parseConfigs(server: String?, subid: String): List<ParsedProfile> =
+        parseBatchConfig(Utils.decode(server), subid)
+            .ifEmpty { parseBatchConfig(server, subid) }
+            .ifEmpty { parseCustomConfigServer(server, subid) }
 
     /**
      * Imports a URL as a subscription.
