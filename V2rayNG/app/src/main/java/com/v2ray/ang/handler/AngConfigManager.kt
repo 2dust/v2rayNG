@@ -586,11 +586,11 @@ object AngConfigManager {
      *
      * @param subId The subscription ID.
      */
-    fun removeInvalidServer(subId: String) {
+    fun removeInvalidServer(subId: String, failedGuids: Set<String>) {
+        if (failedGuids.isEmpty()) return
         val serverList = MmkvManager.decodeServerList(subId)
         val invalidServers = serverList.filter {
-            val aff = MmkvManager.decodeServerAffiliationInfo(it)
-            aff != null && aff.testDelayMillis < 0L
+            it in failedGuids && (MmkvManager.decodeServerAffiliationInfo(it)?.testDelayMillis ?: 0L) < 0L
         }
         MmkvManager.removeServers(invalidServers, subId)
     }
