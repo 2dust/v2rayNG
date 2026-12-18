@@ -287,11 +287,13 @@ object HttpUtil {
         }
     }
 
+    enum class DownloadResult { Success, NotFound, Failure }
+
     fun downloadToFile(
         request: UrlContentRequest,
         targetFile: File
-    ): Boolean {
-        val url = request.url ?: return false
+    ): DownloadResult {
+        val url = request.url ?: return DownloadResult.Failure
         val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = true)
         val requestBuilder = Request.Builder()
             .url(url)
@@ -304,20 +306,19 @@ object HttpUtil {
         return try {
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
-                    LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}, url=$url")
-                    return false
+                    LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}")
+                    return if (response.code == 404) DownloadResult.NotFound else DownloadResult.Failure
                 }
-                val body = response.body ?: return false
-                body.byteStream().use { input ->
+                response.body.byteStream().use { input ->
                     targetFile.outputStream().use { output ->
                         input.copyTo(output)
                     }
                 }
-                true
+                DownloadResult.Success
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to download file: $url", e)
-            false
+            LogUtil.e(AppConfig.TAG, "Failed to download file", e)
+            DownloadResult.Failure
         }
     }
 }
