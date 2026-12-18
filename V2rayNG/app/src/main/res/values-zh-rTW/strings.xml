@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">v2rayNG</string>
     <string name="app_widget_name">開關</string>
     <string name="app_tile_name">開關</string>
+    <string name="app_tile_lan_share_name">共用 VPN</string>
     <string name="app_tile_first_use">首次使用此功能，請使用此應用程式新增伺服器</string>
     <string name="navigation_drawer_open">開啟導覽匣</string>
     <string name="navigation_drawer_close">關閉導覽匣</string>

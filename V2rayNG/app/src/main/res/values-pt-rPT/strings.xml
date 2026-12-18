@@ -3,6 +3,7 @@
     <string name="app_name" translatable="false">v2rayNG</string>
     <string name="app_widget_name">Alternar</string>
     <string name="app_tile_name">Alternar</string>
+    <string name="app_tile_lan_share_name">Partilhar VPN</string>
     <string name="app_tile_first_use">Adicione um perfil na aplicação antes de usar esta funcionalidade.</string>
     <string name="navigation_drawer_open">Abrir menu de navegação</string>
     <string name="navigation_drawer_close">Fechar menu de navegação</string>
