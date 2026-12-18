@@ -26,10 +26,10 @@ import com.v2ray.ang.dto.entities.ServersCache
 import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.delay
-import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.handler.DuplicateProfiles
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -732,15 +732,7 @@ class MainViewModel(
         launchLoading {
             withContext(ioDispatcher) {
                 try {
-                    val seen = HashSet<ProfileItem>()
-                    val duplicates = ArrayList<String>()
-                    currentServers().forEach { server ->
-                        val profile = server.profile
-                        if (!profile.configType.isComplexType()) {
-                            val identity = profile.duplicateIdentity()
-                            if (!seen.add(identity)) duplicates += server.guid
-                        }
-                    }
+                    val duplicates = DuplicateProfiles.findDuplicates(currentServers())
                     duplicates.forEach { removeServer(it) }
                     setupGroupTab(forceRefresh = true)
                     toast(getString(R.string.title_del_duplicate_config_count, duplicates.size))
