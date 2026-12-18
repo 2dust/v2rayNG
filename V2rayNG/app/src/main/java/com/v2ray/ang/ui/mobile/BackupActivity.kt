@@ -1,7 +1,11 @@
 package com.v2ray.ang.ui.mobile
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
@@ -32,8 +36,9 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.WebDavConfig
+import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.SettingsManager
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.InputDialog
@@ -41,6 +46,7 @@ import com.v2ray.ang.ui.mobile.compose.InputField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SelectListDialog
 import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.vm.BackupViewModel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -51,9 +57,15 @@ enum class BackupLocation(@StringRes val labelRes: Int) {
     WebDav(R.string.backup_location_webdav)
 }
 
-class BackupActivity : HelperBaseComponentActivity() {
+class BackupActivity : BaseComponentActivity() {
 
     private val viewModel: BackupViewModel by viewModels()
+    private val createBackup = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) viewModel.exportBackupToUri(cacheDir, getString(R.string.app_name), uri)
+    }
+    private val openBackup = registerForActivityResult(BackupPicker()) { uri ->
+        if (uri != null) viewModel.restoreFromUri(cacheDir, uri)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,15 +98,16 @@ class BackupActivity : HelperBaseComponentActivity() {
             isLoadingState = viewModel.isLoading,
             webDavConfigState = viewModel.webDavConfig,
             onBackupOptionSelected = { location ->
+                val appName = getString(R.string.app_name)
                 when (location) {
-                    BackupLocation.Local -> backupViaLocal()
-                    BackupLocation.WebDav -> viewModel.backupViaWebDav(cacheDir, getString(R.string.app_name))
+                    BackupLocation.Local -> launchPicker(createBackup, viewModel.generateBackupFileName(appName))
+                    BackupLocation.WebDav -> viewModel.backupViaWebDav(cacheDir, appName)
                 }
             },
             onShareClick = { viewModel.shareBackup(cacheDir, getString(R.string.app_name)) },
             onRestoreOptionSelected = { location ->
                 when (location) {
-                    BackupLocation.Local -> restoreViaLocal()
+                    BackupLocation.Local -> launchPicker(openBackup, "*/*")
                     BackupLocation.WebDav -> viewModel.restoreViaWebDav(cacheDir)
                 }
             },
@@ -122,23 +135,18 @@ class BackupActivity : HelperBaseComponentActivity() {
         )
     }
 
-    private fun backupViaLocal() {
-        val appName = getString(R.string.app_name)
-        val defaultFileName = viewModel.generateBackupFileName(appName)
-
-        launchCreateDocument(defaultFileName) { uri ->
-            if (uri != null) {
-                viewModel.exportBackupToUri(cacheDir, appName, uri)
-            }
+    private fun launchPicker(launcher: ActivityResultLauncher<String>, input: String) {
+        try {
+            launcher.launch(input)
+        } catch (e: ActivityNotFoundException) {
+            LogUtil.e(message = "No file manager for local backup or restore", throwable = e)
+            toast(R.string.toast_require_file_manager)
         }
     }
 
-    private fun restoreViaLocal() {
-        launchFileChooser { uri ->
-            if (uri != null) {
-                viewModel.restoreFromUri(cacheDir, uri)
-            }
-        }
+    private class BackupPicker : ActivityResultContracts.GetContent() {
+        override fun createIntent(context: Context, input: String): Intent =
+            Intent.createChooser(super.createIntent(context, input), context.getString(R.string.title_file_chooser))
     }
 }
 

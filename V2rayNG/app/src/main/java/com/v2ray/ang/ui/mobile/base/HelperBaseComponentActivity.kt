@@ -15,7 +15,7 @@ import com.v2ray.ang.helper.QRCodeScannerHelper
  * Activities that need file selection, permissions, or QR code scanning should extend this class.
  *
  * Additional Responsibilities:
- * - Provide file chooser helpers for selecting and creating files.
+ * - Provide a file chooser helper for selecting existing files.
  * - Provide permission request helpers with callbacks.
  * - Provide QR code scanning helpers with camera permission handling.
  */
@@ -58,21 +58,6 @@ abstract class HelperBaseComponentActivity : BaseComponentActivity() {
         onResult: (Uri?) -> Unit
     ) {
         fileChooser.launch(mimeType, onResult)
-    }
-
-    /**
-     * Launch document creator to create a new file at user-selected location.
-     * Convenience method that delegates to fileChooser helper.
-     * Note: No permission check needed as CreateDocument uses Storage Access Framework.
-     *
-     * @param fileName Default file name for the new document
-     * @param onResult Callback invoked with the created file URI (null if cancelled)
-     */
-    protected fun launchCreateDocument(
-        fileName: String,
-        onResult: (Uri?) -> Unit
-    ) {
-        fileChooser.createDocument(fileName, onResult)
     }
 
     /**
