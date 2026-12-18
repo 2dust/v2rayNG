@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.server
 
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,6 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.BalancerStrategyType
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isNotNullEmpty
-import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
@@ -56,15 +56,13 @@ import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishDeleted
+import com.v2ray.ang.vm.ServerViewModel
 
 class ServerGroupActivity : BaseComponentActivity() {
 
-    private val editGuid by lazy { intent.getStringExtra("guid").orEmpty() }
-    private val isRunning by lazy {
-        intent.getBooleanExtra("isRunning", false)
-                && editGuid.isNotEmpty()
-                && editGuid == MmkvManager.getSelectServer()
-    }
+    private val viewModel: ServerViewModel by viewModels()
+    private val editGuid get() = viewModel.editGuid
     private val subscriptionId by lazy { intent.getStringExtra("subscriptionId") }
     private val subIds = mutableListOf<String>()
     private val subDisplay = mutableListOf<String>()
@@ -109,8 +107,7 @@ class ServerGroupActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         ServerGroupScreen(
-            editGuid = editGuid,
-            isRunning = isRunning,
+            showDelete = viewModel.canDelete,
             subDisplay = subDisplay,
             initialRemarks = initialRemarks,
             initialFilter = initialFilter,
@@ -123,7 +120,7 @@ class ServerGroupActivity : BaseComponentActivity() {
             onSave = { remarks, filter, typeIdx, subIdx, testOutbounds, fallbackTag ->
                 saveServer(remarks, filter, typeIdx, subIdx, testOutbounds, fallbackTag)
             },
-            onDelete = { deleteServer() }
+            onDelete = { viewModel.deleteServer { finishDeleted(it) } }
         )
     }
 
@@ -181,27 +178,8 @@ class ServerGroupActivity : BaseComponentActivity() {
         ProfileEditorResult.run {
             finishSaved(
                 guid = savedGuid,
-                restartService = isRunning
+                restartService = viewModel.isActive
             )
-        }
-
-        return true
-    }
-
-    private fun deleteServer(): Boolean {
-        if (editGuid.isEmpty()) {
-            return false
-        }
-
-        if (editGuid == MmkvManager.getSelectServer()) {
-            toast(R.string.toast_action_not_allowed)
-            return false
-        }
-
-        MmkvManager.removeServer(editGuid)
-
-        ProfileEditorResult.run {
-            finishDeleted(editGuid)
         }
 
         return true
@@ -229,8 +207,7 @@ class ServerGroupActivity : BaseComponentActivity() {
 
 @Composable
 fun ServerGroupScreen(
-    editGuid: String,
-    isRunning: Boolean,
+    showDelete: Boolean,
     subDisplay: List<String>,
     initialRemarks: String,
     initialFilter: String,
@@ -252,9 +229,8 @@ fun ServerGroupScreen(
     var subValue by rememberSaveable { mutableStateOf(subDisplay.getOrNull(initialSubIndex).orEmpty()) }
     var testOutbounds by rememberSaveable { mutableStateOf(initialTestOutbounds) }
     var fallbackTag by rememberSaveable { mutableStateOf(initialFallbackTag) }
-    var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var showDeleteConfirm by rememberSaveable(showDelete) { mutableStateOf(false) }
     var showFallbackDialog by rememberSaveable { mutableStateOf(false) }
-    val showDelete = editGuid.isNotEmpty() && !isRunning
     val selectedType = typeEntries.indexOf(typeValue).coerceAtLeast(0).toString()
     val supportsObservatory = BalancerStrategyType.from(selectedType).supportsObservatory
 
@@ -372,7 +348,7 @@ fun ServerGroupScreen(
         }
     }
 
-    if (showDeleteConfirm) {
+    if (showDelete && showDeleteConfirm) {
         DeleteConfirmDialog(
             message = stringResource(R.string.confirm_delete_policy_group),
             itemName = initialRemarks,

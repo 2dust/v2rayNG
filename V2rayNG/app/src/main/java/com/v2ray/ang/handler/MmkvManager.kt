@@ -404,21 +404,8 @@ object MmkvManager {
             return
         }
 
-        // Get config to determine which subscription to update
-        val config = decodeServerConfig(guid)
-        val subId = getSubscriptionId(config?.subscriptionId)
-
-        // Remove from appropriate server list
-        val serverList = decodeServerList(subId)
-        serverList.remove(guid)
-        encodeServerList(serverList, subId)
-
-        // Clean up storage
-        if (getSelectServer() == guid) {
-            mainStorage.remove(KEY_SELECTED_SERVER)
-        }
-        profileFullStorage.remove(guid)
-        serverAffStorage.remove(guid)
+        val subscriptionId = decodeServerConfig(guid)?.subscriptionId.orEmpty()
+        removeServers(listOf(guid), subscriptionId)
     }
 
     /**
@@ -524,6 +511,7 @@ object MmkvManager {
         profileFullStorage.clearAll()
         serverAffStorage.clearAll()
         serverRawStorage.clearAll()
+        mainStorage.remove(KEY_SELECTED_SERVER)
 
         decodeSubscriptions().forEach { sub ->
             encodeServerList(mutableListOf(), sub.guid)

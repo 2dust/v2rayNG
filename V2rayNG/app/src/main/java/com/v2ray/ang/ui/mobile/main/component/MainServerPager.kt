@@ -144,6 +144,7 @@ fun GroupPagerPage(
     groupId: String,
     mainViewModel: MainViewModel,
     selectedGuid: String?,
+    activeGuid: String?,
     locateTarget: LocateTarget?,
     doubleColumnDisplay: Boolean,
     searchQuery: String,
@@ -161,6 +162,7 @@ fun GroupPagerPage(
     val canReorder = groupState.canReorder(groupId, searchQuery)
     val groupLocateTarget = locateTarget?.takeIf { it.groupId == groupId }
     val actions = remember(
+        activeGuid,
         onSelectServer,
         onEditServer,
         onShareServer,
@@ -168,6 +170,7 @@ fun GroupPagerPage(
         onRemoveServer,
     ) {
         ServerRowActions(
+            activeGuid = activeGuid,
             select = onSelectServer,
             edit = onEditServer,
             share = onShareServer,
@@ -192,6 +195,7 @@ fun GroupPagerPage(
 }
 
 private class ServerRowActions(
+    val activeGuid: String?,
     val select: (String) -> Unit,
     val edit: (String, ProfileItem) -> Unit,
     val share: (String, ProfileItem) -> Unit,
@@ -453,12 +457,14 @@ private fun ServerListItem(
                             Modifier.size(24.dp)
                         )
                     }
-                    IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
-                        Icon(
-                            painterResource(R.drawable.ic_delete_24dp),
-                            stringResource(R.string.acc_delete),
-                            Modifier.size(24.dp)
-                        )
+                    if (row.guid != actions.activeGuid) {
+                        IconButton(onClick = { actions.remove(row.guid, row.remarks) }, Modifier.size(36.dp)) {
+                            Icon(
+                                painterResource(R.drawable.ic_delete_24dp),
+                                stringResource(R.string.acc_delete),
+                                Modifier.size(24.dp)
+                            )
+                        }
                     }
                 }
             }

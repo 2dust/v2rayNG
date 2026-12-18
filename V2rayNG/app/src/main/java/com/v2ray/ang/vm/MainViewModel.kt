@@ -705,14 +705,16 @@ class MainViewModel(
         launchLoading {
             withContext(ioDispatcher) {
                 try {
-                    val count =
-                        if (uiState.value.selectedGroupId.isEmpty() && uiState.value.searchQuery.isEmpty()) {
-                            removeAllServer()
-                        } else {
-                            val guids = currentServers().map { it.guid }
-                            guids.forEach { removeServer(it) }
-                            guids.size
+                    val state = uiState.value
+                    val count = if (state.selectedGroupId.isEmpty() && state.searchQuery.isEmpty() && state.activeGuid == null) {
+                        removeAllServer()
+                    } else {
+                        val servers = currentServers().filterNot { it.guid == state.activeGuid }
+                        servers.groupBy { it.profile.subscriptionId }.forEach { (subId, group) ->
+                            MmkvManager.removeServers(group.map { it.guid }, subId)
                         }
+                        servers.size
+                    }
                     viewModelScope.launch(ioDispatcher) {
                         cacheMutex.withLock { groupDataCache.clear() }
                     }
@@ -734,9 +736,12 @@ class MainViewModel(
                 try {
                     val seen = HashSet<ProfileItem>()
                     val duplicates = ArrayList<String>()
-                    currentServers().forEach { server ->
+                    val servers = currentServers()
+                    val activeGuid = uiState.value.activeGuid
+                    servers.firstOrNull { it.guid == activeGuid }?.let { seen.add(it.profile.duplicateIdentity()) }
+                    servers.forEach { server ->
                         val profile = server.profile
-                        if (!profile.configType.isComplexType()) {
+                        if (server.guid != activeGuid && !profile.configType.isComplexType()) {
                             val identity = profile.duplicateIdentity()
                             if (!seen.add(identity)) duplicates += server.guid
                         }
@@ -775,14 +780,12 @@ class MainViewModel(
     }
 
     private fun removeInvalidServerInternal(): Int {
-        val visibleServersOnly =
-            uiState.value.selectedGroupId.isNotEmpty() || uiState.value.searchQuery.isNotBlank()
-        return if (visibleServersOnly) {
-            currentServers().sumOf { server ->
-                removeInvalidServer(server.guid)
-            }
-        } else {
-            removeInvalidServersInGroup("")
+        val state = uiState.value
+        if (state.selectedGroupId.isEmpty() && state.searchQuery.isEmpty() && state.activeGuid == null) {
+            return removeInvalidServer("")
+        }
+        return currentServers().sumOf { server ->
+            if (server.guid == state.activeGuid) 0 else removeInvalidServer(server.guid)
         }
     }
 
@@ -879,7 +882,7 @@ class MainViewModel(
     }
 
     fun removeServerAndRefresh(guid: String) {
-        if (guid == uiState.value.selectedGuid) {
+        if (guid == uiState.value.activeGuid) {
             toast(R.string.toast_action_not_allowed)
             return
         }
@@ -1143,13 +1146,6 @@ class MainViewModel(
             MmkvManager.decodeAllServerList()
         } else {
             MmkvManager.decodeServerList(groupId)
-        }
-
-    private fun removeInvalidServersInGroup(groupId: String): Int =
-        if (groupId.isEmpty()) {
-            MmkvManager.removeInvalidServer("")
-        } else {
-            getServerGuidList(groupId).sumOf { MmkvManager.removeInvalidServer(it) }
         }
 
     private fun sortByTestResultsForSub(subId: String) {
