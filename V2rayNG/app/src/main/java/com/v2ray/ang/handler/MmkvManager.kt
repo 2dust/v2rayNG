@@ -27,6 +27,7 @@ import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -100,8 +101,13 @@ object MmkvManager {
         if (!success) throw ProfileStorageException(message)
     }
 
+    private fun writeServerIndex(serverList: List<String>, subscriptionId: String): Boolean =
+        mainStorage.encode(serverListKey(subscriptionId), JsonUtil.toJson(serverList))
+
     private fun persistServerList(serverList: List<String>, subscriptionId: String): Boolean {
-        return mainStorage.encode(serverListKey(subscriptionId), JsonUtil.toJson(serverList))
+        val saved = writeServerIndex(serverList, subscriptionId)
+        if (saved) invalidateLegacyOwners()
+        return saved
     }
 
     private fun serverListKey(subscriptionId: String): String {
@@ -205,7 +211,8 @@ object MmkvManager {
         withProfileIndexLock {
             val order = decodeServerList(groupId)
             if (!order.moveGuid(fromGuid, toGuid)) return@withProfileIndexLock null
-            requireStorageWrite(persistServerList(order, groupId), "Failed to save profile order")
+            // Reordering preserves membership, so the cached owners are still valid.
+            requireStorageWrite(writeServerIndex(order, groupId), "Failed to save profile order")
             order
         }
 
@@ -257,7 +264,14 @@ object MmkvManager {
      * @param guid The server GUID.
      * @return The server configuration.
      */
-    fun decodeServerConfig(guid: String): ProfileItem? {
+    fun decodeServerConfig(guid: String): ProfileItem? = readStoredProfile(guid)?.apply {
+        // The v2rayN importer always populated both fields, even for groups without an address.
+        if (subscriptionId.isNullOrEmpty() && policyGroupType != null && server != null) {
+            subscriptionId = legacyOwner(guid).orEmpty()
+        }
+    }
+
+    private fun readStoredProfile(guid: String): ProfileItem? {
         if (guid.isBlank()) {
             return null
         }
@@ -333,7 +347,7 @@ object MmkvManager {
                 previousSelection != null &&
                 previousSelection in replacedServers
             ) {
-                decodeServerConfig(previousSelection)
+                readStoredProfile(previousSelection)
             } else {
                 null
             }
@@ -360,7 +374,7 @@ object MmkvManager {
                 decodeServerList(subscriptionId)
             } else {
                 ProfileReplacement.findKeptGroups(
-                    replacedProfiles = replacedServers.associateWith(::decodeServerConfig),
+                    replacedProfiles = replacedServers.associateWith(::readStoredProfile),
                     profiles = profiles.values,
                 ).toMutableList()
             }
@@ -579,6 +593,41 @@ object MmkvManager {
         return serverRawStorage.decodeString(guid)
     }
 
+    // Older v2rayN imports stored the owner only in SUB_SERVERS_*. Build the reverse
+    // index on demand, without rewriting any profiles at startup or after a restore.
+    @Volatile private var legacyOwners: Map<String, String>? = null
+
+    internal fun invalidateLegacyOwners() {
+        legacyOwners = null
+    }
+
+    private fun legacyOwner(guid: String): String? {
+        val owners = legacyOwners ?: synchronized(mainStorage) {
+            legacyOwners ?: readLegacyOwners().also { legacyOwners = it }
+        }
+        return owners[guid]
+    }
+
+    private fun readLegacyOwners(): Map<String, String> {
+        val owners = mutableMapOf<String, String>()
+        for (key in mainStorage.allKeys().orEmpty()) {
+            if (!key.startsWith(KEY_SUB_SERVER_PREFIX)) continue
+            val group = key.removePrefix(KEY_SUB_SERVER_PREFIX)
+            val json = mainStorage.decodeString(key)
+            val ids = json?.let { JsonUtil.fromJsonSafe(it, Array<String>::class.java) }
+            if (ids == null) {
+                LogUtil.w(TAG, "Cannot resolve legacy profile owners: unreadable index for group $group")
+                return emptyMap()
+            }
+            // Default also indexes ungrouped imports. Neither it nor conflicting indexes prove ownership.
+            val owner = group.takeUnless { it == DEFAULT_SUBSCRIPTION_ID }.orEmpty()
+            for (id in ids) {
+                if (owners.getOrPut(id) { owner } != owner) owners[id] = ""
+            }
+        }
+        return owners
+    }
+
     /**
      * Removes profile payloads that are provably absent from their raw SUB_SERVERS_* index.
      *
@@ -608,7 +657,7 @@ object MmkvManager {
             val profiles = profileFullStorage.allKeys().orEmpty().map { guid ->
                 StoredProfileReference(
                     guid = guid,
-                    subscriptionId = decodeServerConfig(guid)?.subscriptionId,
+                    subscriptionId = readStoredProfile(guid)?.subscriptionId,
                 )
             }
             val orphans = OrphanProfileCleaner.findOrphans(
@@ -633,7 +682,7 @@ object MmkvManager {
 
     //region Subscriptions
 
-    private fun getSubscriptionId(subscriptionId: String?): String {
+    internal fun getSubscriptionId(subscriptionId: String?): String {
         return subscriptionId?.ifEmpty { DEFAULT_SUBSCRIPTION_ID } ?: DEFAULT_SUBSCRIPTION_ID
     }
 
