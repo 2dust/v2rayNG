@@ -56,13 +56,21 @@ class SubscriptionConfigLinksTest {
     }
 
     @Test
-    fun `saving from an editor without the box keeps the links`() {
-        val stored = SubscriptionItem(remarks = "old", configLinks = "https://a.example/1")
+    fun `a TV save stores the edited links and keeps newer update details`() {
+        val usage = SubscriptionUsageInfo(upload = 1, download = 2, total = 3, expire = 4)
+        val stored = SubscriptionItem(
+            configLinks = "https://a.example/1", addedTime = 11, lastUpdated = 22, usageInfo = usage,
+        )
 
-        val saved = SubscriptionItem(remarks = "new").withSubscriptionMetadata(stored)
+        val edited = SubscriptionItem(configLinks = "https://b.example/2\nhttps://c.example/3", addedTime = 1)
+            .withSubscriptionMetadata(stored)
+        val cleared = SubscriptionItem(configLinks = "").withSubscriptionMetadata(stored)
 
-        assertEquals("new", saved.remarks)
-        assertEquals("https://a.example/1", saved.configLinks)
+        assertEquals("https://b.example/2\nhttps://c.example/3", edited.configLinks)
+        assertEquals("", cleared.configLinks)
+        assertEquals(11, edited.addedTime)
+        assertEquals(22, edited.lastUpdated)
+        assertEquals(usage, edited.usageInfo)
     }
 
     @Test

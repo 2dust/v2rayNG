@@ -32,14 +32,8 @@ internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
     else -> null
 }
 
-/** Keeps what the TV editor does not edit. Config links belong here only until that editor has their field. */
 internal fun SubscriptionItem.withSubscriptionMetadata(current: SubscriptionItem): SubscriptionItem =
-    copy(
-        addedTime = current.addedTime,
-        lastUpdated = current.lastUpdated,
-        usageInfo = current.usageInfo,
-        configLinks = current.configLinks,
-    )
+    copy(addedTime = current.addedTime, lastUpdated = current.lastUpdated, usageInfo = current.usageInfo)
 
 class SubEditViewModel(application: Application) : BaseViewModel(application) {
 

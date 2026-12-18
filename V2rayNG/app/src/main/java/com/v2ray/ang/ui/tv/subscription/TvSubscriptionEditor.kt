@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -54,7 +53,6 @@ import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.extension.toLongEx
-import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvFormTextField
 import com.v2ray.ang.ui.tv.compose.TvIconButton
@@ -67,12 +65,11 @@ import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.ui.tv.compose.tvFormImeClearance
 import com.v2ray.ang.vm.SubscriptionEditError
 import com.v2ray.ang.vm.invalidSettings
-import com.v2ray.ang.vm.withSubscriptionMetadata
 
-private enum class Control { Back, Save, Delete, Remarks, Url, UserAgent, Headers, Filter, Enable, AutoUpdate, Interval, Insecure, Entry, EntryClear, Exit, ExitClear }
+private enum class Control { Back, Save, Delete, Remarks, Url, ConfigLinks, UserAgent, Headers, Filter, Enable, AutoUpdate, Interval, Insecure, Entry, EntryClear, Exit, ExitClear }
 
-private val textFields = listOf(Control.Remarks, Control.Url, Control.UserAgent, Control.Headers, Control.Filter, Control.Interval)
-private val formOrder = listOf(Control.Remarks, Control.Url, Control.UserAgent, Control.Headers, Control.Filter, Control.Enable,
+private val textFields = listOf(Control.Remarks, Control.Url, Control.ConfigLinks, Control.UserAgent, Control.Headers, Control.Filter, Control.Interval)
+private val formOrder = listOf(Control.Remarks, Control.Url, Control.ConfigLinks, Control.UserAgent, Control.Headers, Control.Filter, Control.Enable,
     Control.AutoUpdate, Control.Interval, Control.Insecure, Control.Entry, Control.Exit)
 
 @Composable
@@ -89,7 +86,6 @@ internal fun TvSubscriptionEditor(
     var restore by remember { mutableStateOf<Control?>(savedFocus.value) }
     var dialog by rememberSaveable { mutableStateOf<Control?>(null) }
     var invalidField by rememberSaveable { mutableStateOf<Control?>(null) }
-    val context = LocalContext.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
     recordTvEditorState(focused, savedFocus, enabled = windowFocused && dialog == null && restore == null)
 
@@ -134,6 +130,7 @@ internal fun TvSubscriptionEditor(
             rememberTextFieldState(when (control) {
                 Control.Remarks -> initial.remarks.orEmpty()
                 Control.Url -> initial.url.orEmpty()
+                Control.ConfigLinks -> initial.configLinks.orEmpty()
                 Control.UserAgent -> initial.userAgent.orEmpty()
                 Control.Headers -> initial.requestHeaders.orEmpty()
                 Control.Filter -> initial.filter.orEmpty()
@@ -151,15 +148,14 @@ internal fun TvSubscriptionEditor(
     fun text(control: Control) = inputs.getValue(control).text.toString()
     fun save() {
         val item = SubscriptionItem(
-            remarks = text(Control.Remarks), url = text(Control.Url), userAgent = text(Control.UserAgent),
-            requestHeaders = text(Control.Headers), filter = text(Control.Filter), enabled = enabled,
+            remarks = text(Control.Remarks), url = text(Control.Url), configLinks = text(Control.ConfigLinks),
+            userAgent = text(Control.UserAgent), requestHeaders = text(Control.Headers), filter = text(Control.Filter), enabled = enabled,
             autoUpdate = autoUpdate, updateInterval = text(Control.Interval).toLongEx(),
             allowInsecureUrl = insecure, prevProfile = entry, nextProfile = exit
         )
-        invalidField = if (item.remarks.isBlank()) Control.Remarks else when (item.withSubscriptionMetadata(initial).invalidSettings()) {
+        invalidField = if (item.remarks.isBlank()) Control.Remarks else when (item.invalidSettings()) {
             SubscriptionEditError.Url -> Control.Url
-            // The links are not editable here, so this switch is what can make them acceptable again.
-            SubscriptionEditError.ConfigLinks -> Control.Insecure.also { context.toastError(R.string.toast_invalid_url) }
+            SubscriptionEditError.ConfigLinks -> Control.ConfigLinks
             SubscriptionEditError.Interval -> Control.Interval
             null -> null
         }
@@ -239,6 +235,7 @@ internal fun TvSubscriptionEditor(
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             field(Control.Remarks, R.string.sub_setting_remarks)
             field(Control.Url, R.string.sub_setting_url, R.string.toast_invalid_url, KeyboardType.Uri, announceValue = false)
+            field(Control.ConfigLinks, R.string.sub_setting_config_links, R.string.toast_invalid_url, singleLine = false, announceValue = false)
             field(Control.UserAgent, R.string.sub_setting_user_agent)
             field(Control.Headers, R.string.sub_setting_request_headers, singleLine = false, announceValue = false)
             field(Control.Filter, R.string.sub_setting_filter)
