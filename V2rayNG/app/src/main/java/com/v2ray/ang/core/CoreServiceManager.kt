@@ -24,6 +24,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
+import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
@@ -53,6 +54,7 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val resumeUpdatesScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
     private var isReloading = false
@@ -221,6 +223,15 @@ object CoreServiceManager {
             service.unregisterReceiver(mMsgReceive)
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
+        }
+
+        // Off the main thread, so reading the storage does not hold up the teardown.
+        resumeUpdatesScope.launch {
+            try {
+                SubscriptionUpdater.resumeWaiting(service.applicationContext)
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to resume waiting updates after stop", e)
+            }
         }
 
         return true
@@ -484,6 +495,11 @@ object CoreServiceManager {
                     } else {
                         MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_NOT_RUNNING, "")
                     }
+                }
+
+                AppConfig.MSG_STATE_IS_STARTED -> {
+                    // Being registered is the answer: this receiver exists from start to stop.
+                    if (isOrderedBroadcast) resultCode = Activity.RESULT_OK
                 }
 
                 AppConfig.MSG_UNREGISTER_CLIENT -> {

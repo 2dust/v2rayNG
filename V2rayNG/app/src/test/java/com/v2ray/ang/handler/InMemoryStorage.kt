@@ -15,6 +15,7 @@ internal object InMemoryStorage {
     val subValues = mutableMapOf<String, String>()
     val profileValues = mutableMapOf<String, String>()
     private val affiliationValues = mutableMapOf<String, String>()
+    private val waitingUpdateValues = mutableMapOf<String, String>()
 
     // The inline mock maker cannot stub MMKV's native lock, unlock and removeValuesForKeys.
     private fun nativeSafeMock(): MMKV =
@@ -26,6 +27,7 @@ internal object InMemoryStorage {
     private val settings: MMKV = mock()
     private val raws: MMKV = nativeSafeMock()
     private val affiliations: MMKV = nativeSafeMock()
+    private val waitingUpdates: MMKV = nativeSafeMock()
 
     init {
         mockStatic(MMKV::class.java).use {
@@ -35,11 +37,13 @@ internal object InMemoryStorage {
             it.`when`<MMKV> { MMKV.mmkvWithID("PROFILE_FULL_CONFIG", MMKV.MULTI_PROCESS_MODE) }.thenReturn(profiles)
             it.`when`<MMKV> { MMKV.mmkvWithID("SERVER_RAW", MMKV.MULTI_PROCESS_MODE) }.thenReturn(raws)
             it.`when`<MMKV> { MMKV.mmkvWithID("SERVER_AFF", MMKV.MULTI_PROCESS_MODE) }.thenReturn(affiliations)
+            it.`when`<MMKV> { MMKV.mmkvWithID("WAITING_UPDATE", MMKV.MULTI_PROCESS_MODE) }.thenReturn(waitingUpdates)
             MmkvManager.decodeSubscriptions()
             MmkvManager.decodeSettingsString("test-initialize")
             MmkvManager.decodeServerConfig("test-initialize")
             MmkvManager.decodeServerRaw("test-initialize")
             MmkvManager.decodeServerAffiliationInfo("test-initialize")
+            MmkvManager.decodeWaitingUpdate("test-initialize")
         }
     }
 
@@ -49,6 +53,7 @@ internal object InMemoryStorage {
             subs to subValues,
             profiles to profileValues,
             affiliations to affiliationValues,
+            waitingUpdates to waitingUpdateValues,
         )
         for ((storage, values) in storages) {
             values.clear()

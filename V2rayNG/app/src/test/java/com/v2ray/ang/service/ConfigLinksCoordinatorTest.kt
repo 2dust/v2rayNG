@@ -33,8 +33,12 @@ class ConfigLinksCoordinatorTest {
     private var tested = emptyList<String?>()
     private var duringTest: () -> Unit = {}
     private val stages = mutableListOf<Int>()
+    private var duringStage: () -> Unit = {}
+    private var coreAnswers: () -> Boolean = { false }
 
-    private val coordinator = ConfigLinksCoordinator(
+    private var coordinator = newCoordinator()
+
+    private fun newCoordinator() = ConfigLinksCoordinator(
         download = { link, _ ->
             downloads += link
             duringDownload(link)
@@ -46,7 +50,12 @@ class ConfigLinksCoordinatorTest {
             // A config without a delay gets no result.
             guids.mapNotNull { guid -> delays[name(guid)]?.let { guid to it } }.toMap().also { duringTest() }
         },
-        onStage = { _, titleResId -> stages += titleResId },
+        onStage = { _, titleResId ->
+            stages += titleResId
+            duringStage()
+        },
+        isCoreStarted = { coreAnswers() },
+        restartSettleMs = 0,
     )
 
     @BeforeEach
@@ -323,6 +332,178 @@ class ConfigLinksCoordinatorTest {
         assertEquals(listOf("fast", "slow"), names())
         assertEquals("fast", selected())
     }
+
+    @Test
+    fun `with the VPN on the group stays as it is and the update is applied once it is off`() {
+        group(links = "$FIRST\n$SECOND")
+        update(FIRST to text("slow", "fast"))
+        MmkvManager.setSelectServer(guid("slow"))
+        delays += mapOf("slow" to 300L, "fast" to 200L, "new" to 100L, "other" to 400L)
+        coreAnswers = { true }
+
+        update(FIRST to text("new"), SECOND to text("other"))
+
+        assertEquals(listOf("slow", "fast"), names())
+        assertEquals("slow", selected())
+        assertEquals(listOf(GROUP), MmkvManager.decodeWaitingGroups())
+
+        resume()
+        assertEquals(listOf("slow", "fast"), names())
+
+        // The app was closed meanwhile.
+        coordinator = newCoordinator()
+        coreAnswers = { false }
+        downloads.clear()
+        resume()
+
+        assertEquals(emptyList<String>(), downloads)
+        assertEquals(listOf("new", "fast", "slow", "other"), names())
+        assertEquals("new", selected())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `a newer download replaces the waiting one and a failed download leaves it`() {
+        group(links = "$FIRST\n$SECOND")
+        coreAnswers = { true }
+        update(FIRST to text("first-old"), SECOND to text("second-old"))
+        files.remove(SECOND)
+        update(FIRST to text("first-new"))
+
+        coreAnswers = { false }
+        resume()
+
+        assertEquals(listOf("first-new", "second-old"), names())
+    }
+
+    @Test
+    fun `the next update applies waiting contents even when its own download fails`() {
+        group(links = FIRST)
+        waitWith("a")
+        files.clear()
+
+        update()
+
+        assertEquals(listOf("a"), names())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `a quick restart of the core does not start a run`() {
+        group(links = FIRST)
+        waitWith("a")
+        val answers = ArrayDeque(listOf(false, true))
+        coreAnswers = { answers.removeFirst() }
+
+        resume()
+
+        assertEquals(emptyList<String>(), names())
+        assertEquals(listOf(GROUP), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `nothing is deleted, sorted or selected when the VPN turns on before the clean-up`() {
+        group(links = FIRST)
+        update(FIRST to text("slow", "dead", "fast"))
+        MmkvManager.setSelectServer(guid("slow"))
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+        duringTest = { coreAnswers = { true } }
+
+        update()
+
+        assertEquals(listOf("slow", "dead", "fast"), names())
+        assertEquals("slow", selected())
+    }
+
+    @Test
+    fun `a clean-up that has begun finishes with a selected config when the VPN turns on`() {
+        group(links = FIRST)
+        update(FIRST to text("dead", "works"))
+        MmkvManager.setSelectServer(guid("dead"))
+        delays += mapOf("dead" to -1L, "works" to 100L)
+        duringStage = { coreAnswers = { true } }
+
+        update()
+
+        assertEquals(listOf("works"), names())
+        assertEquals("works", selected())
+    }
+
+    @Test
+    fun `only links the group still has are applied`() {
+        group(links = "$FIRST\n$SECOND")
+        coreAnswers = { true }
+        update(FIRST to text("removed"), SECOND to text("kept"))
+        coreAnswers = { false }
+
+        group(links = SECOND)
+        resume()
+
+        assertEquals(listOf("kept"), names())
+    }
+
+    @Test
+    fun `clearing the box drops its waiting update`() {
+        group(links = FIRST, url = OPTIONAL)
+        files[OPTIONAL] = SubscriptionContent(text("optional"))
+        waitWith("a")
+
+        group(links = "", url = OPTIONAL)
+        resume()
+        group(links = FIRST, url = OPTIONAL)
+        resume()
+
+        assertEquals(emptyList<String>(), names())
+    }
+
+    @Test
+    fun `a disabled group keeps its waiting update until it is enabled`() {
+        group(links = FIRST)
+        waitWith("a")
+
+        group(links = FIRST, enabled = false)
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+        update()
+        assertEquals(emptyList<String>(), names())
+
+        group(links = FIRST)
+        resume()
+        assertEquals(listOf("a"), names())
+    }
+
+    @Test
+    fun `deleting a group drops its waiting update even if its ID is used again`() {
+        group(links = FIRST)
+        waitWith("a")
+
+        MmkvManager.removeSubscription(GROUP)
+        group(links = FIRST)
+        resume()
+
+        assertEquals(emptyList<String>(), names())
+    }
+
+    @Test
+    fun `a group deleted while the core is asked leaves nothing waiting`() {
+        group(links = FIRST)
+        coreAnswers = {
+            MmkvManager.removeSubscription(GROUP)
+            true
+        }
+
+        update(FIRST to text("a"))
+
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+        assertNull(MmkvManager.decodeSubscription(GROUP))
+    }
+
+    private fun waitWith(host: String) {
+        coreAnswers = { true }
+        update(FIRST to text(host))
+        coreAnswers = { false }
+    }
+
+    private fun resume() = runBlocking { coordinator.resume() }
 
     private fun update(vararg contents: Pair<String, String>) {
         contents.forEach { (link, text) -> file(link, text) }

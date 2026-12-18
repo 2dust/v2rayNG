@@ -204,6 +204,7 @@
 
 
     <string name="subscription_updater_job_tips">Tapşırıq arxa fonda icra olunacaq və gedişat məlumatı bildirişdə göstəriləcək.</string>
+    <string name="subscription_update_waits_for_vpn">Keçidlər indi endirilir. Siyahı VPN söndürüldükdən sonra dəyişəcək.</string>
     <string name="title_pref_auto_test_after_update_subscription">Abunəlik yeniləndikdən sonra avtomatik sınaqdan keçir</string>
     <string name="summary_pref_auto_test_after_update_subscription">Avtomatlaşdırılmış sınaq uzun çəkir.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Sınaqdan sonra yararsız konfiqurasiyaları avtomatik sil</string>

@@ -199,6 +199,7 @@
 
 
     <string name="subscription_updater_job_tips">A tarefa será executada em segundo plano e as informações de progresso serão apresentadas na notificação.</string>
+    <string name="subscription_update_waits_for_vpn">As ligações estão a ser transferidas agora. A lista mudará quando a VPN for desligada.</string>
     <string name="title_pref_auto_test_after_update_subscription">Testar automaticamente após atualizar a subscrição</string>
     <string name="summary_pref_auto_test_after_update_subscription">O teste automático demora bastante tempo.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Eliminar automaticamente as configurações inválidas após o teste</string>

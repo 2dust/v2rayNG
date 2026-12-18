@@ -433,6 +433,7 @@ class MainViewModel(
                 delay(32)
                 initAssets()
                 syncSubscriptions()
+                if (!MessageHelper.isCoreStarted(app)) SubscriptionUpdater.resumeWaiting(app)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

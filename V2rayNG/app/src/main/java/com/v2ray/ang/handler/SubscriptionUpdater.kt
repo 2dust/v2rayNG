@@ -89,6 +89,19 @@ object SubscriptionUpdater {
         syncOne(context, subId)
     }
 
+    /**
+     * Starts the service to finish updates that waited for the core to stop. The service asks again
+     * whether it stopped. If Android refuses the start, they stay saved for the next attempt.
+     */
+    fun resumeWaiting(context: Context) {
+        if (MmkvManager.decodeWaitingGroups().isEmpty()) return
+        // No group to update: the service finishes waiting updates after every request.
+        MessageHelper.sendMsg2SubscriptionService(
+            context,
+            SubscriptionUpdateMessage(AppConfig.MSG_SUB_UPDATE_START, true, emptyList())
+        )
+    }
+
     // -------------------------------------------------------------------------
     // Internal scheduling logic
     // -------------------------------------------------------------------------

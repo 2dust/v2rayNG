@@ -61,6 +61,7 @@ class SubscriptionUpdateService : Service() {
         onStage = { group, titleResId ->
             showNotification(context = this, titleResId = titleResId, content = group.remarks)
         },
+        isCoreStarted = { MessageHelper.isCoreStarted(this) },
     )
 
     override fun onCreate() {
@@ -127,6 +128,8 @@ class SubscriptionUpdateService : Service() {
                 }
                 // Outside the permit, so groups waiting for their turn do not hold up other subscriptions.
                 linkGroups.forEach { configLinks.run(it) }
+                // Also covers a core that stopped while one of these groups was being saved to wait.
+                configLinks.resume()
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "SubscriptionUpdateService update failed", e)
             } finally {

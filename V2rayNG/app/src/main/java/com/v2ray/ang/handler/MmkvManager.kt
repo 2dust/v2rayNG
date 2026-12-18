@@ -17,6 +17,7 @@ import com.v2ray.ang.AppConfig.PREF_IS_BOOTED
 import com.v2ray.ang.AppConfig.PREF_ROUTING_RULESET
 import com.v2ray.ang.AppConfig.TAG
 import com.v2ray.ang.BuildConfig
+import com.v2ray.ang.dto.WaitingUpdate
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -27,6 +28,7 @@ import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -45,6 +47,7 @@ object MmkvManager {
     private const val ID_SUB = "SUB"
     private const val ID_ASSET = "ASSET"
     private const val ID_SETTING = "SETTING"
+    private const val ID_WAITING_UPDATE = "WAITING_UPDATE"
     private const val KEY_SELECTED_SERVER = "SELECTED_SERVER"
     private const val KEY_ANG_CONFIGS = "ANG_CONFIGS"
     private const val KEY_SUB_SERVER_PREFIX = "SUB_SERVERS_"
@@ -76,6 +79,7 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+    private val waitingUpdateStorage by lazy { MMKV.mmkvWithID(ID_WAITING_UPDATE, MMKV.MULTI_PROCESS_MODE) }
 
     private inline fun <T> withProfileIndexLock(block: () -> T): T {
         return synchronized(mainStorage) {
@@ -680,6 +684,7 @@ object MmkvManager {
         val subsList = decodeSubsList()
         subsList.remove(subid)
         encodeSubsList(subsList)
+        removeWaitingUpdate(subid)
 
         removeServerViaSubid(subid)
     }
@@ -735,6 +740,40 @@ object MmkvManager {
             JsonUtil.fromJsonSafe(json, Array<String>::class.java)?.distinct()?.toMutableList() ?: mutableListOf()
         }
     }
+
+    //endregion
+
+    //region Waiting updates
+
+    /** Saves the update of a group that has to wait until the core stops, in place of the one saved before. */
+    internal fun encodeWaitingUpdate(subId: String, update: WaitingUpdate) {
+        requireStorageWrite(
+            waitingUpdateStorage.encode(subId, JsonUtil.toJson(update)),
+            "Failed to save waiting update (group=$subId)"
+        )
+    }
+
+    internal fun decodeWaitingUpdate(subId: String): WaitingUpdate? {
+        val json = waitingUpdateStorage.decodeString(subId) ?: return null
+        return try {
+            JsonUtil.fromJson(json, WaitingUpdate::class.java)
+        } catch (e: Exception) {
+            // The message of a JSON exception can repeat a link.
+            LogUtil.e(TAG, "Failed to read waiting update (group=$subId): ${e.javaClass.simpleName}")
+            null
+        }
+    }
+
+    internal fun removeWaitingUpdate(subId: String) {
+        waitingUpdateStorage.remove(subId)
+    }
+
+    /**
+     * Returns the groups whose waiting update can go on. A disabled group keeps its update until it is enabled.
+     * A deleted group is included, because its update still has to be removed.
+     */
+    internal fun decodeWaitingGroups(): List<String> =
+        waitingUpdateStorage.allKeys().orEmpty().filter { decodeSubscription(it)?.enabled != false }
 
     //endregion
 

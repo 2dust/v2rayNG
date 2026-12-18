@@ -204,6 +204,7 @@
 
 
     <string name="subscription_updater_job_tips">این کار در پس‌زمینه اجرا می‌شود و پیشرفت آن در اعلان نمایش داده خواهد شد.</string>
+    <string name="subscription_update_waits_for_vpn">پیوندها اکنون در حال دانلود هستند. فهرست پس از خاموش شدن VPN تغییر می‌کند.</string>
     <string name="title_pref_auto_test_after_update_subscription">آزمایش خودکار پس از به‌روزرسانی اشتراک</string>
     <string name="summary_pref_auto_test_after_update_subscription">آزمایش خودکار زمان زیادی می‌برد.</string>
     <string name="title_pref_auto_remove_invalid_after_test">حذف خودکار کانفیگ‌های نامعتبر بعد از پینگ</string>

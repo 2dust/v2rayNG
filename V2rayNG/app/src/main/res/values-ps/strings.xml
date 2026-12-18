@@ -184,6 +184,7 @@
     <string name="summary_system_vpn_settings">د تل فعال VPN (Always-on VPN) د تنظیمولو لپاره د Android د VPN تنظیمات پرانیزئ، که دا وسیله یې ملاتړ کوي.</string>
     <string name="toast_system_vpn_settings_unavailable">د سیسټم VPN تنظیمات شتون نه لري.</string>
     <string name="subscription_updater_job_tips">دا دنده به په شالید کې ترسره شي، او د پرمختګ معلومات به په خبرتیا کې وښودل شي.</string>
+    <string name="subscription_update_waits_for_vpn">لینکونه اوس ډاونلوډ کېږي. لېست به د VPN له بندېدو وروسته بدل شي.</string>
     <string name="title_pref_auto_test_after_update_subscription">د ګډون له تازه کولو وروسته اتوماتيکه ازموینه</string>
     <string name="summary_pref_auto_test_after_update_subscription">اتوماتيکه ازموینه ډېر وخت نیسي.</string>
     <string name="title_pref_auto_remove_invalid_after_test">له ازموینې وروسته د ناسم کانفیګ اتوماتيک ړنګول</string>
