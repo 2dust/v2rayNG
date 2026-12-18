@@ -3,11 +3,13 @@ package com.v2ray.ang.service
 import android.text.TextUtils
 import android.util.Base64
 import android.util.Log
+import com.v2ray.ang.R
 import com.v2ray.ang.dto.SubscriptionContent
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
 import com.v2ray.ang.handler.InMemoryStorage
 import com.v2ray.ang.handler.MmkvManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
@@ -26,6 +29,10 @@ class ConfigLinksCoordinatorTest {
     private val files = mutableMapOf<String, SubscriptionContent>()
     private val downloads = mutableListOf<String>()
     private var duringDownload: (String) -> Unit = {}
+    private val delays = mutableMapOf<String?, Long>()
+    private var tested = emptyList<String?>()
+    private var duringTest: () -> Unit = {}
+    private val stages = mutableListOf<Int>()
 
     private val coordinator = ConfigLinksCoordinator(
         download = { link, _ ->
@@ -34,6 +41,12 @@ class ConfigLinksCoordinatorTest {
             files[link]
         },
         onDownload = { _, _, _ -> },
+        test = { _, guids ->
+            tested = guids.map(::name)
+            // A config without a delay gets no result.
+            guids.mapNotNull { guid -> delays[name(guid)]?.let { guid to it } }.toMap().also { duringTest() }
+        },
+        onStage = { _, titleResId -> stages += titleResId },
     )
 
     @BeforeEach
@@ -203,6 +216,114 @@ class ConfigLinksCoordinatorTest {
         assertEquals(listOf(FIRST, SECOND, FIRST), downloads)
     }
 
+    @Test
+    fun `the whole group is tested, cleaned up and sorted, and the fastest config is selected`() {
+        group(links = FIRST)
+        update(FIRST to text("slow", "dead", "by-hand"))
+        MmkvManager.setSelectServer(guid("by-hand"))
+        delays += mapOf("slow" to 300L, "dead" to -1L, "by-hand" to 200L, "fast" to 100L)
+
+        update(FIRST to text("fast"))
+
+        assertEquals(setOf<String?>("slow", "dead", "by-hand", "fast"), tested.toSet())
+        assertEquals(listOf("fast", "by-hand", "slow"), names())
+        assertEquals("fast", selected())
+        assertEquals(
+            listOf(
+                R.string.title_del_invalid_config,
+                R.string.title_del_duplicate_config,
+                R.string.title_sort_by_test_results,
+            ),
+            stages,
+        )
+    }
+
+    @Test
+    fun `a config without a result from this run is kept below the tested ones`() {
+        group(links = FIRST)
+        update(FIRST to text("failed-before", "fast-before", "works"))
+        MmkvManager.encodeServerTestDelayMillis(guid("failed-before"), -1L)
+        MmkvManager.encodeServerTestDelayMillis(guid("fast-before"), 1L)
+        delays["works"] = 100L
+
+        update()
+
+        assertEquals(listOf("works", "failed-before", "fast-before"), names())
+        assertEquals("works", selected())
+    }
+
+    @Test
+    fun `nothing is deleted, sorted or selected when no config works`() {
+        group(links = FIRST)
+        update(FIRST to text("a", "b", "c"))
+        MmkvManager.setSelectServer(guid("c"))
+        MmkvManager.encodeServerTestDelayMillis(guid("b"), 50L)
+        delays += mapOf("a" to -1L, "c" to -1L)
+
+        update()
+
+        assertEquals(listOf("a", "b", "c"), names())
+        assertEquals("c", selected())
+        assertEquals(emptyList<Int>(), stages)
+    }
+
+    @Test
+    fun `the fastest copy of a duplicated config stays`() {
+        group(links = FIRST)
+        update(FIRST to text("a", "b"))
+        MmkvManager.encodeServerConfig("copy", checkNotNull(MmkvManager.decodeServerConfig(guid("a"))).copy(remarks = "copy"))
+        MmkvManager.encodeServerConfig("dead", checkNotNull(MmkvManager.decodeServerConfig(guid("b"))).copy(remarks = "dead"))
+        delays += mapOf("copy" to 300L, "a" to 100L, "b" to 200L, "dead" to -1L)
+
+        update()
+
+        assertEquals(listOf("a", "b"), names())
+        assertEquals("a", selected())
+    }
+
+    @Test
+    fun `the latest run decides the selection across groups`() {
+        group(links = FIRST)
+        group(links = SECOND, id = "other")
+        delays += mapOf("a" to 100L, "b" to 200L)
+        update(FIRST to text("a"), SECOND to text("b"))
+        assertEquals("a", selected())
+
+        runBlocking { coordinator.run("other") }
+
+        assertEquals("b", selected())
+        assertEquals(listOf("a"), names())
+    }
+
+    @Test
+    fun `the group is not emptied when its only working config is deleted during the test`() {
+        group(links = FIRST)
+        delays += mapOf("works" to 100L, "dead" to -1L)
+        duringTest = { MmkvManager.removeServers(listOf(guid("works")), GROUP) }
+
+        update(FIRST to text("works", "dead"))
+
+        assertEquals(listOf("dead"), names())
+    }
+
+    @Test
+    fun `a cancelled test changes nothing and the next run works`() {
+        group(links = FIRST)
+        update(FIRST to text("slow", "dead", "fast"))
+        MmkvManager.setSelectServer(guid("slow"))
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+        duringTest = { throw CancellationException("stopped") }
+
+        assertThrows<CancellationException> { update() }
+        assertEquals(listOf("slow", "dead", "fast"), names())
+        assertEquals("slow", selected())
+
+        duringTest = {}
+        update()
+        assertEquals(listOf("fast", "slow"), names())
+        assertEquals("fast", selected())
+    }
+
     private fun update(vararg contents: Pair<String, String>) {
         contents.forEach { (link, text) -> file(link, text) }
         runBlocking { coordinator.run(GROUP) }
@@ -218,7 +339,13 @@ class ConfigLinksCoordinatorTest {
         files[link] = SubscriptionContent(text, usageInfo)
     }
 
-    private fun names() = MmkvManager.decodeServerList(GROUP).map { MmkvManager.decodeServerConfig(it)?.remarks }
+    private fun names() = MmkvManager.decodeServerList(GROUP).map(::name)
+
+    private fun name(guid: String) = MmkvManager.decodeServerConfig(guid)?.remarks
+
+    private fun guid(name: String) = MmkvManager.decodeServerList(GROUP).first { name(it) == name }
+
+    private fun selected() = MmkvManager.getSelectServer()?.let(::name)
 
     private fun text(vararg hosts: String) = hosts.joinToString("\n") { config(it) }
 

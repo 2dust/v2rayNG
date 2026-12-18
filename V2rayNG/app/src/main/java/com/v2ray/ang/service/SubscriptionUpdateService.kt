@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 class SubscriptionUpdateService : Service() {
@@ -55,6 +56,10 @@ class SubscriptionUpdateService : Service() {
                 titleResId = R.string.title_pref_auto_update_subscription,
                 content = getString(R.string.subscription_update_updating, "${group.remarks} ($current/$total)")
             )
+        },
+        test = ::testServers,
+        onStage = { group, titleResId ->
+            showNotification(context = this, titleResId = titleResId, content = group.remarks)
         },
     )
 
@@ -155,7 +160,7 @@ class SubscriptionUpdateService : Service() {
         }
 
         if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION, false)) {
-            testSubscriptionServers(sub)
+            testServers(sub, MmkvManager.decodeServerList(subId))
 
             if (MmkvManager.decodeSettingsBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)) {
                 LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: removing invalid servers for ${subItem.remarks}")
@@ -180,8 +185,8 @@ class SubscriptionUpdateService : Service() {
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: Finished ${subItem.remarks}")
     }
 
-    private suspend fun testSubscriptionServers(sub: SubscriptionCache) {
-        val subId = sub.guid
+    /** Returns the delay of each server that got a result. */
+    private suspend fun testServers(sub: SubscriptionCache, guids: List<String>): Map<String, Long> {
         LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: starting test phase for ${sub.subscription.remarks}")
         showNotification(
             context = this,
@@ -189,25 +194,29 @@ class SubscriptionUpdateService : Service() {
             content = sub.subscription.remarks
         )
 
-        val guids = MmkvManager.decodeServerList(subId)
+        val results = ConcurrentHashMap<String, Long>()
         if (guids.isNotEmpty()) {
             val deferred = CompletableDeferred<Unit>()
-            lateinit var worker: RealPingWorkerService
-            worker = RealPingWorkerService(
+            val worker = RealPingWorkerService(
                 context = this,
                 guids = guids,
                 onEvent = { event ->
-                    handleWorkerEvent(event, sub.subscription.remarks) {
-                        activeWorkers.remove(worker)
-                        deferred.complete(Unit)
-                    }
+                    if (event is RealPingEvent.Result) results[event.guid] = event.delayMillis
+                    handleWorkerEvent(event, sub.subscription.remarks) { deferred.complete(Unit) }
                 }
             )
             activeWorkers.add(worker)
-            worker.start()
-            deferred.await()
+            try {
+                worker.start()
+                deferred.await()
+            } finally {
+                // A cancelled worker sends no finish event, and cancelling this coroutine does not stop the worker.
+                worker.cancel()
+                activeWorkers.remove(worker)
+            }
             LogUtil.i(AppConfig.TAG, "SubscriptionUpdateService: test phase finished for ${sub.subscription.remarks}")
         }
+        return results
     }
 
     private fun handleWorkerEvent(event: RealPingEvent, remarks: String, onWorkerDone: () -> Unit) {

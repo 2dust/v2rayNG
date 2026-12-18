@@ -14,6 +14,7 @@ internal object InMemoryStorage {
     val mainValues = mutableMapOf<String, String>()
     val subValues = mutableMapOf<String, String>()
     val profileValues = mutableMapOf<String, String>()
+    private val affiliationValues = mutableMapOf<String, String>()
 
     // The inline mock maker cannot stub MMKV's native lock, unlock and removeValuesForKeys.
     private fun nativeSafeMock(): MMKV =
@@ -43,13 +44,23 @@ internal object InMemoryStorage {
     }
 
     fun clear() {
-        for ((storage, values) in listOf(main to mainValues, subs to subValues, profiles to profileValues)) {
+        val storages = listOf(
+            main to mainValues,
+            subs to subValues,
+            profiles to profileValues,
+            affiliations to affiliationValues,
+        )
+        for ((storage, values) in storages) {
             values.clear()
             reset(storage)
             whenever(storage.decodeString(any())).thenAnswer { values[it.getArgument<String>(0)] }
             whenever(storage.encode(any<String>(), any<String>())).thenAnswer {
                 values[it.getArgument(0)] = it.getArgument(1)
                 true
+            }
+            whenever(storage.remove(any())).thenAnswer {
+                values.remove(it.getArgument<String>(0))
+                storage
             }
             whenever(storage.allKeys()).thenAnswer { values.keys.toTypedArray() }
         }
