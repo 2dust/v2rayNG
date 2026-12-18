@@ -56,6 +56,11 @@ class RealPingWorkerService(
     private val runningCount = AtomicInteger(0)
     private val totalCount = AtomicInteger(0)
 
+    init {
+        // Not in a coroutine: one that is cancelled before it starts never runs, so it could not close the threads.
+        job.invokeOnCompletion { close() }
+    }
+
     fun start() {
         val jobs = guids.map { guid ->
             totalCount.incrementAndGet()
@@ -86,10 +91,10 @@ class RealPingWorkerService(
                 }
             } catch (_: CancellationException) {
                 // If cancelled, don't send finish event to avoid confusion
-            } finally {
-                close()
             }
         }
+        // Lets the job end once everything launched above has ended.
+        job.complete()
     }
 
     fun cancel() {
