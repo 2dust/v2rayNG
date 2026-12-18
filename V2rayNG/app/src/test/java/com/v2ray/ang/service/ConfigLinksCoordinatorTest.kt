@@ -11,6 +11,7 @@ import com.v2ray.ang.handler.InMemoryStorage
 import com.v2ray.ang.handler.MmkvManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
@@ -31,7 +32,7 @@ class ConfigLinksCoordinatorTest {
     private var duringDownload: (String) -> Unit = {}
     private val delays = mutableMapOf<String?, Long>()
     private var tested = emptyList<String?>()
-    private var duringTest: () -> Unit = {}
+    private var duringTest: suspend () -> Unit = {}
     private val stages = mutableListOf<Int>()
     private var duringStage: () -> Unit = {}
     private var coreAnswers: () -> Boolean = { false }
@@ -413,6 +414,130 @@ class ConfigLinksCoordinatorTest {
 
         assertEquals(listOf("slow", "dead", "fast"), names())
         assertEquals("slow", selected())
+        assertResumesFromTheTest()
+    }
+
+    @Test
+    fun `turning the VPN on stops the test, and it starts again once the VPN is off`() {
+        group(links = FIRST)
+        update(FIRST to text("slow", "dead", "fast"))
+        MmkvManager.setSelectServer(guid("slow"))
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+        duringTest = {
+            // Still off when the test begins.
+            val answers = ArrayDeque(listOf(false))
+            coreAnswers = { answers.removeFirstOrNull() ?: true }
+            awaitCancellation()
+        }
+
+        update()
+
+        assertEquals(listOf("slow", "dead", "fast"), names())
+        assertEquals("slow", selected())
+        assertEquals(emptyList<Int>(), stages)
+        assertResumesFromTheTest()
+    }
+
+    @Test
+    fun `a test cut off with the process starts again`() {
+        group(links = FIRST)
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+        duringTest = { throw CancellationException("killed") }
+        assertThrows<CancellationException> { update(FIRST to text("slow", "dead", "fast")) }
+
+        coordinator = newCoordinator()
+        assertResumesFromTheTest()
+    }
+
+    @Test
+    fun `a newer download joins a group that is waiting to test`() {
+        group(links = FIRST)
+        interruptTest("old")
+        delays += mapOf("old" to 200L, "new" to 100L)
+
+        update(FIRST to text("new"))
+        assertEquals(listOf("old"), names())
+        coreAnswers = { false }
+        resume()
+
+        assertEquals(listOf("new", "old"), names())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `a group is still waiting to test when the newer download has no configs`() {
+        group(links = FIRST)
+        interruptTest("old")
+        delays["old"] = 200L
+        coreAnswers = { false }
+
+        update(FIRST to "<html>not configs</html>")
+
+        assertEquals("old", selected())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `a group no longer waits to test when every config failed`() {
+        group(links = FIRST)
+        delays["a"] = -1L
+
+        update(FIRST to text("a"))
+
+        assertEquals(listOf("a"), names())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `clearing the box or deleting the group drops its waiting test`() {
+        group(links = FIRST)
+        interruptTest("a")
+        coreAnswers = { false }
+        tested = emptyList()
+
+        group(links = "", url = OPTIONAL)
+        resume()
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+
+        group(links = FIRST)
+        interruptTest("a")
+        coreAnswers = { false }
+        tested = emptyList()
+        MmkvManager.removeSubscription(GROUP)
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+        resume()
+        assertEquals(emptyList<String?>(), tested)
+    }
+
+    @Test
+    fun `turning the VPN on and off several times leaves one run`() {
+        group(links = FIRST)
+        delays["a"] = 100L
+        var started = 0
+        var running = 0
+        runBlocking {
+            duringTest = {
+                started++
+                assertEquals(1, ++running)
+                try {
+                    if (started <= 3) {
+                        // On, and off again before the stopped test has ended. Each stop asks for the rest of the run.
+                        val answers = ArrayDeque(listOf(true))
+                        coreAnswers = { answers.removeFirstOrNull() ?: false }
+                        repeat(2) { launch(start = CoroutineStart.UNDISPATCHED) { coordinator.resume() } }
+                        awaitCancellation()
+                    }
+                } finally {
+                    running--
+                }
+            }
+            file(FIRST, text("a"))
+            coordinator.run(GROUP)
+        }
+
+        assertEquals(4, started)
+        assertEquals("a", selected())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
     }
 
     @Test
@@ -495,6 +620,27 @@ class ConfigLinksCoordinatorTest {
 
         assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
         assertNull(MmkvManager.decodeSubscription(GROUP))
+    }
+
+    /** Adds the config, then turns the VPN on during its test and leaves it on. */
+    private fun interruptTest(host: String) {
+        duringTest = { coreAnswers = { true } }
+        update(FIRST to text(host))
+        duringTest = {}
+    }
+
+    private fun assertResumesFromTheTest() {
+        assertEquals(listOf(GROUP), MmkvManager.decodeWaitingGroups())
+        downloads.clear()
+        duringTest = {}
+        coreAnswers = { false }
+
+        resume()
+
+        assertEquals(emptyList<String>(), downloads)
+        assertEquals(listOf("fast", "slow"), names())
+        assertEquals("fast", selected())
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
     }
 
     private fun waitWith(host: String) {

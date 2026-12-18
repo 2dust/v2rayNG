@@ -12,9 +12,14 @@ import com.v2ray.ang.handler.DuplicateProfiles
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
@@ -34,21 +39,28 @@ internal class ConfigLinksCoordinator(
     private val oneRunAtATime = Mutex()
 
     /** Returns at once if the group is already waiting or running. */
-    suspend fun run(subId: String) = runOnce(subId) { downloadAll(subId) }
-
-    /** Applies the updates that waited for the core to stop, without downloading again. */
-    suspend fun resume() = MmkvManager.decodeWaitingGroups().forEach { runOnce(it) { emptyMap() } }
-
-    private suspend fun runOnce(subId: String, newContents: suspend () -> Map<String, SubscriptionContent>) {
+    suspend fun run(subId: String) {
         if (!requestedGroups.add(subId)) return
+        try {
+            runInTurn(subId) { downloadAll(subId) }
+        } finally {
+            requestedGroups.remove(subId)
+        }
+    }
+
+    /**
+     * Finishes the updates that waited for the core to stop, without downloading again.
+     * Waits for a run that is ending because the core started, as that run may have missed the stop.
+     */
+    suspend fun resume() = MmkvManager.decodeWaitingGroups().forEach { runInTurn(it) { emptyMap() } }
+
+    private suspend fun runInTurn(subId: String, newContents: suspend () -> Map<String, SubscriptionContent>) {
         try {
             oneRunAtATime.withLock { update(subId, newContents()) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Config links update failed (group=$subId)", e)
-        } finally {
-            requestedGroups.remove(subId)
         }
     }
 
@@ -68,8 +80,8 @@ internal class ConfigLinksCoordinator(
     }
 
     private suspend fun update(subId: String, downloaded: Map<String, SubscriptionContent>) {
-        val saved = MmkvManager.decodeWaitingUpdate(subId)?.contents.orEmpty()
-        if (downloaded.isEmpty() && saved.isEmpty()) {
+        val saved = MmkvManager.decodeWaitingUpdate(subId) ?: WaitingUpdate()
+        if (downloaded.isEmpty() && saved == WaitingUpdate()) {
             MmkvManager.removeWaitingUpdate(subId)
             return
         }
@@ -81,25 +93,30 @@ internal class ConfigLinksCoordinator(
         // Kept while the group is disabled.
         if (group?.enabled == false) return
         // Only links the group still has, so nothing is left of a deleted group or a cleared box.
+        val sources = group?.sources().orEmpty()
         val contents = linkedMapOf<String, SubscriptionContent>()
-        group?.sources()?.forEach { link -> (downloaded[link] ?: saved[link])?.let { contents[link] = it } }
-        if (group == null || contents.isEmpty()) {
+        sources.forEach { link -> (downloaded[link] ?: saved.contents[link])?.let { contents[link] = it } }
+        if (group == null || sources.isEmpty() || (contents.isEmpty() && !saved.needsTest)) {
             MmkvManager.removeWaitingUpdate(subId)
             return
         }
 
         if (vpnOn) {
-            if (contents != saved) MmkvManager.encodeWaitingUpdate(subId, WaitingUpdate(contents))
+            val waiting = saved.copy(contents = contents)
+            if (waiting != saved) MmkvManager.encodeWaitingUpdate(subId, waiting)
             LogUtil.i(AppConfig.TAG, "Config links: ${contents.size} downloads wait for the core to stop (group=$subId)")
             return
         }
 
         val found = AngConfigManager.addNewConfigs(contents.values.map { it.text }, subId)
-        MmkvManager.removeWaitingUpdate(subId)
-        if (found > 0) {
-            AngConfigManager.recordSubscriptionUpdate(subId, contents[group.url])
-            testAndSelect(SubscriptionCache(subId, group))
+        if (found == 0 && !saved.needsTest) {
+            MmkvManager.removeWaitingUpdate(subId)
+            return
         }
+        // Saved before the test, because the process can be killed during it.
+        MmkvManager.encodeWaitingUpdate(subId, WaitingUpdate(needsTest = true))
+        if (found > 0) AngConfigManager.recordSubscriptionUpdate(subId, contents[group.url])
+        if (testAndSelect(SubscriptionCache(subId, group))) MmkvManager.removeWaitingUpdate(subId)
     }
 
     /** Optional URL counts as one more link, but only next to links: without them it replaces the group's configs. */
@@ -115,14 +132,25 @@ internal class ConfigLinksCoordinator(
         return isCoreStarted()
     }
 
-    private suspend fun testAndSelect(group: SubscriptionCache) {
+    /** Returns null when the core starts first, which cancels the test. */
+    private suspend fun testUntilVpnOn(group: SubscriptionCache): Map<String, Long>? = coroutineScope {
+        val testing = async { test(group, MmkvManager.decodeServerList(group.guid)) }
+        val vpnOn = launch { while (!isCoreStarted()) delay(CORE_CHECK_INTERVAL_MS) }
+        select {
+            testing.onAwait { it }
+            vpnOn.onJoin { null }
+        }.also { coroutineContext.cancelChildren() }
+    }
+
+    /** Returns false when the core was started, so the group still has to be tested. */
+    private suspend fun testAndSelect(group: SubscriptionCache): Boolean {
         val subId = group.guid
-        val allResults = test(group, MmkvManager.decodeServerList(subId))
+        val allResults = testUntilVpnOn(group)
 
         // The last check. From here on nothing suspends, so the list never stays without a selected config.
-        if (isVpnOn()) {
-            LogUtil.i(AppConfig.TAG, "Config links: the core was started during the test, nothing changed (group=$subId)")
-            return
+        if (allResults == null || isVpnOn()) {
+            LogUtil.i(AppConfig.TAG, "Config links: the core was started, the test waits until it stops (group=$subId)")
+            return false
         }
 
         // The list may have been edited during the test.
@@ -130,7 +158,7 @@ internal class ConfigLinksCoordinator(
         val results = allResults.filterKeys(listed.toSet()::contains)
         if (results.values.none { it > 0 }) {
             LogUtil.i(AppConfig.TAG, "Config links: no working config, nothing changed (group=$subId)")
-            return
+            return true
         }
 
         onStage(group.subscription, R.string.title_del_invalid_config)
@@ -152,5 +180,10 @@ internal class ConfigLinksCoordinator(
 
         MmkvManager.decodeServerList(subId).firstOrNull()?.let(MmkvManager::setSelectServer)
         LogUtil.i(AppConfig.TAG, "Config links: ${remaining.size} of ${listed.size} configs kept (group=$subId)")
+        return true
+    }
+
+    private companion object {
+        const val CORE_CHECK_INTERVAL_MS = 1_000L
     }
 }
