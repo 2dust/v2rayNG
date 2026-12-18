@@ -89,6 +89,7 @@ object AppConfig {
     const val PREF_USE_HEV_TUNNEL = "pref_use_hev_tunnel_v2"
     const val PREF_HEV_TUNNEL_LOGLEVEL = "pref_hev_tunnel_loglevel"
     const val PREF_HEV_TUNNEL_RW_TIMEOUT = "pref_hev_tunnel_rw_timeout_v2"
+    const val PREF_TUN_BLOCK_UNIDENTIFIED_APPS = "pref_tun_block_unidentified_apps"
     const val PREF_UPDATE_SUBSCRIPTION = "pref_update_subscription"
     const val PREF_AUTO_TEST_AFTER_UPDATE_SUBSCRIPTION = "pref_auto_test_after_update_subscription"
     const val PREF_AUTO_REMOVE_INVALID_AFTER_TEST = "pref_auto_remove_invalid_after_test"
@@ -298,6 +299,9 @@ object AppConfig {
     const val XDRIVE_SERVICE_GOOGLE_DRIVE = "google-drive"
 
     const val UNIDENTIFIED_PACKAGE = "__unknown_app__"
+
+    /** Process routing name of [UNIDENTIFIED_PACKAGE]: the process finder reports INVALID_UID. */
+    const val UNIDENTIFIED_PACKAGE_UID = "-1"
 
     val DNS_ALIDNS_ADDRESSES = arrayListOf("223.5.5.5", "223.6.6.6", "2400:3200::1", "2400:3200:baba::1")
     val DNS_CISCO_SSE_ADDRESSES = arrayListOf("208.67.220.220", "208.67.222.222", "2620:119:35::35", "2620:119:53::53")

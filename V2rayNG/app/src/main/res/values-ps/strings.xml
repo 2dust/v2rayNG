@@ -284,6 +284,8 @@
     <string name="summary_pref_use_hev_tunnel">کله چې فعال وي، TUN به hev-socks5-tunnel کاروي؛ که نه، xray-core به کاروي.</string>
     <string name="title_pref_hev_tunnel_loglevel">د Hev TUN د لاګ کچه</string>
     <string name="title_pref_hev_tunnel_rw_timeout">د Hev TUN د لوستلو/لیکلو وخت پای (ثانیې؛ د TCP/UDP ډیفالټ: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">له VPN بهر اپونه د تونل له کارولو منع کړئ</string>
+    <string name="summary_pref_tun_block_unidentified_apps">هغه اپونه چې له VPN څخه ایستل شوي، د تونل د انټرفېس له لارې ترافیک نشي لېږلای، ځکه چې دا د سرور IP پته ښکاره کوي. یوازې د Xray TUN، فعال routeOnly او Android 10+ سره کار کوي. که د انټرنېټ شریکولو کوم اپ نور وسایل تونل ته لېږي، دا بند کړئ.</string>
     <string name="title_mode_settings">د حالت تنظیمات</string>
     <string name="title_root_mode_enabled">د روټ حالت فعالول (د روټ کاروونکو لپاره)</string>
     <string name="summary_root_mode_enabled">د ټیټې کچې شفافې پراکسي لپاره د روټ لاسرسی کاروي. د روټ حالت د Android د VPN خدمت پر ځای شبکې ترافیک په مستقیم ډول اداره کوي. کله چې د روټ حالت فعال وي، معیاري حالت، د هر اپ روټینګ او د VPN اړوند تنظیمات نه پلي کېږي.</string>

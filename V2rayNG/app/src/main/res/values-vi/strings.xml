@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">Khi bật, TUN sẽ dùng hev-socks5-tunnel; nếu không, TUN sẽ dùng xray-core.</string>
     <string name="title_pref_hev_tunnel_loglevel">Mức nhật ký Hev TUN</string>
     <string name="title_pref_hev_tunnel_rw_timeout">Thời gian chờ đọc/ghi của Hev TUN (giây; mặc định TCP/UDP: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">Chặn ứng dụng ngoài VPN dùng đường hầm</string>
+    <string name="summary_pref_tun_block_unidentified_apps">Ngăn các ứng dụng bị loại khỏi VPN gửi lưu lượng qua giao diện đường hầm, vì điều đó sẽ làm lộ địa chỉ IP của máy chủ. Chỉ hoạt động với Xray TUN, routeOnly đã bật và Android 10+. Hãy tắt nếu một ứng dụng chia sẻ mạng chuyển tiếp các thiết bị khác vào đường hầm.</string>
     <string name="title_mode_settings">Cài đặt chế độ</string>
     <string name="title_root_mode_enabled">Bật chế độ Root (dành cho người dùng Root)</string>
     <string name="summary_root_mode_enabled">Dùng quyền Root cho proxy trong suốt cấp thấp. Chế độ Root xử lý trực tiếp lưu lượng mạng thay vì dùng dịch vụ VPN của Android. Khi chế độ này bật, chế độ thông thường, định tuyến theo ứng dụng và các cài đặt VPN liên quan sẽ không được áp dụng.</string>

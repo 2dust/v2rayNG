@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">চালু থাকলে TUN hev-socks5-tunnel ব্যবহার করবে; অন্যথায় xray-core ব্যবহার করবে।</string>
     <string name="title_pref_hev_tunnel_loglevel">Hev TUN লগ স্তর</string>
     <string name="title_pref_hev_tunnel_rw_timeout">Hev TUN পড়া/লেখার সময়সীমা (সেকেন্ড; TCP/UDP-এর ডিফল্ট: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">VPN-এর বাইরের অ্যাপকে টানেল ব্যবহারে বাধা দিন</string>
+    <string name="summary_pref_tun_block_unidentified_apps">VPN থেকে বাদ দেওয়া অ্যাপগুলোকে টানেল ইন্টারফেস দিয়ে ট্রাফিক পাঠাতে দেয় না, কারণ এতে সার্ভারের IP ঠিকানা প্রকাশ পায়। শুধু Xray TUN, routeOnly চালু এবং Android 10+ হলে কাজ করে। কোনো টিথারিং অ্যাপ অন্য ডিভাইসকে টানেলে পাঠালে এটি বন্ধ করুন।</string>
     <string name="title_mode_settings">মোড সেটিংস</string>
     <string name="title_root_mode_enabled">Root মোড চালু (Root ব্যবহারকারীদের জন্য)</string>
     <string name="summary_root_mode_enabled">Root সুবিধা ব্যবহার করে নিম্ন-স্তরের স্বচ্ছ প্রক্সি চালু করুন। এই মোডটি Android-এর মানক সিস্টেম VPN এড়িয়ে সরাসরি অন্তর্নিহিত সব নেটওয়ার্ক ট্রাফিক নিয়ন্ত্রণ করে। চালু করার পর আগের সাধারণ মোড, অ্যাপভিত্তিক রাউটিং এবং সংশ্লিষ্ট VPN সেটিংস আর কার্যকর থাকবে না।</string>

@@ -209,6 +209,7 @@ object CoreConfigManager {
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
         configureLocalDns(configContext, v2rayConfig)
         configureRootModeDns(v2rayConfig)
+        configureTunUnidentifiedAppGuard(v2rayConfig)
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
@@ -730,6 +731,34 @@ object CoreConfigManager {
                 )
             )
         }
+    }
+
+    /**
+     * Block tun connections whose owning app cannot be identified.
+     *
+     * On Android 10+ the process finder reports INVALID_UID for sockets of apps the VPN does
+     * not apply to: apps bypassed by per-app proxy, apps outside its allow list, and apps of
+     * other users or profiles. Such an app can still bind a socket to the tun interface
+     * (SO_BINDTODEVICE, kernel 5.7+) and would otherwise reach the proxy and learn the
+     * server's exit address. Only the tun inbound is guarded, because root LAN sharing and
+     * LAN clients of the local proxy enter through the socks inbound without an owner too.
+     * The rule goes first so that tun DNS hijacking and user rules cannot proxy such traffic.
+     */
+    internal fun configureTunUnidentifiedAppGuard(
+        v2rayConfig: V2rayConfig,
+        enabled: Boolean = needTun() && SettingsManager.canUseProcessRouting()
+                && MmkvManager.decodeSettingsBool(AppConfig.PREF_TUN_BLOCK_UNIDENTIFIED_APPS, true),
+    ) {
+        if (!enabled) return
+
+        v2rayConfig.routing.rules.add(
+            0,
+            V2rayConfig.RoutingBean.RulesBean(
+                inboundTag = arrayListOf("tun"),
+                process = arrayListOf(AppConfig.UNIDENTIFIED_PACKAGE_UID),
+                outboundTag = AppConfig.TAG_BLOCKED,
+            )
+        )
     }
 
     /**

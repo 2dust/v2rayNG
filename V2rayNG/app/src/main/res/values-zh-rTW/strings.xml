@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">啟用後，TUN 會使用 hev-socks5-tunnel；否則使用 xray-core。</string>
     <string name="title_pref_hev_tunnel_loglevel">Hev TUN 日誌層級</string>
     <string name="title_pref_hev_tunnel_rw_timeout">Hev TUN 讀寫逾時（秒；TCP/UDP 預設 300/60）</string>
+    <string name="title_pref_tun_block_unidentified_apps">阻擋 VPN 外的應用程式使用通道</string>
+    <string name="summary_pref_tun_block_unidentified_apps">阻擋被排除在 VPN 之外的應用程式透過通道介面傳送流量，以免洩露伺服器 IP 位址。僅在使用 Xray TUN、開啟 routeOnly 且 Android 10+ 時生效。若網路共用應用程式會將其他裝置的流量轉送進通道，請關閉此項。</string>
     <string name="title_mode_settings">模式設定</string>
     <string name="title_root_mode_enabled">啟用 Root 模式 (僅限 Root 使用者)</string>
     <string name="summary_root_mode_enabled">使用 Root 權限實作底層透明代理。Root 模式不使用 Android 的 VPN 服務，而是直接處理網路流量。啟用期間，一般模式、個別應用程式路由及相關 VPN 設定不會生效。</string>

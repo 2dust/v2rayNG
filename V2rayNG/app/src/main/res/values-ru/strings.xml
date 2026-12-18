@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">Если включено, TUN будет использовать hev-socks5-tunnel; иначе будет использован xray-core</string>
     <string name="title_pref_hev_tunnel_loglevel">Уровень журналирования Hev TUN</string>
     <string name="title_pref_hev_tunnel_rw_timeout">Время ожидания чтения/записи Hev TUN (секунды; значения TCP/UDP по умолчанию: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">Не пускать приложения вне VPN в туннель</string>
+    <string name="summary_pref_tun_block_unidentified_apps">Не даёт приложениям, исключённым из VPN, отправлять трафик через интерфейс туннеля и так узнавать IP-адрес сервера. Работает только с Xray TUN, включённым routeOnly и Android 10+. Отключите, если приложение для раздачи интернета направляет другие устройства в туннель.</string>
     <string name="title_mode_settings">Настройки режима</string>
     <string name="title_root_mode_enabled">Использовать root-режим</string>
     <string name="summary_root_mode_enabled">Использовать root-доступ для низкоуровневого прозрачного проксирования. Root-режим управляет сетевым трафиком напрямую вместо службы VPN Android. Пока он включён, обычный режим, маршрутизация отдельных приложений и связанные настройки VPN не действуют.</string>
