@@ -69,6 +69,23 @@ object SubscriptionUpdater {
         )
     }
 
+    /** The interval of new groups in minutes, from the app settings. */
+    fun defaultInterval(): Long =
+        (MmkvManager.decodeSettingsString(AppConfig.PREF_SUBSCRIPTION_UPDATE_INTERVAL)
+            ?: AppConfig.DEFAULT_SUBSCRIPTION_UPDATE_INTERVAL).toLong()
+
+    /** Moves the groups that still use the [old] default interval to the [new] one. Other intervals were set by hand. */
+    fun changeDefaultInterval(old: Long, new: Long) {
+        if (old == new) return
+        MmkvManager.decodeSubscriptions()
+            .filter { it.subscription.autoUpdate && it.subscription.updateInterval == old }
+            .forEach {
+                it.subscription.updateInterval = new
+                MmkvManager.encodeSubscription(it.guid, it.subscription)
+                syncOne(subId = it.guid)
+            }
+    }
+
     /**
      * Cancel the auto-update task for a single subscription.
      * Call from: when a subscription is deleted.

@@ -164,6 +164,10 @@ fun SettingsScreen(
     var isBooted by rememberMmkvBool(AppConfig.PREF_IS_BOOTED, false)
     var delayTestUrl by rememberMmkvString(AppConfig.PREF_DELAY_TEST_URL, "")
     var realPingConcurrency by rememberMmkvString(AppConfig.PREF_REAL_PING_CONCURRENCY, "16")
+    var updateInterval by rememberMmkvString(
+        AppConfig.PREF_SUBSCRIPTION_UPDATE_INTERVAL,
+        AppConfig.DEFAULT_SUBSCRIPTION_UPDATE_INTERVAL
+    )
     var ipApiUrl by rememberMmkvString(AppConfig.PREF_IP_API_URL, "")
     var autoRemoveInvalidAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_REMOVE_INVALID_AFTER_TEST, false)
     var autoSortAfterTest by rememberMmkvBool(AppConfig.PREF_AUTO_SORT_AFTER_TEST, false)
@@ -671,6 +675,14 @@ fun SettingsScreen(
                     value = realPingConcurrency,
                     keyboardNumber = true,
                     onValueChanged = { realPingConcurrency = it }
+                )
+                SettingsEditItem(
+                    title = stringResource(R.string.title_pref_auto_update_interval),
+                    value = updateInterval,
+                    keyboardNumber = true,
+                    onValueChanged = {
+                        viewModel.changeUpdateInterval(it)?.let { value -> updateInterval = value }
+                    }
                 )
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_ip_api_url),

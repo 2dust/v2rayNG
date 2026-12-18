@@ -5,14 +5,17 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.handler.SubscriptionUpdater
 import com.v2ray.ang.root.RootManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class SettingsViewModel(application: Application) : BaseViewModel(application) {
@@ -91,5 +94,21 @@ class SettingsViewModel(application: Application) : BaseViewModel(application) {
             toastError(R.string.toast_invalid_observatory_sampling)
             null
         }
+    }
+
+    /**
+     * Validates the default update interval and applies it to the groups that use the previous one.
+     * Shows error toast if invalid.
+     * @return The value if valid, null otherwise.
+     */
+    fun changeUpdateInterval(value: String): String? {
+        val minutes = value.trim().toIntOrNull()?.toLong()?.takeIf { it >= AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES }
+        if (minutes == null) {
+            toastError(R.string.toast_invalid_update_interval)
+            return null
+        }
+        val previous = SubscriptionUpdater.defaultInterval()
+        viewModelScope.launch(Dispatchers.IO) { SubscriptionUpdater.changeDefaultInterval(previous, minutes) }
+        return minutes.toString()
     }
 }

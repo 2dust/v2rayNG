@@ -57,7 +57,8 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun loadSubscription(subId: String): SubscriptionItem {
-        return MmkvManager.decodeSubscription(subId) ?: SubscriptionItem()
+        return MmkvManager.decodeSubscription(subId)
+            ?: SubscriptionItem(autoUpdate = true, updateInterval = SubscriptionUpdater.defaultInterval())
     }
 
     fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
