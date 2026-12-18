@@ -13,10 +13,13 @@ import com.v2ray.ang.dto.TestServiceMessage
 import com.v2ray.ang.service.CoreTestService
 import com.v2ray.ang.service.SubscriptionUpdateService
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Serializable
 
 object MessageHelper {
     const val EXTRA_REQUEST_ID = "requestId"
+    private const val CORE_ANSWER_TIMEOUT_MS = 5_000L
 
     /**
      * Sends a message to the service.
@@ -37,6 +40,7 @@ object MessageHelper {
         ctx: Context,
         what: Int,
         content: Serializable,
+        onSendFailure: (() -> Unit)? = null,
         onResult: (handled: Boolean) -> Unit,
     ) {
         val resultReceiver = object : BroadcastReceiver() {
@@ -56,8 +60,26 @@ object MessageHelper {
             )
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to send ordered message to service", e)
-            onResult(false)
+            if (onSendFailure != null) onSendFailure() else onResult(false)
         }
+    }
+
+    /**
+     * Asks the daemon whether the core is started, in any run mode. Also true while it is starting or reloading.
+     *
+     * The daemon listens only from start to stop, so a broadcast that comes back unanswered means "off".
+     * No reply in time means the daemon is there but slow, so it counts as "on". Android gives a receiver at
+     * least 10 seconds before it moves on without it, so the shorter timeout here always comes first.
+     */
+    internal suspend fun isCoreStarted(ctx: Context, timeoutMs: Long = CORE_ANSWER_TIMEOUT_MS): Boolean {
+        val answer = CompletableDeferred<Boolean>()
+        sendMsg2ServiceForResult(
+            ctx,
+            AppConfig.MSG_STATE_IS_STARTED,
+            "",
+            onSendFailure = { answer.complete(true) },
+        ) { handled -> answer.complete(handled) }
+        return withTimeoutOrNull(timeoutMs) { answer.await() } ?: true
     }
 
     /**
