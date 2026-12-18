@@ -106,7 +106,7 @@ class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(appl
         viewModelScope.launch {
             toastBackgroundUpdate(
                 hasConfigLinks = withContext(Dispatchers.IO) {
-                    subIds.any { MmkvManager.decodeSubscription(it)?.configLinkList()?.isNotEmpty() == true }
+                    subIds.any { MmkvManager.decodeSubscription(it)?.hasConfigLinks() == true }
                 }
             )
         }

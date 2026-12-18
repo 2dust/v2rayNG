@@ -32,6 +32,8 @@ class SubscriptionConfigLinksTest {
         assertFalse(SubscriptionItem(configLinks = " \n").hasUpdateSource())
         assertTrue(SubscriptionItem(configLinks = "https://a.example/1").hasUpdateSource())
         assertTrue(SubscriptionItem(url = "https://a.example/1").hasUpdateSource())
+        assertTrue(SubscriptionItem(configLinks = "https://a.example/1").hasConfigLinks())
+        assertFalse(SubscriptionItem(url = "https://a.example/1", configLinks = " \n").hasConfigLinks())
     }
 
     @Test
@@ -82,7 +84,7 @@ class SubscriptionConfigLinksTest {
                 .thenAnswer { it.getArgument<String>(0).startsWith("http://") }
             // android.util.Patterns has no values in local tests, so only the general URL shape is faked.
             mockObject(Utils, withSettings().defaultAnswer(CALLS_REAL_METHODS)).use {
-                doAnswer { "://" in it.getArgument<String>(0) }.whenever(Utils).isValidUrl(any())
+                doAnswer { "." in it.getArgument<String>(0) }.whenever(Utils).isValidUrl(any())
 
                 fun check(links: String, insecure: Boolean = false) =
                     SubscriptionItem(configLinks = links, allowInsecureUrl = insecure).invalidSettings()
@@ -93,6 +95,10 @@ class SubscriptionConfigLinksTest {
                 assertEquals(SubscriptionEditError.ConfigLinks, check("https://a.example/1\nhttp://b.example/2"))
                 assertNull(check("https://a.example/1\nhttp://b.example/2", insecure = true))
                 assertEquals(SubscriptionEditError.ConfigLinks, check("not a link", insecure = true))
+                // Nothing can be downloaded from these, although the general URL rule accepts them.
+                assertEquals(SubscriptionEditError.ConfigLinks, check("a.example/1", insecure = true))
+                assertEquals(SubscriptionEditError.ConfigLinks, check("ftp://a.example/1", insecure = true))
+                assertNull(SubscriptionItem(url = "a.example/1", allowInsecureUrl = true).invalidSettings())
             }
         }
     }

@@ -2,6 +2,7 @@ package com.v2ray.ang.vm
 
 import android.app.Application
 import android.text.TextUtils
+import android.webkit.URLUtil
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
@@ -23,7 +24,9 @@ internal enum class SubscriptionEditError { Url, ConfigLinks, Interval }
 internal fun SubscriptionItem.accepts(link: String): Boolean =
     Utils.isValidUrl(link) && (allowInsecureUrl || Utils.isValidSubUrl(link))
 
-internal fun SubscriptionItem.hasInvalidConfigLink(): Boolean = configLinkList().any { !accepts(it) }
+/** Unlike [accepts] alone, needs http or https, because nothing else can be downloaded. */
+internal fun SubscriptionItem.hasInvalidConfigLink(): Boolean =
+    configLinkList().any { !accepts(it) || !(URLUtil.isHttpUrl(it) || URLUtil.isHttpsUrl(it)) }
 
 internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
     url.isNotEmpty() && !accepts(url) -> SubscriptionEditError.Url
@@ -60,8 +63,8 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
         if (TextUtils.isEmpty(subItem.remarks) || subItem.invalidSettings() != null) return
 
-        // A new group needs its ID here, otherwise its timer is not scheduled.
-        val subId = editSubId.ifEmpty { Utils.getUuid() }
+        // A new group needs its ID here, otherwise its timer is not scheduled until the next app start.
+        val subId = if (subItem.hasConfigLinks()) editSubId.ifEmpty { Utils.getUuid() } else editSubId
         MmkvManager.encodeSubscription(subId, subItem)
         SubscriptionUpdater.syncOne(subId = subId)
         SettingsChangeManager.makeSetupGroupTab()

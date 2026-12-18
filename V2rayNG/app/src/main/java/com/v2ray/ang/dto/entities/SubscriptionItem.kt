@@ -21,6 +21,8 @@ data class SubscriptionItem(
     fun configLinkList(): List<String> =
         configLinks.orEmpty().lines().map(String::trim).filter(String::isNotEmpty).distinct()
 
-    fun hasUpdateSource(): Boolean = url.isNotEmpty() || configLinkList().isNotEmpty()
+    fun hasConfigLinks(): Boolean = configLinkList().isNotEmpty()
+
+    fun hasUpdateSource(): Boolean = url.isNotEmpty() || hasConfigLinks()
 }
 
