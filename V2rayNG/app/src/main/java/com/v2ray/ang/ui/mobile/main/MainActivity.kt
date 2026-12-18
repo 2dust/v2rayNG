@@ -98,6 +98,11 @@ open class MainActivity : HelperBaseComponentActivity() {
         handleRefreshIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        mainViewModel.resumeWaitingUpdates()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

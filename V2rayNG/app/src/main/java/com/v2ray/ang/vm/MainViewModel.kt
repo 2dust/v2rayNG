@@ -426,18 +426,36 @@ class MainViewModel(
     }
 
     // ---------- Initialization ----------
+    private var initialization: Job? = null
+    private var resumeJob: Job? = null
+
     fun initialize() {
-        viewModelScope.launch(preloadDispatcher) {
+        initialization = viewModelScope.launch(preloadDispatcher) {
             try {
                 initialPageReady.await()
                 delay(32)
                 initAssets()
                 syncSubscriptions()
-                if (!MessageHelper.isCoreStarted(app)) SubscriptionUpdater.resumeWaiting(app)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 LogUtil.e(AppConfig.TAG, "Main background initialization failed", error)
+            }
+        }
+    }
+
+    /** Catches up on updates that waited for the core to stop. Called whenever the main screen comes to the foreground. */
+    fun resumeWaitingUpdates() {
+        resumeJob?.cancel()
+        resumeJob = viewModelScope.launch(ioDispatcher) {
+            // The test needs the assets that initialization copies.
+            initialization?.join()
+            try {
+                if (!MessageHelper.isCoreStarted(app)) SubscriptionUpdater.resumeWaiting(app)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to resume waiting updates", error)
             }
         }
     }
