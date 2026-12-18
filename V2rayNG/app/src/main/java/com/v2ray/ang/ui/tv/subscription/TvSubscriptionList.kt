@@ -41,6 +41,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
@@ -66,6 +67,13 @@ private val linkedControls = listOf(SubscriptionControl.Group, SubscriptionContr
     SubscriptionControl.Edit, SubscriptionControl.Delete, SubscriptionControl.Enable)
 private val localControls = linkedControls - setOf(SubscriptionControl.Refresh, SubscriptionControl.Share, SubscriptionControl.Enable)
 
+/** Sharing needs Optional URL; updating needs only something to update from. */
+internal fun SubscriptionItem.rowControls(): List<SubscriptionControl> = when {
+    url.isNotBlank() -> linkedControls
+    hasUpdateSource() -> linkedControls - SubscriptionControl.Share
+    else -> localControls
+}
+
 private enum class SubscriptionShare(@StringRes val label: Int) {
     QRCode(R.string.share_subscription_qrcode), Clipboard(R.string.share_subscription_clipboard)
 }
@@ -85,8 +93,7 @@ internal fun TvSubscriptionList(
     val targets = rememberDpadFocusTargets(ids) { linkedControls.associateWith { FocusRequester() } }
     val rowTargets = remember(groups, targets) {
         groups.associate { (id, group) ->
-            val controls = if (group.url.isBlank()) localControls else linkedControls
-            id to controls.associateWith(targets.getValue(id)::getValue)
+            id to group.rowControls().associateWith(targets.getValue(id)::getValue)
         }
     }
     val list = rememberLazyListState()
