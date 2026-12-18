@@ -2,7 +2,7 @@ package com.v2ray.ang.ui.mobile.server
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import com.v2ray.ang.AppConfig.DEFAULT_PORT
 import com.v2ray.ang.AppConfig.MASQUE_LOCAL_ADDRESS_V4
@@ -216,6 +216,16 @@ class ServerUiState(
         )
     }
 
+    // Preserve temporarily hidden fields without changing what a permanent save writes.
+    private fun draftSnapshot() = toProfileItem(ProfileItem.create(configType)).also { draft ->
+        if (draft.publicKey == null) draft.publicKey = publicKeyReality
+        draft.xhttpExtra = xhttpExtra
+        draft.xdriveService = xdriveService
+        draft.xdriveSecrets = xdriveSecrets
+        draft.xdriveExtra = xdriveExtra
+        draft.browserDialerMode = browserDialerMode
+    }
+
     companion object {
         fun fromProfileItem(
             initialConfig: ProfileItem
@@ -281,11 +291,16 @@ class ServerUiState(
             initialConfig: ProfileItem
         ): ServerUiState = fromProfileItem(initialConfig)
 
-        val Saver: Saver<ServerUiState, String> = Saver(
-            save = { JsonUtil.toJson(it.toProfileItem(ProfileItem.create(it.configType))) },
-            restore = { saved ->
-                JsonUtil.fromJsonSafe(saved, ProfileItem::class.java)?.let {
-                    fromProfileItem(it)
+        // ProfileItem stores these three text inputs as integers, losing empty or unfinished values.
+        val Saver = listSaver<ServerUiState, String>(
+            save = { listOf(JsonUtil.toJson(it.draftSnapshot()), it.mtu, it.kcpMtu, it.kcpTti) },
+            restore = { (json, mtuText, kcpMtuText, kcpTtiText) ->
+                JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.let { profile ->
+                    fromProfileItem(profile).apply {
+                        mtu = mtuText
+                        kcpMtu = kcpMtuText
+                        kcpTti = kcpTtiText
+                    }
                 }
             }
         )
