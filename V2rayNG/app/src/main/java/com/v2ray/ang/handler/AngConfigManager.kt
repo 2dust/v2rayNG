@@ -271,7 +271,7 @@ object AngConfigManager {
             val v2raynConfigs = V2rayNFmt.parse(v2raynLines, subid)
             return (v2raynConfigs + configs).map(::ParsedProfile)
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse batch config", e)
+            LogUtil.e(AppConfig.TAG, "Failed to parse batch config (group=$subid): ${e.javaClass.simpleName}")
         }
         return emptyList()
     }
@@ -358,7 +358,7 @@ object AngConfigManager {
                     }
                 }
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to parse custom config server JSON array", e)
+                LogUtil.e(AppConfig.TAG, "Failed to parse custom config server JSON array (group=$subid): ${e.javaClass.simpleName}")
             }
 
             try {
@@ -368,7 +368,7 @@ object AngConfigManager {
                 config.description = generateDescription(config)
                 return listOf(ParsedProfile(config, server))
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to parse custom config server as single config", e)
+                LogUtil.e(AppConfig.TAG, "Failed to parse custom config server as single config (group=$subid): ${e.javaClass.simpleName}")
             }
             return emptyList()
         } else if (!server.contains("outbounds") && server.contains("protocol")) {
@@ -378,7 +378,7 @@ object AngConfigManager {
                 config.description = generateDescription(config)
                 return listOf(ParsedProfile(config, rawOutbound))
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to parse custom outbound", e)
+                LogUtil.e(AppConfig.TAG, "Failed to parse custom outbound (group=$subid): ${e.javaClass.simpleName}")
             }
             return emptyList()
         } else if (server.startsWith("[Interface]") && server.contains("[Peer]")) {
@@ -388,7 +388,7 @@ object AngConfigManager {
                 config.description = generateDescription(config)
                 return listOf(ParsedProfile(config, server))
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Failed to parse WireGuard config file", e)
+                LogUtil.e(AppConfig.TAG, "Failed to parse WireGuard config file (group=$subid): ${e.javaClass.simpleName}")
             }
             return emptyList()
         } else {
@@ -472,7 +472,7 @@ object AngConfigManager {
             }
 
             // Replacing the configs here would erase what the links added, so the service updates these groups.
-            if (it.subscription.configLinkList().isNotEmpty()) {
+            if (it.subscription.hasConfigLinks()) {
                 MessageHelper.sendMsg2SubscriptionService(
                     AngApplication.application,
                     SubscriptionUpdateMessage(AppConfig.MSG_SUB_UPDATE_START, true, listOf(it.guid))
@@ -490,14 +490,14 @@ object AngConfigManager {
 
             val url = acceptableUrl(it.subscription.url, it.subscription.allowInsecureUrl)
                 ?: return SubscriptionUpdateResult(failureCount = 1)
-            LogUtil.i(AppConfig.TAG, url)
-            val content = downloadContent(url, it.subscription)
+            LogUtil.i(AppConfig.TAG, "Updating subscription (group=${it.guid})")
+            val content = downloadContent(url, it)
                 ?: return SubscriptionUpdateResult(failureCount = 1)
 
             val count = commitProfiles(parseConfigs(content.text, it.guid), it.guid, append = false)
             if (count > 0) {
                 recordSubscriptionUpdate(it.guid, content)
-                LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
+                LogUtil.i(AppConfig.TAG, "Subscription updated: $count configs (group=${it.guid})")
                 return SubscriptionUpdateResult(
                     configCount = count,
                     successCount = 1
@@ -507,7 +507,8 @@ object AngConfigManager {
                 return SubscriptionUpdateResult(failureCount = 1)
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
+            // The message can repeat the URL.
+            LogUtil.e(AppConfig.TAG, "Failed to update subscription (group=${it.guid}): ${e.javaClass.simpleName}")
             return SubscriptionUpdateResult(failureCount = 1)
         }
     }
@@ -517,24 +518,27 @@ object AngConfigManager {
      *
      * @return The content, or null if the link is not acceptable or the download failed.
      */
-    internal fun downloadConfigLink(link: String, subscription: SubscriptionItem): SubscriptionContent? {
+    internal fun downloadConfigLink(link: String, group: SubscriptionCache): SubscriptionContent? {
         val url = try {
-            acceptableUrl(link, subscription.allowInsecureUrl)
+            acceptableUrl(link, group.subscription.allowInsecureUrl)
         } catch (e: Exception) {
             // The message of a malformed URL exception repeats the link.
-            LogUtil.w(AppConfig.TAG, "Config link rejected: ${e.javaClass.simpleName}")
+            LogUtil.w(AppConfig.TAG, "Config link rejected (group=${group.guid}): ${e.javaClass.simpleName}")
             null
         }
-        return url?.let { downloadContent(it, subscription) }
+        return url?.let { downloadContent(it, group) }
     }
 
     private fun acceptableUrl(value: String, allowInsecure: Boolean): String? =
         HttpUtil.toIdnUrl(value).takeIf { Utils.isValidUrl(it) && (allowInsecure || Utils.isValidSubUrl(it)) }
 
-    /** Downloads through the running proxy first, then directly. Returns null if both fail. */
-    private fun downloadContent(url: String, subscription: SubscriptionItem): SubscriptionContent? {
-        val userAgent = subscription.userAgent
-        val requestHeaders = subscription.requestHeaders
+    /**
+     * Downloads through the running proxy first, then directly. Returns null if both fail.
+     * Logs no exception messages, because they can repeat the URL.
+     */
+    private fun downloadContent(url: String, group: SubscriptionCache): SubscriptionContent? {
+        val userAgent = group.subscription.userAgent
+        val requestHeaders = group.subscription.requestHeaders
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
 
@@ -564,7 +568,7 @@ object AngConfigManager {
                 captureUsageInfo
             )
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
+            LogUtil.e(AppConfig.TAG, "Download through the proxy failed (group=${group.guid}): ${e.javaClass.simpleName}")
             ""
         }
         if (configText.isEmpty()) {
@@ -578,7 +582,7 @@ object AngConfigManager {
                     captureUsageInfo
                 )
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                LogUtil.e(AppConfig.TAG, "Direct download failed (group=${group.guid}): ${e.javaClass.simpleName}")
                 ""
             }
         }

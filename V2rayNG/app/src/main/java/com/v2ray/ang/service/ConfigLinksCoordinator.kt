@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 /** Updates groups that have config links, one group at a time. */
 internal class ConfigLinksCoordinator(
     /** Returns null when the link is not acceptable or its download fails. */
-    private val download: (link: String, group: SubscriptionItem) -> SubscriptionContent?,
+    private val download: (link: String, group: SubscriptionCache) -> SubscriptionContent?,
     private val onDownload: (group: SubscriptionItem, current: Int, total: Int) -> Unit,
     /** Returns the delay of each config that got a result, negative when it failed. Stops when its caller is cancelled. */
     private val test: suspend (group: SubscriptionCache, guids: List<String>) -> Map<String, Long>,
@@ -73,7 +73,7 @@ internal class ConfigLinksCoordinator(
         sources.forEachIndexed { index, link ->
             currentCoroutineContext().ensureActive()
             onDownload(group, index + 1, sources.size)
-            download(link, group)?.let { contents[link] = it }
+            download(link, SubscriptionCache(subId, group))?.let { contents[link] = it }
         }
         LogUtil.i(AppConfig.TAG, "Config links: downloaded ${contents.size} of ${sources.size} (group=$subId)")
         return contents

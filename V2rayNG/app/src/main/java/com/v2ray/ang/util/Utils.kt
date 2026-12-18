@@ -295,7 +295,8 @@ object Utils {
             // to avoid cross-language interoperability issues.
             URLDecoder.decode(url.replace("+", "%2B"), Charsets.UTF_8.toString())
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode encodeURIComponent", e)
+            // The message can repeat a part of the text, which may be a password of a URL.
+            LogUtil.e(AppConfig.TAG, "Failed to decode encodeURIComponent: ${e.javaClass.simpleName}")
             url
         }
     }

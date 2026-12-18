@@ -92,7 +92,8 @@ object JsonUtil {
         try {
             return JsonParser.parseString(src).getAsJsonObject()
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse JSON string", e)
+            // The message of the exception can repeat the JSON, which may hold secrets such as request headers.
+            LogUtil.e(AppConfig.TAG, "Failed to parse JSON string: ${e.javaClass.simpleName}")
             return null
         }
     }
@@ -111,7 +112,7 @@ object JsonUtil {
                 }
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to parse headers JSON", e)
+            LogUtil.e(AppConfig.TAG, "Failed to parse headers JSON: ${e.javaClass.simpleName}")
         }
         return headerMap
     }
