@@ -18,6 +18,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +120,7 @@ class SubscriptionUpdateService : Service() {
         serviceScope.launch {
             try {
                 val (linkGroups, otherGroups) = message.subIds.partition { subId ->
-                    MmkvManager.decodeSubscription(subId)?.configLinkList()?.isNotEmpty() == true
+                    MmkvManager.decodeSubscription(subId)?.hasConfigLinks() == true
                 }
                 updateSemaphore.withPermit {
                     otherGroups.forEach { subId ->
@@ -130,6 +131,8 @@ class SubscriptionUpdateService : Service() {
                 linkGroups.forEach { configLinks.run(it) }
                 // Also covers a core that stopped while one of these groups was being saved to wait.
                 configLinks.resume()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.TAG, "SubscriptionUpdateService update failed", e)
             } finally {

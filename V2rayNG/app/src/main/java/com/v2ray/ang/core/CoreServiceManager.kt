@@ -54,6 +54,7 @@ object CoreServiceManager {
     private var browserDialer: IDialerService? = null
     private var networkMonitor: NetworkMonitor? = null
     private val connectionTestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Not cancelled on stop, because stopping the core is what launches its work.
     private val resumeUpdatesScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
@@ -230,7 +231,11 @@ object CoreServiceManager {
             try {
                 SubscriptionUpdater.resumeWaiting(service.applicationContext)
             } catch (e: Exception) {
-                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to resume waiting updates after stop", e)
+                LogUtil.e(
+                    AppConfig.TAG,
+                    "StartCore-Manager: Failed to resume waiting updates after stop (mode=${service.javaClass.simpleName})",
+                    e
+                )
             }
         }
 

@@ -65,9 +65,10 @@ object MessageHelper {
     }
 
     /**
-     * Asks the daemon whether the core is started, in any run mode. Also true while it is starting or reloading.
+     * Asks the daemon whether the core is started, in any run mode. Also true while it is reloading.
+     * While it is starting, false until the core service registers its receiver, just before it launches the core.
      *
-     * The daemon listens only from start to stop, so a broadcast that comes back unanswered means "off".
+     * The daemon listens only from then until the stop, so a broadcast that comes back unanswered means "off".
      * No reply in time means the daemon is there but slow, so it counts as "on". Android gives a receiver at
      * least 10 seconds before it moves on without it, so the shorter timeout here always comes first.
      */
