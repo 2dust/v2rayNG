@@ -24,6 +24,8 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.whenever
 
 class ConfigLinksCoordinatorTest {
     private val androidStubs = mutableListOf<MockedStatic<*>>()
@@ -620,6 +622,92 @@ class ConfigLinksCoordinatorTest {
 
         assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
         assertNull(MmkvManager.decodeSubscription(GROUP))
+    }
+
+    @Test
+    fun `a config that will be first is selected before anything is deleted`() {
+        group(links = FIRST)
+        update(FIRST to text("dead", "tied-first", "tied-second"))
+        MmkvManager.setSelectServer(guid("dead"))
+        delays += mapOf("dead" to -1L, "tied-first" to 100L, "tied-second" to 100L)
+        val selections = mutableListOf<String?>()
+        duringStage = { selections += selected() }
+
+        update()
+
+        assertEquals(List(3) { "tied-first" }, selections)
+        assertEquals(listOf("tied-first", "tied-second"), names())
+        assertEquals("tied-first", selected())
+    }
+
+    @Test
+    fun `clearing the box during the test stops the clean-up and leaves nothing waiting`() {
+        startTestWith { group(links = "", url = OPTIONAL) }
+
+        assertUntouchedByCleanUp()
+        assertEquals(emptyList<String>(), MmkvManager.decodeWaitingGroups())
+    }
+
+    @Test
+    fun `disabling the group during the test stops the clean-up until it is enabled`() {
+        startTestWith { group(links = FIRST, enabled = false) }
+
+        assertUntouchedByCleanUp()
+        group(links = FIRST)
+        assertResumesFromTheTest()
+    }
+
+    @Test
+    fun `deleting the group during the test leaves the selection and nothing waiting`() {
+        group(links = SECOND, id = "other")
+        startTestWith {
+            MmkvManager.removeSubscription(GROUP)
+            MmkvManager.setSelectServer("elsewhere")
+        }
+
+        assertEquals("elsewhere", MmkvManager.getSelectServer())
+        assertEquals(emptyList<Int>(), stages)
+        assertNull(MmkvManager.decodeWaitingUpdate(GROUP))
+    }
+
+    @Test
+    fun `nothing is added when the waiting test cannot be saved`() {
+        group(links = FIRST)
+        whenever(InMemoryStorage.waitingUpdates.encode(any<String>(), any<String>())).thenReturn(false)
+
+        update(FIRST to text("a"))
+
+        assertEquals(emptyList<String>(), names())
+    }
+
+    @Test
+    fun `downloads are applied later when adding them fails`() {
+        group(links = FIRST)
+        whenever(InMemoryStorage.main.encode(eq("SUB_SERVERS_$GROUP"), any<String>())).thenReturn(false)
+        update(FIRST to text("slow", "dead", "fast"))
+        whenever(InMemoryStorage.main.encode(eq("SUB_SERVERS_$GROUP"), any<String>())).thenAnswer {
+            InMemoryStorage.mainValues[it.getArgument(0)] = it.getArgument(1)
+            true
+        }
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+
+        assertResumesFromTheTest()
+    }
+
+    /** Runs the test over three configs with "slow" selected, and makes the edit before it ends. */
+    private fun startTestWith(edit: () -> Unit) {
+        group(links = FIRST)
+        update(FIRST to text("slow", "dead", "fast"))
+        MmkvManager.setSelectServer(guid("slow"))
+        delays += mapOf("slow" to 300L, "dead" to -1L, "fast" to 100L)
+        duringTest = { edit() }
+        update()
+    }
+
+    private fun assertUntouchedByCleanUp() {
+        assertEquals(listOf("slow", "dead", "fast"), names())
+        assertEquals("slow", selected())
+        assertEquals(emptyList<Int>(), stages)
     }
 
     /** Adds the config, then turns the VPN on during its test and leaves it on. */

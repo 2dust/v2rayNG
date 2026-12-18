@@ -27,7 +27,7 @@ internal object InMemoryStorage {
     private val settings: MMKV = mock()
     private val raws: MMKV = nativeSafeMock()
     private val affiliations: MMKV = nativeSafeMock()
-    private val waitingUpdates: MMKV = nativeSafeMock()
+    val waitingUpdates: MMKV = nativeSafeMock()
 
     init {
         mockStatic(MMKV::class.java).use {

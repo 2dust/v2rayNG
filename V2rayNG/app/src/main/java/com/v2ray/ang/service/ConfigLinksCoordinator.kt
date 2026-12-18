@@ -85,7 +85,7 @@ internal class ConfigLinksCoordinator(
             MmkvManager.removeWaitingUpdate(subId)
             return
         }
-        val vpnOn = isVpnOn()
+        val coreOn = isCoreOn()
         currentCoroutineContext().ensureActive()
 
         // Read only now, because the group may have been edited or deleted during the download, the wait or the question.
@@ -101,21 +101,22 @@ internal class ConfigLinksCoordinator(
             return
         }
 
-        if (vpnOn) {
+        if (coreOn) {
             val waiting = saved.copy(contents = contents)
             if (waiting != saved) MmkvManager.encodeWaitingUpdate(subId, waiting)
             LogUtil.i(AppConfig.TAG, "Config links: ${contents.size} downloads wait for the core to stop (group=$subId)")
             return
         }
 
+        // Saved before adding, so a process that dies meanwhile loses no download and leaves no config untested.
+        MmkvManager.encodeWaitingUpdate(subId, WaitingUpdate(contents, needsTest = true))
         val found = AngConfigManager.addNewConfigs(contents.values.map { it.text }, subId)
         if (found == 0 && !saved.needsTest) {
             MmkvManager.removeWaitingUpdate(subId)
             return
         }
-        // Saved before the test, because the process can be killed during it.
-        MmkvManager.encodeWaitingUpdate(subId, WaitingUpdate(needsTest = true))
         if (found > 0) AngConfigManager.recordSubscriptionUpdate(subId, contents[group.url])
+        MmkvManager.encodeWaitingUpdate(subId, WaitingUpdate(needsTest = true))
         if (testAndSelect(SubscriptionCache(subId, group))) MmkvManager.removeWaitingUpdate(subId)
     }
 
@@ -126,34 +127,37 @@ internal class ConfigLinksCoordinator(
     }
 
     /** A restart looks like a stop for a moment, so the core is off only if it still is a little later. */
-    private suspend fun isVpnOn(): Boolean {
+    private suspend fun isCoreOn(): Boolean {
         if (isCoreStarted()) return true
         delay(restartSettleMs)
         return isCoreStarted()
     }
 
     /** Returns null when the core starts first, which cancels the test. */
-    private suspend fun testUntilVpnOn(group: SubscriptionCache): Map<String, Long>? = coroutineScope {
+    private suspend fun testUntilCoreOn(group: SubscriptionCache): Map<String, Long>? = coroutineScope {
         val testing = async { test(group, MmkvManager.decodeServerList(group.guid)) }
-        val vpnOn = launch { while (!isCoreStarted()) delay(CORE_CHECK_INTERVAL_MS) }
+        val coreOn = launch { while (!isCoreStarted()) delay(CORE_CHECK_INTERVAL_MS) }
         select {
             testing.onAwait { it }
-            vpnOn.onJoin { null }
+            coreOn.onJoin { null }
         }.also { coroutineContext.cancelChildren() }
     }
 
-    /** Returns false when the core was started, so the group still has to be tested. */
+    /** Returns false when the group still has to be tested, because the core was started or the group was disabled. */
     private suspend fun testAndSelect(group: SubscriptionCache): Boolean {
         val subId = group.guid
-        val allResults = testUntilVpnOn(group)
+        val allResults = testUntilCoreOn(group)
 
-        // The last check. From here on nothing suspends, so the list never stays without a selected config.
-        if (allResults == null || isVpnOn()) {
+        // The last check. From here on nothing suspends, so a clean-up that has begun also ends.
+        if (allResults == null || isCoreOn()) {
             LogUtil.i(AppConfig.TAG, "Config links: the core was started, the test waits until it stops (group=$subId)")
             return false
         }
 
-        // The list may have been edited during the test.
+        // The group and its list may have been edited during the test.
+        val current = MmkvManager.decodeSubscription(subId)
+        if (current?.hasConfigLinks() != true) return true
+        if (!current.enabled) return false
         val listed = MmkvManager.decodeServerList(subId)
         val results = allResults.filterKeys(listed.toSet()::contains)
         if (results.values.none { it > 0 }) {
@@ -161,24 +165,28 @@ internal class ConfigLinksCoordinator(
             return true
         }
 
-        onStage(group.subscription, R.string.title_del_invalid_config)
+        // In the order of the sort below, where a config without a delay comes last.
+        val delayOrder = compareBy<String> { guid -> results[guid]?.takeIf { it > 0 } ?: Long.MAX_VALUE }
+        // Selected before anything is deleted, because the core can start at any moment and needs a selected config.
+        MmkvManager.setSelectServer(listed.minWith(delayOrder))
+
+        onStage(current, R.string.title_del_invalid_config)
         MmkvManager.removeServers(results.filterValues { it < 0 }.keys.toList(), subId)
 
-        onStage(group.subscription, R.string.title_del_duplicate_config)
+        onStage(current, R.string.title_del_duplicate_config)
         // The first copy stays, so the fastest one has to come first.
         val fastestFirst = MmkvManager.decodeServerList(subId)
-            .sortedBy { guid -> results[guid]?.takeIf { it > 0 } ?: Long.MAX_VALUE }
+            .sortedWith(delayOrder)
             .mapNotNull { guid -> MmkvManager.decodeServerConfig(guid)?.let { ServersCache(guid, it) } }
         MmkvManager.removeServers(DuplicateProfiles.findDuplicates(fastestFirst), subId)
 
-        onStage(group.subscription, R.string.title_sort_by_test_results)
+        onStage(current, R.string.title_sort_by_test_results)
         // Sorting reads stored delays, which may come from an earlier run or a test on the main screen.
         val remaining = MmkvManager.decodeServerList(subId)
         MmkvManager.clearAllTestDelayResults(remaining)
         remaining.forEach { guid -> results[guid]?.let { MmkvManager.encodeServerTestDelayMillis(guid, it) } }
         AngConfigManager.sortByTestResultsForSub(subId)
 
-        MmkvManager.decodeServerList(subId).firstOrNull()?.let(MmkvManager::setSelectServer)
         LogUtil.i(AppConfig.TAG, "Config links: ${remaining.size} of ${listed.size} configs kept (group=$subId)")
         return true
     }
