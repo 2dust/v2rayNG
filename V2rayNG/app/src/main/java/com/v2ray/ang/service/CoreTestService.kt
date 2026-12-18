@@ -100,6 +100,7 @@ class CoreTestService : Service() {
             AppConfig.MSG_MEASURE_CONFIG_START -> handleMeasureStart(
                 message, startId, intent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
             )
+
             AppConfig.MSG_MEASURE_CONFIG_CANCEL -> handleMeasureCancel()
             else -> {
                 NotificationHelper.stopForeground(this); stopSelf(startId)

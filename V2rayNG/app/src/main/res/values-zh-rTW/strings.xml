@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">新增 [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">新增 [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">新增 [Hysteria2]</string>
+    <string name="menu_item_import_config_manually_masque">新增 [MASQUE]</string>
     <string name="confirm_delete_visible_profiles">確定要刪除目前顯示的所有設定檔嗎？</string>
     <string name="confirm_delete_duplicate_profiles">確定要刪除目前顯示的所有重複設定檔嗎？</string>
     <string name="confirm_delete_invalid_profiles">請先測試設定檔。確定要刪除目前顯示的所有無效設定檔嗎？</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 host</string>
     <string name="server_lab_request_host_quic">QUIC 加密方式</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE host</string>
     <string name="server_lab_path">path</string>
     <string name="server_lab_path_ws">ws path</string>
     <string name="server_lab_path_httpupgrade">httpupgrade path</string>
@@ -81,6 +83,7 @@
     <string name="server_lab_path_quic">QUIC 加密金鑰</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE path</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Fingerprint</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
@@ -102,6 +105,10 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (可選，逗號隔開)</string>
     <string name="server_lab_local_address">本機位址 (可選 IPv4/IPv6，逗號隔開)</string>
+    <string name="server_lab_local_address_hint">留空時預設使用 %1$s。僅在啟用 IPv6 時才使用 IPv6 位址。</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
     <string name="server_lab_local_mtu">MTU（可選，預設 1420）</string>
     <string name="server_lab_remote_dns">remoteDNS(選填,多個 IPv4/IPv6 位址以逗號分隔)</string>
     <string name="server_lab_remote_dns_hint">留空時預設使用 %1$s。僅在啟用 IPv6 時才使用 IPv6 位址。</string>
@@ -125,12 +132,19 @@
     <string name="server_lab_request_host6">Host (SNI) (可選)</string>
     <string name="toast_action_not_allowed">禁止此項操作</string>
     <string name="server_obfs_password">混淆密碼</string>
+    <string name="server_obfs_type">混淆類型</string>
+    <string name="server_lab_min_packet_size">最小數據包大小（可選，默認 512）</string>
+    <string name="server_lab_max_packet_size">最大數據包大小（可選，默認 1200）</string>
     <string name="server_lab_port_hop">跳躍連接埠 (會覆蓋伺服器連接埠)</string>
     <string name="server_lab_port_hop_interval">連接埠跳躍間隔 (秒)</string>
     <string name="server_lab_bandwidth_down">下載頻寬（支援的單位：k/m/g/t）</string>
     <string name="server_lab_bandwidth_up">上傳頻寬（支援的單位：k/m/g/t）</string>
     <string name="server_lab_xhttp_mode">XHTTP 模式</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra 原始 JSON，格式： { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive 服務</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive 遠端資料夾</string>
+    <string name="server_lab_xdrive_secrets">xdrive 金鑰，以逗號分隔 (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra 原始 JSON，格式： { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask 原始 JSON，格式：{ FinalMaskObject }</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">Verify peer cert by name</string>
@@ -148,6 +162,10 @@
     <string name="menu_item_add_file">新增檔案</string>
     <string name="menu_item_add_url">新增 URL</string>
     <string name="menu_item_scan_qrcode">掃描 QR Code</string>
+    <string name="action_start_scan">開始掃描</string>
+    <string name="action_stop_scan">停止掃描</string>
+    <string name="action_torch">手電筒</string>
+    <string name="action_select_image">選擇圖片</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下載檔案</string>
     <string name="title_user_asset_add_url">新增資源 URL</string>
@@ -176,6 +194,7 @@
     <string name="title_core_settings">核心設定</string>
     <string name="title_vpn_settings">VPN 設定</string>
     <string name="title_pref_per_app_proxy">個別應用程式代理</string>
+    <string name="action_info">資訊</string>
     <string name="summary_pref_per_app_proxy">一般：已勾選的應用程式使用代理，未勾選的應用程式直接連線；\n繞行模式：已勾選的應用程式直接連線，未勾選的應用程式使用代理。\n選單中可自動選取需要使用代理的應用程式。</string>
     <string name="title_pref_is_booted">裝置開機後自動連線</string>
     <string name="summary_pref_is_booted">裝置開機後自動連線至所選伺服器。Android 可能會限制背景啟動。</string>
@@ -186,9 +205,9 @@
 
     <string name="subscription_updater_job_tips">任務將在背景執行，通知中會顯示進度資訊。</string>
     <string name="title_pref_auto_test_after_update_subscription">更新訂閱後自動測試</string>
-    <string name="summary_pref_auto_test_after_update_subscription">自動測試需要較長時間。啟用後，任務會在背景執行；否則會在目前頁面執行。</string>
+    <string name="summary_pref_auto_test_after_update_subscription">自動測試需要較長時間。</string>
     <string name="title_pref_auto_remove_invalid_after_test">測試後自動刪除無效設定</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">測試結果可能不準確，且已刪除的設定無法復原</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">刪除的設定無法復原</string>
     <string name="title_pref_auto_sort_after_test">測試後自動排序</string>
     <string name="summary_pref_auto_sort_after_test">測試結果可能不準確</string>
 
@@ -237,6 +256,14 @@
 
     <string name="title_pref_domestic_dns">直接連線 DNS（可選）</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Validate Region</string>
+    <string name="summary_pref_dns_validate_region">Check the region of local DNS results and fall back to remote DNS on mismatch.</string>
+
+    <string name="title_dns_parallel_query">DNS Parallel Query</string>
+    <string name="summary_dns_parallel_query">Query multiple DNS servers in parallel and use the fastest response.</string>
+    <string name="title_dns_serve_stale">DNS Serve Stale</string>
+    <string name="summary_dns_serve_stale">When enabled, reduces DNS lookup waits; expired results are still used while the latest result is fetched.</string>
 
     <string name="title_pref_dns_hosts">DNS 主機對應（格式：domain:address,…）</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
@@ -323,6 +350,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">複製</string>
     <string name="logcat_clear">清除</string>
+    <string name="logcat_update">更新</string>
     <string name="logcat_share">分享日誌</string>
     <string name="title_service_restart">重新啟動服務</string>
     <string name="title_del_all_config">刪除所有設定</string>
@@ -330,6 +358,9 @@
     <string name="title_del_invalid_config">刪除無效設定</string>
     <string name="title_export_all">將設定匯出至剪貼簿</string>
     <string name="title_sub_setting">訂閱分組</string>
+    <string name="action_add_subscription">新增訂閱</string>
+    <string name="action_share">分享</string>
+    <string name="action_update_subscriptions">更新訂閱</string>
     <string name="sub_setting_remarks">備註</string>
     <string name="sub_setting_url">URL（可選）</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -345,6 +376,7 @@
     <string name="sub_setting_exit_proxy_tip">所選代理會加在此訂閱中每個設定檔之後，作為該設定檔代理鏈的出口節點。</string>
     <string name="toast_invalid_update_interval">更新間隔無效，最小值為 15 分鐘。</string>
     <string name="title_sub_update">更新訂閱</string>
+    <string name="title_sub_update_more">更新訂閱（更多）</string>
     <string name="title_ping_all_server">測試 TCP 延遲（TCPing）</string>
     <string name="title_real_ping_all_server">測試真連接延遲</string>
     <string name="title_user_asset_setting">資源檔案</string>
@@ -385,6 +417,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">從 QR Code 匯入規則集</string>
     <string name="routing_settings_export_rulesets_to_clipboard">匯出規則集至剪貼簿</string>
     <string name="routing_settings_locked">鎖定中，匯入預設時不刪除此規則</string>
+    <string name="routing_settings_enable_rule">啟用規則</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (套件名稱 — 僅在使用 Xray TUN、開啟 routeOnly 且 Android 10+ 時可用)</string>
@@ -416,6 +449,7 @@
     <string name="title_pref_fragment_interval">分段間隔（最小值-最大值）</string>
     <string name="title_pref_fragment_enabled">啟用 Fragment</string>
     <string name="title_pref_fragment_maxsplit">Fragment 最大分段數</string>
+    <string name="title_pref_hysteria_port_hopping_interval">連接埠跳躍間隔 (秒或最小值-最大值)</string>
     <string name="title_observatory_settings">連線觀測設定 (Observatory)</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing 探測間隔</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad 探測間隔</string>
@@ -531,6 +565,7 @@
     <string name="acc_stop">停止服務</string>
     <string name="acc_back">返回</string>
     <string name="acc_search">搜尋</string>
+    <string name="acc_invalid_field_value">值無效</string>
     <string name="acc_add">新增設定</string>
     <string name="acc_more">更多選項</string>
     <string name="acc_selected_server">Selected</string>
@@ -563,4 +598,9 @@
     <string name="sub_info_open_page">開啟訂閱資訊頁面</string>
     <string name="sub_info_unlimited">無限制</string>
 
+    <string name="action_exit">退出</string>
+    <string name="action_back">返回</string>
+    <string name="action_more">更多</string>
+    <string name="action_clear">清除</string>
+    <string name="connection_connected_tv">已連線</string>
 </resources>

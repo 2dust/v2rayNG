@@ -4,10 +4,15 @@ import android.app.Application
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
+import com.v2ray.ang.vm.UserAssetViewModel
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
+import java.io.File
+import java.nio.file.Files
 
 class UserAssetViewModelTest {
     private val viewModel = UserAssetViewModel(mock(Application::class.java))
@@ -41,5 +46,55 @@ class UserAssetViewModelTest {
             builtIns.filter { it.assetUrl.remarks != AppConfig.GEOSITE_DAT }.map { it.guid },
             rows.filter { it.assetUrl.locked == true }.map { it.guid },
         )
+    }
+
+    @Test
+    fun replaceAssetFileMovesTempFileIntoPlace() {
+        val dir = Files.createTempDirectory("v2rayng-asset-").toFile()
+        try {
+            val temp = File(dir, "asset_temp").apply { writeText("new") }
+            val target = File(dir, "asset")
+
+            assertTrue(viewModel.replaceAssetFile(temp, target))
+            assertEquals("new", target.readText())
+            assertFalse(temp.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun replaceAssetFileReportsFailureAndRemovesTempFile() {
+        val dir = Files.createTempDirectory("v2rayng-asset-").toFile()
+        try {
+            val temp = File(dir, "asset_temp").apply { writeText("new") }
+            val target = File(File(dir, "missing"), "asset")
+
+            assertFalse(viewModel.replaceAssetFile(temp, target))
+            assertFalse(temp.exists())
+            assertFalse(target.exists())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun downloadGeoFilesUpdatesDownloadingItemStateAndResets() {
+        val dir = Files.createTempDirectory("v2rayng-asset-test-").toFile()
+        try {
+            val progressItems = mutableListOf<String>()
+            val downloadingStates = mutableListOf<String?>()
+            runBlocking {
+                viewModel.downloadGeoFiles(dir, 0) { remarks ->
+                    progressItems.add(remarks)
+                    downloadingStates.add(viewModel.uiState.value.downloadingItem)
+                }
+            }
+            assertEquals(viewModel.uiState.value.assets.map { it.assetUrl.remarks }, progressItems)
+            assertEquals(progressItems, downloadingStates)
+            assertEquals(null, viewModel.uiState.value.downloadingItem)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

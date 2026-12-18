@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">ٱووردن [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">ٱووردن [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">ٱووردن [Hysteria2]</string>
+    <string name="menu_item_import_config_manually_masque">ٱووردن [MASQUE]</string>
     <string name="confirm_delete_visible_profiles">پوی کانفیگا ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
     <string name="confirm_delete_duplicate_profiles">پوی کانفیگا تکراری ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
     <string name="confirm_delete_invalid_profiles">ٱول کانفیگا ن آزمایش کۊنین. پوی کانفیگا نا موئتبر ک هیم سکو نشووݩ داڌه ابۊن پاک ابۊن، هنی هم اخۊی پاکسووݩ کۊنی؟</string>
@@ -53,7 +54,7 @@
     <string name="confirm_delete_proxy_chain_member">ای عوزو زنجیره پروکسی پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
     <string name="confirm_delete_routing_rule">ای قانووݩ تور جوستن پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
     <string name="confirm_delete_subscription_group">ای بونکۊ اشتراک پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
-    <string name="confirm_delete_asset_file">فایل بونچک جوقرافیایی «%1$s» پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
+    <string name="confirm_delete_asset_file">ای فایل بونچک جوقرافیایی پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
     <string name="confirm_delete_asset_source">ای بونچک فایل جوقرافیایی پاک ابۊ، هنی هم اخۊی پاکس کۊنی؟</string>
     <string name="server_lab_remarks">نیشتنا</string>
     <string name="server_lab_address">نشۊوی</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">هاست h2</string>
     <string name="server_lab_request_host_quic">ٱمنیت QUIC</string>
     <string name="server_lab_request_host_grpc">Authority gRPC</string>
+    <string name="server_lab_request_host_masque">هاست MASQUE</string>
     <string name="server_lab_path">تور</string>
     <string name="server_lab_path_ws">تور WS</string>
     <string name="server_lab_path_httpupgrade">تور HTTPUpgrade</string>
@@ -81,6 +83,7 @@
     <string name="server_lab_path_quic">کیلیت QUIC</string>
     <string name="server_lab_path_kcp">KCP seed</string>
     <string name="server_lab_path_grpc">نوم سرویس gRPC</string>
+    <string name="server_lab_path_masque">تور MASQUE</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">جا کلک</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
@@ -102,9 +105,13 @@
     <string name="server_lab_secret_key">کیلیت سیخومی</string>
     <string name="server_lab_reserved">Reserved(اختیاری، وا کاما (,) ز یک جوڌا ابۊن)</string>
     <string name="server_lab_local_address">نشۊوی مهلی (اختیاری IPv4/IPv6، وا کاما (,) ز یک جوڌا ابۊن)</string>
+    <string name="server_lab_local_address_hint">ٱر پتی بۊ، و توور پؽش فرز %1$s و کار گرؽڌه ابۊ. نشۊویا IPv6 تینا مجالی و کار گرؽڌه ابۊن ک IPv6 فعال بۊ.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">کیلیت سیخومی WARP</string>
+    <string name="server_lab_masque_warp_public_key">کیلیت پوی وولاتی WARP</string>
     <string name="server_lab_local_mtu">MTU(اختیاری، پؽش فرز 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (اختياری، نشۊویا IPv4/IPv6 جوڌا وابیڌه وا کاما، یا «local» سی و کار گرؽڌن DNS دسگا)</string>
-    <string name="server_lab_remote_dns_hint">اگه خالی بی، پؽش فرز %1$s سی و کار گرؽڌه وابی. نشۊویا IPv6 فقظ وختؽ کار گرؽڌه وابیڌه که IPv6 رۊشن بی.</string>
+    <string name="server_lab_remote_dns_hint">ٱر پتی بۊ، و توور پؽش فرز %1$s و کار گرؽڌه ابۊ. نشۊویا IPv6 تینا مجالی و کار گرؽڌه ابۊن ک IPv6 فعال بۊ.</string>
     <string name="server_lab_kcp_mtu">mKCP MTU (اختیاری، پؽش فرز 1350)</string>
     <string name="server_lab_kcp_tti">mKCP TTI (اختیاری، پؽش فرز 50 میلی‌سانیه)</string>
     <string name="toast_success">وا مووفقیت ٱنجوم وابی</string>
@@ -125,12 +132,19 @@
     <string name="server_lab_request_host6">هاست(SNI)(اختیاری)</string>
     <string name="toast_action_not_allowed">ای کار ممنۊع هڌ</string>
     <string name="server_obfs_password">رزم obfs</string>
+    <string name="server_obfs_type">نوع موبهم سازی</string>
+    <string name="server_lab_min_packet_size">حداقل اندازه بسته (اختیاری، پیش‌فرض 512)</string>
+    <string name="server_lab_max_packet_size">حداکثر اندازه بسته (اختیاری، پیش‌فرض 1200)</string>
     <string name="server_lab_port_hop">گوم پورت (پورت سرورن ز نۊ هؽل اکونه)</string>
     <string name="server_lab_port_hop_interval">فاسله گوم پورت (سانیه)</string>
     <string name="server_lab_bandwidth_down">ب لم ٱووڌن پئنا باند (واهڌ)</string>
     <string name="server_lab_bandwidth_up">وا روء رئڌن پئنا باند (واهڌ)</string>
     <string name="server_lab_xhttp_mode">هالت XHTTP</string>
     <string name="server_lab_xhttp_extra">XHTTP Extra خام JSON، قالوو: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">سرویس xdrive</string>
+    <string name="server_lab_xdrive_remote_folder">پوشه دیر xdrive</string>
+    <string name="server_lab_xdrive_secrets">رزما xdrive، جوڌا وابیڌه وا کاما (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra خام JSON، قالوو: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask خام JSON، قالوو: { FinalMaskObject }</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">تئیڌ گوواهی هومتا و ری نوم</string>
@@ -148,6 +162,10 @@
     <string name="menu_item_add_file">ٱووردن فایل</string>
     <string name="menu_item_add_url">ٱووردن لینگ</string>
     <string name="menu_item_scan_qrcode">اسکن کود QR</string>
+    <string name="action_start_scan">شروع اسکن</string>
+    <string name="action_stop_scan">توقف اسکن</string>
+    <string name="action_torch">چراغ‌قوه</string>
+    <string name="action_select_image">انتخاب عکس</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">دانلود فایلا</string>
     <string name="title_user_asset_add_url">نشۊوی اینترنتی بونچک ن ازاف کۊنین</string>
@@ -176,19 +194,20 @@
     <string name="title_core_settings">سامووا هسته</string>
     <string name="title_vpn_settings">سامووا VPN</string>
     <string name="title_pref_per_app_proxy">پروکسی و ری برنومه</string>
-    <string name="summary_pref_per_app_proxy">پوی وولاتی: برنومه پسند وابیڌه وا ی پروکسی منپیز ابۊ، برنومه پسند نوابیڌه موستقیمن منپیز ابۊ.\nحالت دور زیڌن: برنومه پسند وابیڌه موستقیمن منپیز ابۊ، برنومه پسند نوابیڌه وا ی پروکسی منپیز ابۊ.\nپسند خوتکار برنومه یلی ک وا ی پروکسی منپیز ابۊن من نومگه امکووݩ پذیر هڌ.</string>
+    <string name="action_info">دونستنی</string>
+    <string name="summary_pref_per_app_proxy">هالت عادی: برنومه یل پسند وابیڌه پروکسی ن و کار اگرن وو برنومه یل پسند نوابیڌه موستقیمن منپیز ابۊن؛\nهالت دور زیڌن: برنومه یل پسند وابیڌه موستقیمن منپیز ابۊن وو برنومه یل پسند نوابیڌه پروکسی و کار اگرن.\nگۊزینه پسند خوتکار برنومه یلی ک وا پروکسی ن و کار بگرن من نومگه هڌسووݩ.</string>
     <string name="title_pref_is_booted">منپیز بئڌ ره وندن دسگا</string>
     <string name="summary_pref_is_booted">بئڌ ره وندن دسگا، خوساخوس و سرور پسند بیڌه منپیز ابۊ. Android گاشڌ ره وندن من پس زمینه ن مئدۊد کونه.</string>
     <string name="title_system_vpn_settings">سامووا VPN سیستوم</string>
-    <string name="summary_system_vpn_settings">سامووا VPN من Android ن وا کۊنین سی ساموو کردن VPN همیشه ره وست، ٱر دسگا زس پشتیبانی اکونه.</string>
+    <string name="summary_system_vpn_settings">سامووا VPN من Android ن سی سامووݩ داڌن VPN هی رۊشن بۊگۊشین، ٱر دسگا زس لادراری اکونه.</string>
     <string name="toast_system_vpn_settings_unavailable">سامووا VPN سیستوم من دسرس نین.</string>
 
 
     <string name="subscription_updater_job_tips">ای کار من پس زمینه ره اوۊفته وو پؽش رئڌن هو منه وارسۊوی نشووݩ داڌه ابۊ.</string>
     <string name="title_pref_auto_test_after_update_subscription">تست خوتکار بئڌ ورۊ رسۊوی کردن اشتراک</string>
-    <string name="summary_pref_auto_test_after_update_subscription">تست خوتکار زمووݩ زیاڌی ابره. ٱر ره وسته بۊوه، وزیفه من پس زمینه کار اکونه؛ ٱندی من هیم بلگه کار اکونه.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">تست خوتکار زمووݩ زیاڌی ابره.</string>
     <string name="title_pref_auto_remove_invalid_after_test">پاک کردن خوتکار کانفیگا نا موئتبر بئڌ پینگ</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">نتیجه یل پینگ گاشڌ دییق نبۊن؛ کانفیگا پاک وابیڌه ن نتری وورگنی.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">کانفیگا پاک وابیڌه ن نتری وورگنی.</string>
     <string name="title_pref_auto_sort_after_test">ترتیب خوتکار بئڌ پینگ گرؽڌن</string>
     <string name="summary_pref_auto_sort_after_test">نتیجه یل پینگ گاشڌ دییق نبۊن.</string>
 
@@ -238,6 +257,14 @@
     <string name="title_pref_domestic_dns">DNS موستقیم (اختیاری)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
+    <string name="title_pref_dns_validate_region">ائتبار سنجی منتقه</string>
+    <string name="summary_pref_dns_validate_region">منتقه نتیجه یل DNS مهلی ن واجۊری کۊنین وو ٱر ی جۊر نبین، و DNS ره دیر وورگرتین.</string>
+
+    <string name="title_dns_parallel_query">پورس وو جۊ مووازی DNS</string>
+    <string name="summary_dns_parallel_query">چند سرور DNS ن و سۊرت مووازی بپیتینین وو زل ترین جواو ن و کار بگرین.</string>
+    <string name="title_dns_serve_stale">ارائه جواوا قڌیمی (Stale) و دست DNS</string>
+    <string name="summary_dns_serve_stale">مجالی ک فعال بۊ، زمووݩ مندیر بیڌن سی پیتینیڌن DNS کم تر ابۊ؛ نتیجه یل مونقزی وابیڌه هنی مجال واکشی نتیجه دیندایی و کار گرؽڌه ابۊن.</string>
+
     <string name="title_pref_dns_hosts">هاستا DNS (قالوو: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">دامنه:نشۊوی،…</string>
 
@@ -273,7 +300,7 @@
 
 
     <string name="title_pref_append_http_proxy">پروکسی HTTP ن و VPN ازاف کۊنین</string>
-    <string name="summary_pref_append_http_proxy">پروکسی HTTP ن موستقیمن ز (مۊرۊرگر/ی قرد ز برنومه یل لادراری بیڌه)، بؽ استفاڌه ز دسگا NIC مجازی (Android 10+) استفاڌه ابۊ.</string>
+    <string name="summary_pref_append_http_proxy">مورۊرگر وو برنومه یل لادراری وابیڌه ترن بؽ گوڌشتن ز رابت شبکه مجازی، موستقیمن پروکسی HTTP ن و کار بگرن (Android 10+).</string>
 
     <string name="title_pref_double_column_display">ره وندن نشووݩ داڌن دو سۊتۊنی</string>
     <string name="summary_pref_double_column_display">نومگه کانفیگا من دو سۊتۊن نشووݩ داڌه ابۊ تا موئتوا قلوه ای من بلگه جا بگره.</string>
@@ -323,6 +350,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">لف گیری</string>
     <string name="logcat_clear">روفتن</string>
+    <string name="logcat_update">ورۊ کردن</string>
     <string name="logcat_share">یک رسۊوی گوزارش</string>
     <string name="title_service_restart">ره وندن دووارته سرویس</string>
     <string name="title_del_all_config">پاک کردن پوی کانفیگا بونکۊ سکویی</string>
@@ -330,6 +358,9 @@
     <string name="title_del_invalid_config">پاک کردن کانفیگا نا موئتبر بونکۊ سکویی</string>
     <string name="title_export_all">و در کشیڌن کانفیگا من کلیپ بورد</string>
     <string name="title_sub_setting">اشتراکا</string>
+    <string name="action_add_subscription">ٱووردن اشتراک</string>
+    <string name="action_share">همرسانی</string>
+    <string name="action_update_subscriptions">ورۊ کردن اشتراکا</string>
     <string name="sub_setting_remarks">نیشتنا</string>
     <string name="sub_setting_url">نشۊوی اینترنتی اختیاری</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -345,6 +376,7 @@
     <string name="sub_setting_exit_proxy_tip">پروکسی پسند وابیڌه بئڌ ز هر کانفیگ من ای اشتراک، و عونوان عوزو دیندایی زنجیره پروکسی ازاف ابۊ.</string>
     <string name="toast_invalid_update_interval">فاسله ورۊ کردن نا موئتبر هڌ. حداقل مقدار 15 دؽقه هڌ.</string>
     <string name="title_sub_update">ورۊ کردن اشتراک بونکۊ سکویی</string>
+    <string name="title_sub_update_more">ورۊ کردن اشتراک بونکۊ سکویی (بیشتر)</string>
     <string name="title_ping_all_server">آزمایش تئخیر TCP (TCPing)</string>
     <string name="title_real_ping_all_server">آزمایش تئخیر واقعی</string>
     <string name="title_user_asset_setting">فایلا بونچک جوقرافیایی</string>
@@ -387,6 +419,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">و من ٱووردن قانووا ز کود QR</string>
     <string name="routing_settings_export_rulesets_to_clipboard">و در کشیڌن قانووا وو زفت کردن من کلیپ بورد</string>
     <string name="routing_settings_locked">چفت هڌ، ای قانووݩ ن مجال و من ٱووردن ز پؽش سامووا زفت کۊنین</string>
+    <string name="routing_settings_enable_rule">فعال کردن قاعده</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (نوم بسته — تینا مجال و کار گرؽڌن Xray TUN، ره وسته بیڌن routeOnly وو ٱندروید 10+ لادراری ابۊ)</string>
@@ -418,6 +451,7 @@
     <string name="title_pref_fragment_interval">فاسله منجا کتنا فرگمنت (هدقل-هدکسر)</string>
     <string name="title_pref_fragment_enabled">ره وندن فرگمنت</string>
     <string name="title_pref_fragment_maxsplit">هدکسر تقسیم فرگمنت</string>
+    <string name="title_pref_hysteria_port_hopping_interval">فاسله گوم زیڌن پورت (سانیه یا هدقل-هدکسر)</string>
     <string name="title_observatory_settings">سامووا واجۊری منپیز (Observatory)</string>
     <string name="title_pref_observatory_least_ping_interval">فاسله leastPing</string>
     <string name="title_pref_observatory_least_load_interval">فاسله leastLoad</string>
@@ -533,6 +567,7 @@
     <string name="acc_stop">واڌاشتن سرویس</string>
     <string name="acc_back">وورگشتن</string>
     <string name="acc_search">پیتینیڌن</string>
+    <string name="acc_invalid_field_value">مقدار نا موئتبر هڌ</string>
     <string name="acc_add">ٱووردن کانفیگ</string>
     <string name="acc_more">گۊزینه یل قلوه</string>
     <string name="acc_selected_server">پسند وابیڌه</string>
@@ -561,8 +596,13 @@
     <string name="tasker_blurb_stop">واڌاشتن %1$s</string>
     <string name="connection_test_empty_message">دووسمندی نؽ</string>
     <string name="value_unknown">نا موشخس</string>
-    <string name="sub_info_open_support">واز کردن لینگ پشتیوانی</string>
-    <string name="sub_info_open_page">واز کردن صفحه اطلاعات اشتراک</string>
-    <string name="sub_info_unlimited">بی‌حد</string>
+    <string name="sub_info_open_support">گۊشیڌن لینگ لادراری</string>
+    <string name="sub_info_open_page">گۊشیڌن بلگه دووسمندیا اشتراک</string>
+    <string name="sub_info_unlimited">بؽ هندا</string>
 
+    <string name="action_exit">و در زیڌن</string>
+    <string name="action_back">وورگشتن</string>
+    <string name="action_more">قلوه</string>
+    <string name="action_clear">روفتن</string>
+    <string name="connection_connected_tv">منپیز هڌ</string>
 </resources>

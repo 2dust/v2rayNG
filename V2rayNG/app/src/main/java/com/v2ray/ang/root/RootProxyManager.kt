@@ -8,6 +8,7 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.root.RootProxyManager.TABLE
 import com.v2ray.ang.root.RootProxyManager.TUN
+import com.v2ray.ang.root.RootProxyManager.buildLanShareSetup
 import com.v2ray.ang.root.RootProxyManager.teardown
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.PackageUidResolver
@@ -172,12 +173,10 @@ object RootProxyManager {
             appendLine("ip rule add fwmark $MARK table $TABLE priority $PRIORITY")
             // mark the device's own packets into the tun (Root mode only)
             if (captureDeviceTraffic) {
-                append(buildMangleMarking("iptables", appUid, perAppEnabled, bypassApps, selectedUids))
-                // DNS DNAT: rewrite DNS queries destined for LAN/private resolvers to a
-                // public IP so the core's routing engine can resolve them via the configured
-                // remote DNS (dns-out) instead of falling through to a geoip:private → direct
-                // rule that sends the query back to the LAN resolver (ISP DNS poisoning /
-                // CDN mis-resolution). Mirrors the tethered-client DNAT in buildLanShareSetup.
+                append(buildMangleMarking("iptables", appUid, perAppEnabled, bypassApps, selectedUids, lanShare))
+                // DNS DNAT: rewrite marked DNS queries (both LAN/private resolvers and public
+                // carrier/ISP resolvers) to a configured remote DNS IP (or public fallback) so
+                // geoip:private / geoip:cn -> direct rules cannot hijack them before dns-out.
                 append(buildDnsDnat("iptables"))
             }
             // optionally route hotspot / USB-tethered clients through the tun too
@@ -192,7 +191,7 @@ object RootProxyManager {
                     appendLine("ip -6 addr add ${AppConfig.ROOT_TUN_ADDR_V6} dev $TUN 2>/dev/null || true")
                     appendLine("ip -6 route replace default dev $TUN table $TABLE 2>/dev/null || true")
                     appendLine("ip -6 rule add fwmark $MARK table $TABLE priority $PRIORITY 2>/dev/null || true")
-                    append(buildMangleMarking("ip6tables", appUid, perAppEnabled, bypassApps, selectedUids))
+                    append(buildMangleMarking("ip6tables", appUid, perAppEnabled, bypassApps, selectedUids, lanShare))
                     append(buildDnsDnat("ip6tables"))
                 } else {
                     // v6 disabled: blackhole native v6 egress for the captured apps so they
@@ -274,12 +273,13 @@ object RootProxyManager {
      * - bypass mode: the selected apps go fully direct, everything else is captured;
      * - proxy mode: only the selected apps are captured.
      */
-    private fun buildMangleMarking(
+    internal fun buildMangleMarking(
         cmd: String,
         appUid: Int,
         perAppEnabled: Boolean,
         bypassApps: Boolean,
         selectedUids: List<String>,
+        lanShare: Boolean,
     ): String {
         val allowMode = perAppEnabled && !bypassApps
         val bypassSelected = perAppEnabled && bypassApps && selectedUids.isNotEmpty()
@@ -302,6 +302,9 @@ object RootProxyManager {
             // LAN/router resolver (192.168.x / 10.x) would be returned direct and resolved by
             // the local ISP resolver (DNS leak + CDN mis-resolution, e.g. Instagram media).
             // The MARK survives a later RETURN, so the marked query still routes into the tun.
+            // Hotspot clients' DNS is forwarded by netd under AID_DNS_TETHER. Without LAN sharing
+            // their traffic goes direct, so a FakeDNS answer from the core would black-hole it.
+            if (!lanShare) appendLine("$cmd -t mangle -A $CHAIN -m owner --uid-owner ${AppConfig.ROOT_DNS_TETHER_UID} -j RETURN")
             appendLine("$cmd -t mangle -A $CHAIN -p udp --dport 53 -j MARK --set-xmark $MARK")
             appendLine("$cmd -t mangle -A $CHAIN -p tcp --dport 53 -j MARK --set-xmark $MARK")
             // keep LAN / private destinations direct (per-family CIDR list)
@@ -325,36 +328,41 @@ object RootProxyManager {
     }
 
     /**
-     * DNAT DNS queries (port 53) destined for LAN/private resolvers to a public IP.
+     * DNAT marked DNS queries (port 53) to a configured remote DNS IP (or public fallback).
      *
-     * In root mode, DNS is marked into the tun and reaches the core's SOCKS inbound as a
-     * UDP relay to the original resolver address (e.g. 192.168.1.1:53). The core's routing
-     * rule `{inboundTag=socks, port=53, outboundTag=dns-out}` should intercept it, but when
-     * the resolver is a private IP the query also matches a user's `geoip:private → direct`
-     * routing rule, which sends it straight to the LAN resolver (ISP DNS) — causing DNS
-     * poisoning, CDN mis-resolution, and the "some sites work, some don't" symptom.
+     * In root mode, captured DNS is marked into the tun and reaches the core's SOCKS inbound as
+     * a relay to the original resolver address (private LAN routers such as `192.168.1.1`, or
+     * public cellular/ISP DNS such as carrier IPv4/IPv6 resolvers). Without rewriting the
+     * destination IP, queries destined for private or domestic ISP resolvers match user routing
+     * rules like `geoip:private -> direct` or `geoip:cn -> direct` and bypass `dns-out`, causing
+     * DNS poisoning and CDN mis-resolution.
      *
-     * Rewriting the destination to a public IP (the configured remote DNS or 1.1.1.1
-     * fallback) prevents `geoip:private` from matching, so `dns-out` can resolve via the
-     * configured remote DNS servers (e.g. Cloudflare DoH) through the proxy.
-     *
-     * Uses the same resolver-selection logic as [buildLanShareSetup].
+     * Because [buildMangleMarking] has already exempted unmarked traffic (the core's own
+     * direct/domestic DNS, bypassed apps, and non-shared tether DNS), matching solely on
+     * `-m mark --mark $MARK` safely rewrites both private and public carrier resolvers without
+     * affecting unmarked queries.
      */
-    private fun buildDnsDnat(cmd: String): String {
+    internal fun buildDnsDnat(
+        cmd: String,
+        remoteDnsServers: List<String> = SettingsManager.getRemoteDnsServers(),
+    ): String {
         val dnsChain = AppConfig.ROOT_DNS_OUT_CHAIN
-        val dns = SettingsManager.getRemoteDnsServers()
-            .firstOrNull { Utils.isPureIpAddress(it) && !it.contains(":") }
-            ?: AppConfig.ROOT_LAN_DNS
-        val lanCidrs = if (cmd == "ip6tables") bypassCidrsV6 else bypassCidrs
+        val v6 = cmd == "ip6tables"
+        val dns = remoteDnsServers
+            .firstOrNull { Utils.isPureIpAddress(it) && it.contains(":") == v6 }
+            ?: if (v6) AppConfig.ROOT_LAN_DNS_V6 else AppConfig.ROOT_LAN_DNS
         return buildString {
+            // Most stock kernels have no ip6tables nat table: skip cleanly instead of failing.
+            if (v6) appendLine("if $cmd -t nat -S OUTPUT >/dev/null 2>&1; then")
             appendLine("$cmd -t nat -N $dnsChain 2>/dev/null || true")
             appendLine("$cmd -t nat -F $dnsChain")
-            lanCidrs.forEach {
-                appendLine("$cmd -t nat -A $dnsChain -d $it -p udp --dport 53 -j DNAT --to $dns")
-                appendLine("$cmd -t nat -A $dnsChain -d $it -p tcp --dport 53 -j DNAT --to $dns")
-            }
+            // Only rewrite queries already marked into the tun. Unmarked ones (the core's own
+            // direct/domestic DNS, bypassed apps) must still reach the resolver they asked for.
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p udp --dport 53 -j DNAT --to-destination $dns")
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p tcp --dport 53 -j DNAT --to-destination $dns")
             appendLine("$cmd -t nat -D OUTPUT -j $dnsChain 2>/dev/null || true")
             appendLine("$cmd -t nat -A OUTPUT -j $dnsChain")
+            if (v6) appendLine("fi")
         }
     }
 
@@ -551,6 +559,9 @@ object RootProxyManager {
             appendLine("iptables -t nat -D OUTPUT -j ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
             appendLine("iptables -t nat -F ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
             appendLine("iptables -t nat -X ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("ip6tables -t nat -D OUTPUT -j ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("ip6tables -t nat -F ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
+            appendLine("ip6tables -t nat -X ${AppConfig.ROOT_DNS_OUT_CHAIN} 2>/dev/null || true")
             // IPv6 LAN-sharing chains (forward accept/reject + forwarded-client marking)
             appendLine("ip6tables -D FORWARD -j ${AppConfig.ROOT_V6_FWD_CHAIN} 2>/dev/null || true")
             appendLine("ip6tables -F ${AppConfig.ROOT_V6_FWD_CHAIN} 2>/dev/null || true")

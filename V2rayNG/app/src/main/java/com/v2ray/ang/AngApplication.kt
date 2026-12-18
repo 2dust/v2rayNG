@@ -2,14 +2,13 @@ package com.v2ray.ang
 
 import android.app.Application
 import android.content.Context
-import androidx.core.content.ContextCompat
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.v2ray.ang.AppConfig.ANG_PACKAGE
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
-import com.v2ray.ang.ui.compose.ThemeManager
+import com.v2ray.ang.ui.mobile.compose.ThemeManager
 
 class AngApplication : Application() {
     companion object {
@@ -21,7 +20,8 @@ class AngApplication : Application() {
      * @param base The base context.
      */
     override fun attachBaseContext(base: Context?) {
-        super.attachBaseContext(base?.let(ContextCompat::getContextForLanguage))
+        // AppCompat reads the system locale from this context on Android 12 and earlier.
+        super.attachBaseContext(base)
         application = this
     }
 

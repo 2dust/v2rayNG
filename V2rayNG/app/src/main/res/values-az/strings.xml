@@ -45,6 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">[Trojan] əlavə et</string>
     <string name="menu_item_import_config_manually_wireguard">[WireGuard] əlavə et</string>
     <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] əlavə et</string>
+    <string name="menu_item_import_config_manually_masque">[MASQUE] əlavə et</string>
     <string name="confirm_delete_visible_profiles">Hazırda göstərilən bütün profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_duplicate_profiles">Hazırda göstərilən bütün təkrar profilləri silmək istədiyinizə əminsiniz?</string>
     <string name="confirm_delete_invalid_profiles">Zəhmət olmasa əvvəlcə profilləri sınaqdan keçirin. Hazırda göstərilən bütün yararsız profilləri silmək istədiyinizə əminsiniz?</string>
@@ -73,6 +74,7 @@
     <string name="server_lab_request_host_h2">h2 host</string>
     <string name="server_lab_request_host_quic">QUIC təhlükəsizliyi</string>
     <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE host</string>
     <string name="server_lab_path">yol</string>
     <string name="server_lab_path_ws">ws yolu</string>
     <string name="server_lab_path_httpupgrade">httpupgrade yolu</string>
@@ -81,6 +83,7 @@
     <string name="server_lab_path_quic">QUIC açarı</string>
     <string name="server_lab_path_kcp">kcp seed</string>
     <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE yolu</string>
     <string name="server_lab_stream_security" translatable="false">TLS</string>
     <string name="server_lab_stream_fingerprint">Barmaq izi</string>
     <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
@@ -102,6 +105,10 @@
     <string name="server_lab_secret_key">SecretKey</string>
     <string name="server_lab_reserved">Reserved (istəyə bağlı, vergüllə ayrılmış)</string>
     <string name="server_lab_local_address">Yerli ünvan (istəyə bağlı IPv4/IPv6, vergüllə ayrılmış)</string>
+    <string name="server_lab_local_address_hint">Boşdursa, standart olaraq %1$s istifadə olunur. IPv6 ünvanları yalnız IPv6 aktiv olduqda istifadə edilir.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
     <string name="server_lab_local_mtu">MTU (istəyə bağlı, standart 1420)</string>
     <string name="server_lab_remote_dns">remoteDNS (istəyə bağlı, vergüllə ayrılmış IPv4/IPv6)</string>
     <string name="server_lab_remote_dns_hint">Boşdursa, standart olaraq %1$s istifadə olunur. IPv6 ünvanları yalnız IPv6 aktiv olduqda istifadə edilir.</string>
@@ -125,12 +132,19 @@
     <string name="server_lab_request_host6">Host (SNI) (istəyə bağlı)</string>
     <string name="toast_action_not_allowed">Fəaliyyətə icazə verilmir</string>
     <string name="server_obfs_password">Obfs şifrəsi</string>
+    <string name="server_obfs_type">Obfs növü</string>
+    <string name="server_lab_min_packet_size">Paketin minimum ölçüsü (istəyə bağlı, standart 512)</string>
+    <string name="server_lab_max_packet_size">Paketin maksimum ölçüsü (istəyə bağlı, standart 1200)</string>
     <string name="server_lab_port_hop">Port dəyişməsi (portu əvəzləyir)</string>
     <string name="server_lab_port_hop_interval">Port dəyişmə tezliyi (saniyə)</string>
     <string name="server_lab_bandwidth_down">Yükləmə zolaq genişliyi (dəstəklənən vahidlər: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">Ötürmə zolaq genişliyi (dəstəklənən vahidlər: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP Rejimi</string>
     <string name="server_lab_xhttp_extra">XHTTP Əlavə xam JSON, format: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive xidməti</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive uzaq qovluğu</string>
+    <string name="server_lab_xdrive_secrets">xdrive sirləri, vergüllə ayrılmış (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Əlavə xam JSON, format: { XDriveObject } (s3, template, xmux…)</string>
     <string name="server_lab_final_mask">finalMask xam JSON, format: { FinalMaskObject }</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">Qarşı tərəf sertifikatını ada görə doğrulayın</string>
@@ -148,6 +162,10 @@
     <string name="menu_item_add_file">Fayllar əlavə et</string>
     <string name="menu_item_add_url">URL əlavə et</string>
     <string name="menu_item_scan_qrcode">QR kodu skanla</string>
+    <string name="action_start_scan">Skaneri başlat</string>
+    <string name="action_stop_scan">Skaneri dayandır</string>
+    <string name="action_torch">Fənər</string>
+    <string name="action_select_image">Şəkil seç</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">Faylları endir</string>
     <string name="title_user_asset_add_url">Resurs URL-i əlavə et</string>
@@ -176,6 +194,7 @@
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
     <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>
+    <string name="action_info">Məlumat</string>
     <string name="summary_pref_per_app_proxy">Ümumi: seçilmiş tətbiqlər proksidən istifadə edir, seçilməyənlər birbaşa qoşulur;\nYayınma rejimi: seçilmiş tətbiqlər birbaşa qoşulur, seçilməyənlər proksidən istifadə edir.\nProksi istifadə etməli olan tətbiqlərin avtomatik seçilməsi seçimi menyudadır.</string>
     <string name="title_pref_is_booted">Cihaz açılanda qoşul</string>
     <string name="summary_pref_is_booted">Cihaz işə düşdükdən sonra avtomatik olaraq seçilmiş serverə qoşulun. Android fonda başladılmanı məhdudlaşdıra bilər.</string>
@@ -186,9 +205,9 @@
 
     <string name="subscription_updater_job_tips">Tapşırıq arxa fonda icra olunacaq və gedişat məlumatı bildirişdə göstəriləcək.</string>
     <string name="title_pref_auto_test_after_update_subscription">Abunəlik yeniləndikdən sonra avtomatik sınaqdan keçir</string>
-    <string name="summary_pref_auto_test_after_update_subscription">Avtomatlaşdırılmış sınaq uzun çəkir. Aktivləşdirilərsə, tapşırıq arxa fonda işləyəcək; əks halda, cari səhifədə icra olunacaq.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">Avtomatlaşdırılmış sınaq uzun çəkir.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Sınaqdan sonra yararsız konfiqurasiyaları avtomatik sil</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Sınaq nəticələri dəqiq olmaya bilər; silinmiş konfiqurasiyanı bərpa etmək mümkün deyil.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Silinmiş konfiqurasiyanı bərpa etmək mümkün deyil.</string>
     <string name="title_pref_auto_sort_after_test">Sınaqdan sonra avtomatik çeşidlə</string>
     <string name="summary_pref_auto_sort_after_test">Sınaq nəticələri dəqiq olmaya bilər;</string>
 
@@ -237,6 +256,15 @@
 
     <string name="title_pref_domestic_dns">Birbaşa DNS (istəyə bağlı)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Bölgəni yoxla</string>
+    <string name="summary_pref_dns_validate_region">Yerli DNS nəticələrinin bölgəsini yoxlayın və uyğunsuzluq olduqda uzaq DNS-ə keçin.</string>
+
+    <string name="title_dns_parallel_query">Paralel DNS sorğusu</string>
+    <string name="summary_dns_parallel_query">Bir neçə DNS serverini paralel sorğulayın və ən sürətli cavabdan istifadə edin.</string>
+    <string name="title_dns_serve_stale">Köhnəlmiş DNS cavablarını təqdim et</string>
+    <string name="summary_dns_serve_stale">Aktivləşdirildikdə DNS axtarış gözləmələrini azaldır; ən son nəticə əldə edilənə qədər vaxtı bitmiş nəticələrdən istifadə olunur.</string>
+
 
     <string name="title_pref_dns_hosts">DNS host mənsubiyyətləri (format: domen:ünvan,…)</string>
     <string name="summary_pref_dns_hosts">domen:ünvan,…</string>
@@ -323,6 +351,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Kopyala</string>
     <string name="logcat_clear">Təmizlə</string>
+    <string name="logcat_update">Yenilə</string>
     <string name="logcat_share">Jurnalı paylaş</string>
     <string name="title_service_restart">Xidməti yenidən başlat</string>
     <string name="title_del_all_config">Konfiqurasiyaları sil</string>
@@ -330,6 +359,9 @@
     <string name="title_del_invalid_config">Yararsız konfiqurasiyaları sil</string>
     <string name="title_export_all">Konfiqurasiyaları mübadilə buferinə ixrac et</string>
     <string name="title_sub_setting">Abunəliklər</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -345,6 +377,7 @@
     <string name="sub_setting_exit_proxy_tip">Seçilmiş proksi, bu abunəlikdəki hər bir profilin sonuna həmin profil üçün proksi zəncirindəki çıxış keçidi olaraq əlavə edilir.</string>
     <string name="toast_invalid_update_interval">Yanlış yenilənmə intervalı. Minimum 15 dəqiqədir.</string>
     <string name="title_sub_update">Abunəliyi yenilə</string>
+    <string name="title_sub_update_more">Abunəliyi yenilə (Daha çox)</string>
     <string name="title_ping_all_server">TCP gecikmələrini sınaqdan keçir (TCPing)</string>
     <string name="title_real_ping_all_server">Real gecikmələri sınaqdan keçir</string>
     <string name="title_user_asset_setting">Resurs faylları</string>
@@ -387,6 +420,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">QR koddan qayda dəstini idxal et</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Qayda dəstini mübadilə buferinə ixrac et</string>
     <string name="routing_settings_locked">Kilidlənib; hazır tənzimləmələri idxal edərkən bu qaydanı saxlayın</string>
+    <string name="routing_settings_enable_rule">Qaydanı aktivləşdir</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">proses (Paket Adı — yalnız Xray TUN istifadə edildikdə, routeOnly aktiv olduqda və Android 10+ versiyasında dəstəklənir)</string>
@@ -418,6 +452,7 @@
     <string name="title_pref_fragment_interval">Fraqment İntervalı (min-maks)</string>
     <string name="title_pref_fragment_enabled">Fraqmenti aktivləşdir</string>
     <string name="title_pref_fragment_maxsplit">Fraqment Maksimum Bölünməsi</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Ötürmə İntervalı (saniyə və ya min-maks)</string>
     <string name="title_observatory_settings">Müşahidəçi Tənzimləmələri</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing İntervalı</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad İntervalı</string>
@@ -533,6 +568,7 @@
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>
@@ -566,4 +602,9 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Limitsiz</string>
 
+    <string name="action_exit">Çıxış</string>
+    <string name="action_back">Geri</string>
+    <string name="action_more">Daha çox</string>
+    <string name="action_clear">Təmizlə</string>
+    <string name="connection_connected_tv">Qoşuldu</string>
 </resources>
