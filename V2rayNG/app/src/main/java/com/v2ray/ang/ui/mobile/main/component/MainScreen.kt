@@ -1,15 +1,19 @@
 package com.v2ray.ang.ui.mobile.main.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -27,6 +31,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -196,6 +203,7 @@ fun MainScreen(
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
+            val scrimColor = MaterialTheme.colorScheme.background
 
             Box(Modifier.fillMaxSize()) {
                 if (groups.isNotEmpty()) {
@@ -260,15 +268,61 @@ fun MainScreen(
                         }
                     }
                 }
-                MainBottomBar(
-                    displayText = displayText,
-                    isRunning = isRunning,
-                    isDarkTheme = isDarkTheme,
-                    onAction = onAction,
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .onSizeChanged { bottomBarHeightPx = it.height }
-                )
+                        .fillMaxWidth()
+                ) {
+                    // Soft fade above the pill; keeps rows above clickable.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to scrimColor.copy(alpha = 0f),
+                                    1.0f to scrimColor.copy(alpha = 0.14f),
+                                )
+                            )
+                    )
+                    // Fades and blocks pointer events across the sides, corners, and area below
+                    // the pill so slightly missing the connection bar never selects a config behind it.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to scrimColor.copy(alpha = 0.14f),
+                                    0.45f to scrimColor.copy(alpha = 0.38f),
+                                    0.78f to scrimColor.copy(alpha = 0.58f),
+                                    1.0f to scrimColor.copy(alpha = 0.68f),
+                                )
+                            )
+                            .onSizeChanged { bottomBarHeightPx = it.height },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Sibling shield below MainBottomBar (not an ancestor) so taps on the bar
+                        // or FAB always work, while stray taps on sides/corners/bottom are consumed.
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Main)
+                                            event.changes.forEach { it.consume() }
+                                        }
+                                    }
+                                }
+                        )
+                        MainBottomBar(
+                            displayText = displayText,
+                            isRunning = isRunning,
+                            isDarkTheme = isDarkTheme,
+                            onAction = onAction,
+                        )
+                    }
+                }
             }
         }
     }
