@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.io.encoding.Base64
 
 /**
  * Example local unit test, which will execute on the development machine (host).
@@ -57,6 +58,45 @@ class UtilsTest {
 
         assertFalse(Utils.isIpInCidr("invalid-ip", "192.168.1.0/24"))
         assertFalse(Utils.isIpInCidr("192.168.1.1", "invalid-cidr"))
+    }
+
+    @Test
+    fun test_decode_urlSafeBatchWithoutPadding() {
+        val text = (1..20).joinToString("\n") { i ->
+            "trojan://password@192.0.2.$i:443?allowInsecure=1&peer=example.com#$i"
+        } + "\n"
+        val encoded = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT)
+            .encode(text.encodeToByteArray())
+        assertTrue(encoded.contains('-') || encoded.contains('_'))
+        assertFalse(encoded.contains('+'))
+        assertFalse(encoded.contains('/'))
+        assertEquals(text, Utils.decode(encoded))
+    }
+
+    @Test
+    fun test_decode_standardAlphabet() {
+        val text = "aes-256-gcm:s3cret+pass/word"
+        val encoded = Utils.encode(text, removePadding = true)
+        assertEquals(text, Utils.decode(encoded))
+        assertEquals(text, Utils.decode(Utils.encode(text, removePadding = false)))
+    }
+
+    @Test
+    fun test_decode_withWhitespaceBomAndExtraPadding() {
+        val text = "https://9.234456.xyz/abc.html"
+        val encoded = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="
+        assertEquals(text, Utils.decode(encoded))
+        assertEquals(text, Utils.decode("\uFEFF  aHR0cHM6Ly85\r\nLjIzNDQ1Ni54eXovYWJjLmh0bWw=  "))
+        assertEquals(text, Utils.decode("${encoded}=="))
+    }
+
+    @Test
+    fun test_decode_invalidInputReturnsEmpty() {
+        assertEquals("", Utils.decode("trojan://password@hyphen-host.example/path"))
+        assertEquals("", Utils.decode("abc+def-ghi_jkl/"))
+        assertEquals("", Utils.decode(null))
+        assertEquals("", Utils.decode(""))
+        assertEquals("", Utils.decode("   \r\n  "))
     }
 
 }
