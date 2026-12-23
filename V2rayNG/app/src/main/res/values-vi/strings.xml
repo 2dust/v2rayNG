@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS cho kết nối trực tiếp (không bắt buộc)</string>
+    <string name="title_pref_network_dns">Dùng DNS của mạng</string>
+    <string name="summary_pref_network_dns">Kết nối trực tiếp dùng DNS của Wi-Fi hoặc nhà mạng di động. Nếu mạng không cung cấp DNS, ứng dụng sẽ dùng cài đặt ở trên.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

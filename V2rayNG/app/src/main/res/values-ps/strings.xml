@@ -221,6 +221,8 @@
     <string name="title_pref_vpn_interface_address">د VPN انټرفیس پته</string>
     <string name="title_pref_vpn_mtu">VPN MTU (ډیفالټ 1500)</string>
     <string name="title_pref_domestic_dns">مستقیم DNS (اختیاري)</string>
+    <string name="title_pref_network_dns">د شبکې DNS وکاروئ</string>
+    <string name="summary_pref_network_dns">مستقیمې اړیکې د وای فای یا ګرځنده شبکې DNS کاروي. که شبکه DNS ور نه کړي، پورته تنظیم کارول کېږي.</string>
     <string name="title_pref_dns_validate_region">د سیمې تایید</string>
     <string name="summary_pref_dns_validate_region">د محلي DNS پایلو سیمه چک کوي او که سمون ونه لري لرې DNS ته ورګرځي.</string>
     <string name="title_dns_parallel_query">د DNS موازي پوښتنه</string>

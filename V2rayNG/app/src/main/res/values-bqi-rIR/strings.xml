@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS موستقیم (اختیاری)</string>
+    <string name="title_pref_network_dns">استفاده از DNS شبکه</string>
+    <string name="summary_pref_network_dns">سی اتصال مستقیم از DNS وای‌فای یا اپراتور موبایل استفاده ایبو. اگه شبکه DNS نده، تنظیم بالا به کار ای‌ره.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">ائتبار سنجی منتقه</string>

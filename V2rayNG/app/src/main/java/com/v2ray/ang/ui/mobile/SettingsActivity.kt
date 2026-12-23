@@ -147,6 +147,7 @@ fun SettingsScreen(
     var sniffingEnabled by rememberMmkvBool(AppConfig.PREF_SNIFFING_ENABLED, true)
     var routeOnlyEnabled by rememberMmkvBool(AppConfig.PREF_ROUTE_ONLY_ENABLED, false)
     var remoteDns by rememberMmkvString(AppConfig.PREF_REMOTE_DNS, "")
+    var networkDns by rememberMmkvBool(AppConfig.PREF_NETWORK_DNS, false)
     var domesticDns by rememberMmkvString(AppConfig.PREF_DOMESTIC_DNS, "")
     var dnsParallelQuery by rememberMmkvBool(AppConfig.PREF_DNS_PARALLEL_QUERY, false)
     var dnsServeStale by rememberMmkvBool(AppConfig.PREF_DNS_SERVE_STALE, false)
@@ -458,8 +459,15 @@ fun SettingsScreen(
                 )
                 SettingsEditItem(
                     title = stringResource(R.string.title_pref_domestic_dns),
+                    enabled = !networkDns,
                     value = domesticDns,
                     onValueChanged = { domesticDns = it }
+                )
+                SettingsSwitchItem(
+                    title = stringResource(R.string.title_pref_network_dns),
+                    summary = stringResource(R.string.summary_pref_network_dns),
+                    checked = networkDns,
+                    onCheckedChange = { networkDns = it }
                 )
                 SettingsSwitchItem(
                     title = stringResource(R.string.title_dns_parallel_query),
