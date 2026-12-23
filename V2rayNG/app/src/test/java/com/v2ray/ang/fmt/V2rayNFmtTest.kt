@@ -1,38 +1,12 @@
 package com.v2ray.ang.fmt
 
-import android.util.Base64
 import com.v2ray.ang.enums.EConfigType
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.MockedStatic
-import org.mockito.Mockito
-import org.mockito.Mockito.mockStatic
 import java.util.Base64 as JavaBase64
 
 class V2rayNFmtTest {
-    private lateinit var mockBase64: MockedStatic<Base64>
-
-    @BeforeEach
-    fun setUp() {
-        // Base64 alphabet handling is not under test: decode both alphabets directly so every
-        // payload reaches V2rayNShareItem parsing.
-        mockBase64 = mockStatic(Base64::class.java)
-        mockBase64.`when`<ByteArray> {
-            Base64.decode(Mockito.anyString(), Mockito.anyInt())
-        }.thenAnswer { invocation ->
-            val input = (invocation.arguments[0] as String).replace('+', '-').replace('/', '_')
-            JavaBase64.getUrlDecoder().decode(input)
-        }
-    }
-
-    @AfterEach
-    fun tearDown() {
-        mockBase64.close()
-    }
-
     /** Builds a line in the format v2rayN exports: base64url JSON without padding. */
     private fun shareLine(json: String): String =
         "v2rayn://item/" + JavaBase64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray())

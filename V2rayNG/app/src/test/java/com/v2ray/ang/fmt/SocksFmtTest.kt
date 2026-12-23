@@ -1,56 +1,14 @@
 package com.v2ray.ang.fmt
 
-import android.util.Base64
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.mockito.MockedStatic
-import org.mockito.Mockito
-import org.mockito.Mockito.mockStatic
-import java.util.Base64 as JavaBase64
 
 class SocksFmtTest {
-
-    private lateinit var mockBase64: MockedStatic<Base64>
-
-    @BeforeEach
-    fun setUp() {
-        mockBase64 = mockStatic(Base64::class.java)
-        mockBase64.`when`<ByteArray> {
-            Base64.decode(Mockito.anyString(), Mockito.anyInt())
-        }.thenAnswer { invocation ->
-            val input = (invocation.arguments[0] as String).replace('+', '-').replace('/', '_')
-            JavaBase64.getUrlDecoder().decode(input)
-        }
-        mockBase64.`when`<String> {
-            Base64.encodeToString(Mockito.any(), Mockito.anyInt())
-        }.thenAnswer { invocation ->
-            val input = invocation.arguments[0] as ByteArray
-            val flags = invocation.arguments[1] as Int
-            val encoder = if ((flags and Base64.URL_SAFE) != 0) {
-                JavaBase64.getUrlEncoder()
-            } else {
-                JavaBase64.getEncoder()
-            }
-            val result = encoder.encodeToString(input)
-            if ((flags and Base64.NO_WRAP) != 0) {
-                result.replace("\r", "").replace("\n", "")
-            } else {
-                result
-            }
-        }
-    }
-
-    @AfterEach
-    fun tearDown() {
-        mockBase64.close()
-    }
 
     @Test
     fun parseValidSocksWithCredentials() {

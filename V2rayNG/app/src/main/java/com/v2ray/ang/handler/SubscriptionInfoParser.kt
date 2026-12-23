@@ -1,7 +1,7 @@
 package com.v2ray.ang.handler
 
 import com.v2ray.ang.dto.entities.SubscriptionUsageInfo
-import com.v2ray.ang.util.Utils
+import com.v2ray.ang.util.Base64Util
 import java.net.URI
 import java.net.URLDecoder
 import java.util.Locale
@@ -39,7 +39,7 @@ object SubscriptionInfoParser {
         profileTitle: String?,
         supportUrl: String?,
         webPageUrl: String?,
-        decodeBase64: (String) -> String = Utils::decode,
+        decodeBase64: (String) -> String = Base64Util::decode,
     ): SubscriptionUsageInfo? {
         val fields = parseUserInfoFields(userInfo)
         val title = decodeTitle(profileTitle, decodeBase64)

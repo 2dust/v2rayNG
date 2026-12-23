@@ -4,6 +4,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.idnHost
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.Utils
 import java.net.URI
 
@@ -29,7 +30,7 @@ object SocksFmt : FmtBase() {
             val result = if (uri.userInfo.contains(":")) {
                 uri.userInfo.split(":", limit = 2)
             } else {
-                Utils.decode(uri.userInfo).split(":", limit = 2)
+                Base64Util.decode(uri.userInfo).split(":", limit = 2)
             }
             if (result.count() == 2) {
                 config.username = result.first()
@@ -53,6 +54,6 @@ object SocksFmt : FmtBase() {
             else
                 ":"
 
-        return toUri(config, Utils.encode(pw, true), null)
+        return toUri(config, Base64Util.encode(pw, true), null)
     }
 }

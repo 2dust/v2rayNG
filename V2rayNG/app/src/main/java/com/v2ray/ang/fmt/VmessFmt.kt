@@ -8,6 +8,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.idnHost
 import com.v2ray.ang.extension.nullIfBlank
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -28,7 +29,7 @@ object VmessFmt : FmtBase() {
         val config = ProfileItem.create(EConfigType.VMESS)
 
         var result = str.replace(EConfigType.VMESS.protocolScheme, "")
-        result = Utils.decode(result)
+        result = Base64Util.decode(result)
         if (TextUtils.isEmpty(result)) {
             LogUtil.w(AppConfig.TAG, "Toast decoding failed")
             return null
@@ -147,7 +148,7 @@ object VmessFmt : FmtBase() {
         vmessQRCode.pcs = config.pinnedCA256.orEmpty()
 
         val json = JsonUtil.toJson(vmessQRCode)
-        return Utils.encode(json)
+        return Base64Util.encode(json)
     }
 
     /**
