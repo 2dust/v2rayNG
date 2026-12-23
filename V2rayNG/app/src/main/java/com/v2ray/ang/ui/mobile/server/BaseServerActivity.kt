@@ -36,7 +36,6 @@ import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
-import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -57,12 +56,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
     protected abstract val serverConfigType: EConfigType
     protected val viewModel: ServerViewModel by viewModels()
 
-    protected val editGuid by lazy { intent.getStringExtra("guid").orEmpty() }
-    protected val isRunning by lazy {
-        intent.getBooleanExtra("isRunning", false)
-                && editGuid.isNotEmpty()
-                && editGuid == MmkvManager.getSelectServer()
-    }
+    protected val editGuid get() = viewModel.editGuid
     protected val subscriptionId by lazy { intent.getStringExtra("subscriptionId") }
 
     protected lateinit var initialConfig: ProfileItem
@@ -400,7 +394,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
     protected fun saveServer(state: ServerUiState): Boolean {
         return viewModel.saveServer(
             editGuid = editGuid,
-            isRunning = isRunning,
+            isRunning = viewModel.isActive,
             subscriptionId = subscriptionId,
             state = state,
             initialConfig = initialConfig,
@@ -417,7 +411,8 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         onSaveClick: () -> Unit,
         content: @Composable ColumnScope.() -> Unit
     ) {
-        var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+        val showDelete = viewModel.canDelete
+        var showDeleteDialog by rememberSaveable(showDelete) { mutableStateOf(false) }
         val scrollState = rememberScrollState()
         val focus = rememberEditorFocus()
         Scaffold(
@@ -432,7 +427,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                         }
                     },
                     actions = {
-                        if (editGuid.isNotEmpty() && !isRunning) {
+                        if (showDelete) {
                             IconButton(onClick = { showDeleteDialog = true }, modifier = focus.target()) {
                                 Icon(
                                     painterResource(R.drawable.ic_delete_24dp),
@@ -465,22 +460,16 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 NavigationBarsSpacer()
             }
         }
-        if (showDeleteDialog) {
+        if (showDelete && showDeleteDialog) {
             DeleteConfirmDialog(
                 message = stringResource(R.string.confirm_delete_profile),
                 itemName = initialConfig.remarks,
                 onConfirm = {
                     showDeleteDialog = false
-                    deleteServer(editGuid)
+                    viewModel.deleteServer { finishDeleted(it) }
                 },
                 onDismiss = { showDeleteDialog = false }
             )
-        }
-    }
-
-    private fun deleteServer(guid: String) {
-        viewModel.deleteServer(guid) { deletedGuid ->
-            finishDeleted(deletedGuid)
         }
     }
 }

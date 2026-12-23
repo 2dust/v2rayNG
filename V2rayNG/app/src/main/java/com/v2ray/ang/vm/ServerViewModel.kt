@@ -1,15 +1,27 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.server.ServerUiState
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -18,7 +30,38 @@ import kotlinx.coroutines.withContext
  * Shared ViewModel for all Server/Profile editing UIs under com.v2ray.ang.ui.mobile.server.
  * Encapsulates server configuration loading, validation, saving, deletion, and CA256 cert fetching.
  */
-class ServerViewModel(application: Application) : BaseViewModel(application) {
+class ServerViewModel(application: Application, savedStateHandle: SavedStateHandle) : BaseViewModel(application) {
+
+    val editGuid = savedStateHandle.get<String>("guid").orEmpty()
+    private var serviceRunning by mutableStateOf(savedStateHandle.get<Boolean>("isRunning") ?: false)
+    private var selectedGuid by mutableStateOf(editGuid)
+    val isActive: Boolean get() = editGuid.isNotEmpty() && serviceRunning && editGuid == selectedGuid
+    val canDelete: Boolean get() = editGuid.isNotEmpty() && !isActive
+
+    // The service can start or stop from Quick Settings while the editor is open.
+    private val serviceReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            when (intent.getIntExtra("key", 0)) {
+                AppConfig.MSG_STATE_RUNNING, AppConfig.MSG_STATE_START_SUCCESS -> serviceRunning = true
+                AppConfig.MSG_STATE_NOT_RUNNING, AppConfig.MSG_STATE_START_FAILURE, AppConfig.MSG_STATE_STOP_SUCCESS -> serviceRunning = false
+            }
+        }
+    }
+
+    init {
+        if (editGuid.isNotEmpty()) {
+            viewModelScope.launch {
+                selectedGuid = withContext(Dispatchers.IO) { MmkvManager.getSelectServer().orEmpty() }
+            }
+            ContextCompat.registerReceiver(app, serviceReceiver, IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY), Utils.receiverFlags())
+            MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
+        }
+    }
+
+    override fun onCleared() {
+        if (editGuid.isNotEmpty()) app.unregisterReceiver(serviceReceiver)
+        super.onCleared()
+    }
 
     fun loadConfig(editGuid: String, serverConfigType: EConfigType): ProfileItem {
         val existingConfig = MmkvManager.decodeServerConfig(editGuid)
@@ -93,14 +136,16 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         return true
     }
 
-    fun deleteServer(guid: String, onDeleted: (String) -> Unit): Boolean {
-        if (guid.isEmpty() || guid == MmkvManager.getSelectServer()) {
-            toast(R.string.toast_action_not_allowed)
-            return false
+    fun deleteServer(onDeleted: (String) -> Unit) {
+        if (editGuid.isEmpty()) return
+        viewModelScope.launch {
+            val deleted = withContext(Dispatchers.IO) {
+                if (serviceRunning && editGuid == MmkvManager.getSelectServer()) return@withContext false
+                MmkvManager.removeServer(editGuid)
+                true
+            }
+            if (deleted) onDeleted(editGuid) else toast(R.string.toast_action_not_allowed)
         }
-        MmkvManager.removeServer(guid)
-        onDeleted(guid)
-        return true
     }
 
     fun fetchCertificateFingerprint(temp: ProfileItem, state: ServerUiState) {

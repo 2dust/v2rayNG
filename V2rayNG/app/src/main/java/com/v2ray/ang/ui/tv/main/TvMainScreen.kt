@@ -182,7 +182,7 @@ internal fun TvMainScreen(
 
     TvMainDialogs(
         shareQRCodeBitmap = uiState.shareQRCodeBitmap,
-        selectedGuid = uiState.selectedGuid,
+        activeGuid = uiState.activeGuid,
         onAction = onAction,
         onEdit = ::openEditor,
         onRestoreFocus = { focusToRestore = it }

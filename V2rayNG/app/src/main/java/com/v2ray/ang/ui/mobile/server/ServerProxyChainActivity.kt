@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.mobile.server
 
 import android.os.Bundle
+import androidx.activity.viewModels
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -54,18 +55,16 @@ import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.ServerSelectListDialog
 import com.v2ray.ang.ui.mobile.compose.reorderableDragHandle
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
+import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishDeleted
+import com.v2ray.ang.vm.ServerViewModel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import java.util.UUID
 
 class ServerProxyChainActivity : BaseComponentActivity() {
 
-    private val editGuid by lazy { intent.getStringExtra("guid").orEmpty() }
-    private val isRunning by lazy {
-        intent.getBooleanExtra("isRunning", false)
-                && editGuid.isNotEmpty()
-                && editGuid == MmkvManager.getSelectServer()
-    }
+    private val viewModel: ServerViewModel by viewModels()
+    private val editGuid get() = viewModel.editGuid
     private val subscriptionId by lazy { intent.getStringExtra("subscriptionId") }
 
     private lateinit var allRemarks: List<String>
@@ -91,14 +90,13 @@ class ServerProxyChainActivity : BaseComponentActivity() {
     @Composable
     override fun ScreenContent() {
         ProxyChainScreen(
-            editGuid = editGuid,
-            isRunning = isRunning,
+            showDelete = viewModel.canDelete,
             initialRemarks = initialRemarks,
             initialMembers = initialMembers,
             allRemarks = allRemarks,
             onBackClick = { finish() },
             onSave = { remarks, members -> saveServer(remarks, members) },
-            onDelete = { deleteServer() }
+            onDelete = { viewModel.deleteServer { finishDeleted(it) } }
         )
     }
 
@@ -166,27 +164,8 @@ class ServerProxyChainActivity : BaseComponentActivity() {
         ProfileEditorResult.run {
             finishSaved(
                 guid = savedGuid,
-                restartService = isRunning
+                restartService = viewModel.isActive
             )
-        }
-
-        return true
-    }
-
-    private fun deleteServer(): Boolean {
-        if (editGuid.isEmpty()) {
-            return false
-        }
-
-        if (editGuid == MmkvManager.getSelectServer()) {
-            toast(R.string.toast_action_not_allowed)
-            return false
-        }
-
-        MmkvManager.removeServer(editGuid)
-
-        ProfileEditorResult.run {
-            finishDeleted(editGuid)
         }
 
         return true
@@ -195,8 +174,7 @@ class ServerProxyChainActivity : BaseComponentActivity() {
 
 @Composable
 fun ProxyChainScreen(
-    editGuid: String,
-    isRunning: Boolean,
+    showDelete: Boolean,
     initialRemarks: String,
     initialMembers: List<String>,
     allRemarks: List<String>,
@@ -208,10 +186,9 @@ fun ProxyChainScreen(
     var isRemarksError by rememberSaveable { mutableStateOf(false) }
     var members by rememberSaveable { mutableStateOf(initialMembers) }
     var memberKeys by rememberSaveable { mutableStateOf(List(initialMembers.size) { UUID.randomUUID().toString() }) }
-    var showProfileDeleteConfirm by rememberSaveable { mutableStateOf(false) }
+    var showProfileDeleteConfirm by rememberSaveable(showDelete) { mutableStateOf(false) }
     var memberToDeleteKey by rememberSaveable { mutableStateOf<String?>(null) }
     var editingMemberKey by rememberSaveable { mutableStateOf<String?>(null) }
-    val showDelete = editGuid.isNotEmpty() && !isRunning
 
     val lazyListState = rememberLazyListState()
     val reorderableState = rememberReorderableLazyListState(lazyListState) { from, to ->
@@ -370,7 +347,7 @@ fun ProxyChainScreen(
         }
     }
 
-    if (showProfileDeleteConfirm) {
+    if (showDelete && showProfileDeleteConfirm) {
         DeleteConfirmDialog(
             message = stringResource(R.string.confirm_delete_profile),
             itemName = initialRemarks,
