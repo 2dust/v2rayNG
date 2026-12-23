@@ -63,7 +63,6 @@ More in our [wiki](https://github.com/2dust/v2rayNG/wiki)
 
 ---
 
-
 ## GPG Verification / GPG 签名校验
 
 Release files are signed with GPG to verify authenticity and integrity, helping prevent mirror, ISP, or CDN hijacking.
