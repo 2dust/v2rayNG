@@ -475,6 +475,7 @@
     <string name="title_policy_group_fallback">备用出站 (outbound，可选)</string>
 
     <string name="server_proxy_chain_members">代理链成员</string>
+    <string name="tv_add_chain_member">添加代理链成员</string>
     <string name="server_proxy_chain_pick_members">点此选择成员</string>
     <string name="server_proxy_chain_member_unselected">请选择成员</string>
     <string name="server_proxy_chain_members_unselected">请为链路中的每一行选择成员</string>

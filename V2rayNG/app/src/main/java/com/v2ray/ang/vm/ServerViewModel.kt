@@ -7,6 +7,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
@@ -120,6 +121,15 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             ProfileSaved(persistServer(guid, subscriptionId, config))
         }
         return null
+    }
+
+    internal fun policyFallbacks(): List<String> {
+        val profiles = MmkvManager.decodeAllServerList().asSequence().mapNotNull(MmkvManager::decodeServerConfig)
+            .filter { it.remarks.isNotBlank() && it.remarks == it.remarks.trim() }
+            .distinctBy { it.remarks }
+            .filterNot { it.configType.isComplexType() }
+            .map { it.remarks }
+        return (AppConfig.BUILTIN_OUTBOUND_TAGS + profiles).filter { it != AppConfig.TAG_PROXY }
     }
 
     internal fun saveGroup(guid: String, profile: ProfileItem) = writeProfile("save", guid) {
