@@ -22,6 +22,10 @@ enum class BalancerStrategyType(
     LEAST_PING("leastPing", "", requiresObservatory = true); // default / else
 
     companion object {
+        // Older v2rayN imports stored Xray strategy names instead of the app's numeric values.
+        internal fun normalizeStoredValue(value: String?): String? =
+            entries.firstOrNull { it.policyGroupType == value }?.policyGroupTypeValue ?: value
+
         fun from(policyGroupType: String?): BalancerStrategyType =
             entries.firstOrNull { it.policyGroupTypeValue == policyGroupType } ?: LEAST_PING
     }
