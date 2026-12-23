@@ -29,6 +29,7 @@ object V2rayNFmt : FmtBase() {
         return entries.mapNotNull { (item, profile) ->
             val proto = item.ProtoExtraObj
             val isSelfSub = proto?.SubChildItems == "self"
+            profile.subscriptionId = subId
             profile.policyGroupSubscriptionId = if (isSelfSub) subId else null
 
             val childIds = proto?.ChildItems?.takeIf { it.isNotNullEmpty() }?.split(",").orEmpty()
