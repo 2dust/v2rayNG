@@ -70,6 +70,7 @@ internal fun TvSettingsRows.TvSettingsForm(
     var hevTunLogLevel by rememberMmkvString(AppConfig.PREF_HEV_TUNNEL_LOGLEVEL, AppConfig.DEFAULT_HEV_TUNNEL_LOGLEVEL)
     var hevTunRwTimeout by rememberMmkvString(AppConfig.PREF_HEV_TUNNEL_RW_TIMEOUT, "")
     var useHevTun by rememberMmkvBool(AppConfig.PREF_USE_HEV_TUNNEL, true)
+    var tunBlockUnidentifiedApps by rememberMmkvBool(AppConfig.PREF_TUN_BLOCK_UNIDENTIFIED_APPS, true)
 
     var enableLocalProxy by rememberMmkvBool(AppConfig.PREF_ENABLE_LOCAL_PROXY, true)
     var socksPort by rememberMmkvString(AppConfig.PREF_SOCKS_PORT, "")
@@ -112,6 +113,9 @@ internal fun TvSettingsRows.TvSettingsForm(
     val hevTunEnabled = isVpn && useHevTun
     val localProxyForced = hevTunEnabled
     val effectiveLocalProxy = enableLocalProxy || localProxyForced
+    // Same requirements as SettingsManager.canUseProcessRouting() in the VPN mode.
+    val tunAppGuardSupported = isVpn && !useHevTun && routeOnlyEnabled
+            && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
     val muxXudpConcurrencyInt = muxXudpConcurrency.toIntOrNull() ?: AppConfig.DEFAULT_MUX_XUDP_CONCURRENCY.toInt()
 
     val dynamicColorSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -301,6 +305,13 @@ internal fun TvSettingsRows.TvSettingsForm(
             enabled = hevTunEnabled,
             keyboardNumber = true,
             onValueChanged = { hevTunRwTimeout = it }
+        )
+        SwitchRow(
+            title = stringResource(R.string.title_pref_tun_block_unidentified_apps),
+            summary = stringResource(R.string.summary_pref_tun_block_unidentified_apps),
+            checked = tunBlockUnidentifiedApps,
+            enabled = tunAppGuardSupported,
+            onCheckedChange = { tunBlockUnidentifiedApps = it }
         )
     }
 

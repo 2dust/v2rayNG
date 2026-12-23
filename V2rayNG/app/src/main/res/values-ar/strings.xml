@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">عند التمكين، سيستخدم TUN ‏hev-socks5-tunnel؛ وإلا فسيستخدم xray-core.</string>
     <string name="title_pref_hev_tunnel_loglevel">مستوى سجل Hev TUN</string>
     <string name="title_pref_hev_tunnel_rw_timeout">مهلة القراءة/الكتابة لـ Hev TUN (بالثواني؛ القيم الافتراضية لـ TCP/UDP: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">منع التطبيقات خارج VPN من استخدام النفق</string>
+    <string name="summary_pref_tun_block_unidentified_apps">يمنع التطبيقات المستثناة من VPN من إرسال حركة المرور عبر واجهة النفق، لأن ذلك يكشف عنوان IP للخادم. يعمل فقط مع Xray TUN وتمكين routeOnly وعلى Android 10+. عطّله إذا كان تطبيق لمشاركة الاتصال يوجّه أجهزة أخرى إلى النفق.</string>
     <string name="title_mode_settings">إعدادات الوضع</string>
     <string name="title_root_mode_enabled">تمكين وضع Root (لمستخدمي Root)</string>
     <string name="summary_root_mode_enabled">استخدام صلاحيات Root للوكيل الشفاف منخفض المستوى. يدير وضع Root حركة مرور الشبكة مباشرةً بدلاً من استخدام خدمة VPN في Android. أثناء تفعيله، لا يعمل الوضع العادي ولا توجيه التطبيقات ولا إعدادات VPN المرتبطة.</string>

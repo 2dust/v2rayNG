@@ -340,6 +340,8 @@
     <string name="summary_pref_use_hev_tunnel">اگر فعال باشد، تونل VPN از hev-socks5-tunnel استفاده می‌کند؛ در غیر این صورت از xray-core استفاده خواهد شد.</string>
     <string name="title_pref_hev_tunnel_loglevel">سطح گزارش‌های Hev TUN</string>
     <string name="title_pref_hev_tunnel_rw_timeout">مهلت خواندن/نوشتن Hev TUN (ثانیه؛ پیش‌فرض TCP/UDP: 300/60)</string>
+    <string name="title_pref_tun_block_unidentified_apps">مسدود کردن برنامه‌های خارج از VPN در تونل</string>
+    <string name="summary_pref_tun_block_unidentified_apps">از ارسال ترافیک برنامه‌هایی که از VPN مستثنا شده‌اند از طریق رابط تونل جلوگیری می‌کند؛ این ترافیک نشانی IP سرور را فاش می‌کند. فقط با Xray TUN، فعال بودن routeOnly و Android 10+ کار می‌کند. اگر یک برنامهٔ اشتراک‌گذاری اینترنت دستگاه‌های دیگر را به تونل هدایت می‌کند، آن را خاموش کنید.</string>
     <string name="title_mode_settings">تنظیمات حالت</string>
     <string name="title_root_mode_enabled">فعال‌سازی حالت Root (کاربران Root)</string>
     <string name="summary_root_mode_enabled">برای پروکسی شفاف سطح پایین از دسترسی Root استفاده می‌کند. حالت Root به‌جای سرویس VPN در Android، ترافیک شبکه را مستقیماً مدیریت می‌کند. هنگام فعال بودن این حالت، حالت عادی، مسیریابی جداگانهٔ برنامه‌ها و تنظیمات مرتبط با VPN اعمال نمی‌شوند.</string>
