@@ -22,7 +22,7 @@ camerax = "1.6.2"
 composeBom = "2026.12.00"
 tvMaterial = "1.1.0"
 reorderable = "3.1.0"
-coil = "3.6.3"
+coil = "3.7.0"
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
