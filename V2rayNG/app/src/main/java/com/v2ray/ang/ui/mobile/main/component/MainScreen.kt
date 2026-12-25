@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -59,6 +60,7 @@ fun MainScreen(
 
     val isDarkTheme = LocalDarkTheme.current
     val drawerState = rememberDrawerState(DrawerValue.Closed)
+    var drawerWidthPx by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
@@ -150,9 +152,11 @@ fun MainScreen(
 
     ModalNavigationDrawer(
         drawerState = drawerState,
+        scrimColor = Color.Unspecified,
         drawerContent = {
             MainDrawerContent(
                 drawerState = drawerState,
+                modifier = Modifier.onSizeChanged { drawerWidthPx = it.width },
                 onNavigate = { route ->
                     scope.launch { drawerState.close() }
                     onNavigate(route)
@@ -271,5 +275,6 @@ fun MainScreen(
                 )
             }
         }
+        MainDrawerScrim(drawerState, drawerWidthPx) { scope.launch { drawerState.close() } }
     }
 }
