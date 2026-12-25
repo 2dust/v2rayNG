@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Shared ViewModel for regular outbound profiles.
+ * Shared ViewModel for outbound profiles.
  * Encapsulates server configuration loading, validation, saving, deletion, and CA256 cert fetching.
  */
 class ServerViewModel(application: Application) : BaseViewModel(application) {
@@ -120,6 +120,36 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             ProfileSaved(persistServer(guid, subscriptionId, config))
         }
         return null
+    }
+
+    internal fun saveGroup(guid: String, profile: ProfileItem) = writeProfile("save", guid) {
+        if (profile.configType == EConfigType.PROXYCHAIN && !validateChain(guid, profile)) return@writeProfile null
+        val savedGuid = when {
+            guid.isEmpty() -> MmkvManager.encodeServerConfig(guid, profile)
+            MmkvManager.updateServerConfig(guid, profile) -> guid
+            else -> {
+                toastError(R.string.toast_server_not_found_in_group)
+                return@writeProfile null
+            }
+        }
+        toastSuccess(R.string.toast_success)
+        ProfileSaved(savedGuid)
+    }
+
+    private fun validateChain(guid: String, profile: ProfileItem): Boolean {
+        val members = profile.proxyChainProfileList.orEmpty()
+        if (members.any(String::isBlank)) {
+            toast(R.string.server_proxy_chain_members_unselected)
+            return false
+        }
+        if (members.size < 2) {
+            toast(R.string.server_proxy_chain_members_insufficient)
+            return false
+        }
+        val invalid = members - MmkvManager.proxyChainMemberRemarks(guid, profile)
+        if (invalid.isEmpty()) return true
+        toast(getString(R.string.server_proxy_chain_members_invalid, invalid.joinToString(", ")))
+        return false
     }
 
     internal fun deleteOutbound(guid: String) = writeProfile("delete", guid) {
