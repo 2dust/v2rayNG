@@ -63,13 +63,18 @@
       "tag": "direct"
     },
     {
-      "protocol": "blackhole",
-      "tag": "block",
+      "protocol": "freedom",
       "settings": {
-        "response": {
-          "type": "http"
-        }
-      }
+        "firewall": [
+          {
+            "action": "block",
+            "reply": {
+              "type": "http"
+            }
+          }
+        ]
+      },
+      "tag": "block"
     }
   ],
   "routing": {

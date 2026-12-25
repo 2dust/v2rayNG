@@ -101,7 +101,24 @@ data class V2rayConfig(
             var mtu: Int? = null,
             var remoteDNS: List<String>? = null,
             var multiplex: MuxBean? = null,
+            /*Freedom*/
+            var firewall: List<FreedomFirewallBean>? = null,
         ) {
+            data class FreedomFirewallBean(
+                var action: String? = null,
+                var network: Any? = null,
+                var port: Any? = null,
+                var ip: List<String>? = null,
+                var delay: Any? = null,
+                var logLevel: String? = null,
+                var reply: ReplyBean? = null,
+            ) {
+                data class ReplyBean(
+                    var type: String = "none",
+                    var customResponseData: String? = null,
+                )
+            }
+
             data class WireGuardBean(
                 var publicKey: String = "",
                 var preSharedKey: String? = null,
