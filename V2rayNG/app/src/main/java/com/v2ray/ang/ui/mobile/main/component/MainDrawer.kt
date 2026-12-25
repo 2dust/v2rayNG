@@ -32,7 +32,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
@@ -149,14 +151,23 @@ fun MainDrawerContent(
             }
             drawerItems.forEachIndexed { index, item ->
                 if (index == primaryDrawerItems.size) AppDivider()
+                val label = stringResource(item.labelRes)
+                val navigate = { onNavigate(item) }
                 NavigationDrawerItem(
-                    label = { Text(stringResource(item.labelRes)) },
+                    label = { Text(label) },
                     selected = false,
-                    onClick = { onNavigate(item) },
+                    onClick = navigate,
                     icon = { Icon(painterResource(item.iconRes), contentDescription = null) },
                     modifier = Modifier
                         .padding(NavigationDrawerItemDefaults.ItemPadding)
-                        .semantics { role = Role.Button }
+                        .clearAndSetSemantics {
+                            contentDescription = label
+                            role = Role.Button
+                            onClick {
+                                navigate()
+                                true
+                            }
+                        }
                 )
             }
         }
