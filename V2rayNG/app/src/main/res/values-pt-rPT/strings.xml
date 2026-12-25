@@ -207,11 +207,13 @@
     <string name="summary_pref_auto_sort_after_test">Os resultados do teste podem não ser precisos;</string>
 
     <string name="title_mux_settings">Definições de Mux</string>
-    <string name="title_pref_mux_enabled">Ativar Mux</string>
-    <string name="summary_pref_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo a forma de lidar com TCP, UDP e QUIC</string>
-    <string name="title_pref_mux_concurrency">Ligações TCP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">Ligações XUDP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
+    <string name="server_lab_mux_enabled">Ativar Mux</string>
+    <string name="server_lab_summary_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo a forma de lidar com TCP, UDP e QUIC</string>
+    <string name="server_lab_mux_max_inner_conns">Ligações TCP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_max_reuse_times">Vezes máximas de reutilização TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Ligações XUDP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Vezes máximas de reutilização XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Tratamento do QUIC no túnel mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>

@@ -213,7 +213,7 @@
 
     <string name="title_mux_settings">Mux Settings</string>
     <string name="server_lab_mux_enabled">Enable Mux</string>
-
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
     <string name="server_lab_mux_max_inner_conns">TCP max inner connections</string>
     <string name="server_lab_mux_max_reuse_times">TCP max reuse times</string>
     <string name="server_lab_mux_xudp_max_inner_conns">XUDP max inner connections</string>
@@ -608,5 +608,4 @@
     <string name="action_more">More</string>
     <string name="action_clear">Clear</string>
     <string name="connection_connected_tv">Connected</string>
-    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
 </resources>

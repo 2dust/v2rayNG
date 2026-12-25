@@ -191,11 +191,13 @@
     <string name="title_pref_auto_sort_after_test">له ازموینې وروسته اتوماتيک ترتیبول</string>
     <string name="summary_pref_auto_sort_after_test">د ازموینې پایلې ښايي دقیقې نه وي؛</string>
     <string name="title_mux_settings">د Mux تنظیمات</string>
-    <string name="title_pref_mux_enabled">Mux فعالول</string>
-    <string name="summary_pref_mux_enabled">ګړندی دی، خو ښايي اتصال بې ثباته کړي\nلاندې وټاکئ چې TCP، UDP او QUIC څنګه اداره شي</string>
-    <string name="title_pref_mux_concurrency">TCP اتصالونه (له -1 تر 1024 پورې)</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP اتصالونه (له -1 تر 1024 پورې)</string>
-    <string name="title_pref_mux_xudp_quic">په mux تونل کې د QUIC اداره کول</string>
+    <string name="server_lab_mux_enabled">Mux فعالول</string>
+    <string name="server_lab_summary_mux_enabled">ګړندی دی، خو ښايي اتصال بې ثباته کړي\nلاندې وټاکئ چې TCP، UDP او QUIC څنګه اداره شي</string>
+    <string name="server_lab_mux_max_inner_conns">TCP اتصالونه (له -1 تر 1024 پورې)</string>
+    <string name="server_lab_mux_max_reuse_times">د TCP د بیا کارولو اعظمي ځلې</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP اتصالونه (له -1 تر 1024 پورې)</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">د XUDP د بیا کارولو اعظمي ځلې</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">په mux تونل کې د QUIC اداره کول</string>
     <string-array name="mux_xudp_quic_entries">
         <item>ردول</item>
         <item>اجازه ورکول</item>
@@ -357,6 +359,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">د قاعدو ټولګه له QR کوډ څخه واردول</string>
     <string name="routing_settings_export_rulesets_to_clipboard">د قاعدو ټولګه کلیپ بورډ ته صادرول</string>
     <string name="routing_settings_locked">تړل شوې؛ د مخکې ټاکل شوو قاعدو د واردولو پر مهال دا قاعده وساتئ</string>
+    <string name="routing_settings_enable_rule">قاعده فعالول</string>
     <string name="routing_settings_process">پروسه (د پکیج نوم — یوازې هغه وخت ملاتړ کېږي چې Xray TUN کارول کېږي، routeOnly فعال وي، او Android 10+ وي)</string>
     <string name="routing_settings_process_select">د پکیج نوم ټاکل</string>
     <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
