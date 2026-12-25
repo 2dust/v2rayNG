@@ -236,16 +236,12 @@ object MmkvManager {
      * @return The list of all server GUIDs.
      */
     fun decodeAllServerList(): MutableList<String> =
-        profileGroupOrder().flatMapTo(mutableListOf(), ::decodeServerList)
-
-    private fun profileGroupOrder(): List<String> = decodeSubsList().apply {
-        if (DEFAULT_SUBSCRIPTION_ID !in this) add(0, DEFAULT_SUBSCRIPTION_ID)
-    }
+        decodeSubsList(includeDefault = true).flatMapTo(mutableListOf(), ::decodeServerList)
 
     /** Resolve the first exact match as the core will see it after saving the draft. */
     internal fun proxyChainMemberRemarks(editGuid: String, draft: ProfileItem): List<String> {
         val target = getSubscriptionId(draft.subscriptionId)
-        return profileGroupOrder().asSequence().flatMap { group ->
+        return decodeSubsList(includeDefault = true).asSequence().flatMap { group ->
             val ids = decodeServerList(group)
             // A new chain is prepended within its subscription; an edit retains its position.
             if (editGuid.isEmpty() && group == target) ids.add(0, editGuid)
@@ -280,10 +276,6 @@ object MmkvManager {
     }
 
 
-    private fun persistServerConfig(guid: String, config: ProfileItem) {
-        requireStorageWrite(profileFullStorage.encode(guid, JsonUtil.toJson(config)), "Failed to save profile payload")
-    }
-
     /** A subscription refresh may replace an open editor's profile with a new GUID. */
     internal fun updateServerConfig(guid: String, config: ProfileItem): Boolean = withProfileIndexLock {
         if (guid !in decodeServerList(config.subscriptionId)) {
@@ -292,7 +284,7 @@ object MmkvManager {
             config.subscriptionId = decodeSubsList().firstOrNull { guid in decodeServerList(it) }
                 ?: return@withProfileIndexLock false
         }
-        persistServerConfig(guid, config)
+        requireStorageWrite(profileFullStorage.encode(guid, JsonUtil.toJson(config)), "Failed to save profile payload")
         true
     }
 
@@ -306,7 +298,10 @@ object MmkvManager {
     fun encodeServerConfig(guid: String, config: ProfileItem): String {
         val key = guid.ifBlank { Utils.getUuid() }
         withProfileIndexLock {
-            persistServerConfig(key, config)
+            requireStorageWrite(
+                profileFullStorage.encode(key, JsonUtil.toJson(config)),
+                "Failed to save profile payload",
+            )
 
             // Use default subscription for servers without subscription
             val subId = getSubscriptionId(config.subscriptionId)
@@ -748,16 +743,19 @@ object MmkvManager {
     /**
      * Decodes the subscription list.
      *
+     * @param includeDefault Include ungrouped servers first if Default has no stored position.
      * @return The list of subscription IDs.
      */
-    fun decodeSubsList(): MutableList<String> {
+    fun decodeSubsList(includeDefault: Boolean = false): MutableList<String> {
         val json = mainStorage.decodeString(KEY_SUB_IDS)
-        return if (json.isNullOrBlank()) {
+        val ids = if (json.isNullOrBlank()) {
             mutableListOf()
         } else {
             // Keep the first occurrence so a damaged index cannot produce duplicate Compose keys.
             JsonUtil.fromJsonSafe(json, Array<String>::class.java)?.distinct()?.toMutableList() ?: mutableListOf()
         }
+        if (includeDefault && DEFAULT_SUBSCRIPTION_ID !in ids) ids.add(0, DEFAULT_SUBSCRIPTION_ID)
+        return ids
     }
 
     //endregion
