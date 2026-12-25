@@ -33,7 +33,8 @@ import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.handler.SettingsManager
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.helper.FileChooserHelper
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.InputDialog
@@ -51,9 +52,14 @@ enum class BackupLocation(@StringRes val labelRes: Int) {
     WebDav(R.string.backup_location_webdav)
 }
 
-class BackupActivity : HelperBaseComponentActivity() {
+class BackupActivity : BaseComponentActivity() {
 
     private val viewModel: BackupViewModel by viewModels()
+    private val files = FileChooserHelper(
+        this,
+        onFileSelected = { viewModel.restoreFromUri(cacheDir, it) },
+        onDocumentCreated = { viewModel.exportBackupToUri(cacheDir, getString(R.string.app_name), it) }
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -87,14 +93,14 @@ class BackupActivity : HelperBaseComponentActivity() {
             webDavConfigState = viewModel.webDavConfig,
             onBackupOptionSelected = { location ->
                 when (location) {
-                    BackupLocation.Local -> backupViaLocal()
+                    BackupLocation.Local -> files.createDocument(viewModel.generateBackupFileName(getString(R.string.app_name)))
                     BackupLocation.WebDav -> viewModel.backupViaWebDav(cacheDir, getString(R.string.app_name))
                 }
             },
             onShareClick = { viewModel.shareBackup(cacheDir, getString(R.string.app_name)) },
             onRestoreOptionSelected = { location ->
                 when (location) {
-                    BackupLocation.Local -> restoreViaLocal()
+                    BackupLocation.Local -> files.launch()
                     BackupLocation.WebDav -> viewModel.restoreViaWebDav(cacheDir)
                 }
             },
@@ -120,25 +126,6 @@ class BackupActivity : HelperBaseComponentActivity() {
                 getString(R.string.title_configuration_share)
             )
         )
-    }
-
-    private fun backupViaLocal() {
-        val appName = getString(R.string.app_name)
-        val defaultFileName = viewModel.generateBackupFileName(appName)
-
-        launchCreateDocument(defaultFileName) { uri ->
-            if (uri != null) {
-                viewModel.exportBackupToUri(cacheDir, appName, uri)
-            }
-        }
-    }
-
-    private fun restoreViaLocal() {
-        launchFileChooser { uri ->
-            if (uri != null) {
-                viewModel.restoreFromUri(cacheDir, uri)
-            }
-        }
     }
 }
 
