@@ -470,6 +470,7 @@
     <string name="title_policy_group_fallback">Saída de fallback (opcional)</string>
 
     <string name="server_proxy_chain_members">Membros da cadeia de proxy</string>
+    <string name="tv_add_chain_member">Adicionar membro à cadeia de proxy</string>
     <string name="server_proxy_chain_pick_members">Toque aqui para escolher um membro</string>
     <string name="server_proxy_chain_member_unselected">Selecione um membro</string>
     <string name="server_proxy_chain_members_unselected">Selecione um membro para cada linha da cadeia</string>

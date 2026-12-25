@@ -403,6 +403,7 @@
     <string name="title_policy_group_test_outbounds">وتونکي (outbounds) ازمویل</string>
     <string name="title_policy_group_fallback">بدیل وتونکی (fallback، اختیاري)</string>
     <string name="server_proxy_chain_members">د پراکسي ځنځیر غړي</string>
+    <string name="tv_add_chain_member">د پراکسي ځنځیر غړی زیاتول</string>
     <string name="server_proxy_chain_pick_members">د غړي د ټاکلو لپاره دلته ټک وهئ</string>
     <string name="server_proxy_chain_member_unselected">یو غړی وټاکئ</string>
     <string name="server_proxy_chain_members_unselected">مهرباني وکړئ د ځنځیر د هرې کرښې لپاره یو غړی وټاکئ</string>
