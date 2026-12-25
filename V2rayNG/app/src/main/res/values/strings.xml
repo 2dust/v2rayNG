@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">Direct DNS (optional)</string>
+    <string name="title_pref_network_dns">Use network DNS</string>
+    <string name="summary_pref_network_dns">Direct connections use DNS from Wi-Fi or your mobile carrier. If the network provides none, the Direct DNS setting above applies.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

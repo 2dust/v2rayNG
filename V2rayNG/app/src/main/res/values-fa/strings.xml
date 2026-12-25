@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS مستقیم (اختیاری)</string>
+    <string name="title_pref_network_dns">استفاده از DNS شبکه</string>
+    <string name="summary_pref_network_dns">اتصال‌های مستقیم از DNS وای‌فای یا اپراتور تلفن همراه استفاده می‌کنند. اگر شبکه DNS ارائه ندهد، تنظیم بالا اعمال می‌شود.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

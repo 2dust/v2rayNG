@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">直接連線 DNS（可選）</string>
+    <string name="title_pref_network_dns">使用網路 DNS</string>
+    <string name="summary_pref_network_dns">直接連線時使用 Wi-Fi 或行動電信業者提供的 DNS。如果網路未提供 DNS，則使用上方的設定。</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

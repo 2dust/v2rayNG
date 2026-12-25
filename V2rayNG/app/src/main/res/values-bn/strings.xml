@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">সরাসরি DNS (ঐচ্ছিক)</string>
+    <string name="title_pref_network_dns">নেটওয়ার্কের DNS ব্যবহার করুন</string>
+    <string name="summary_pref_network_dns">সরাসরি সংযোগে Wi-Fi বা মোবাইল অপারেটরের DNS ব্যবহৃত হয়। নেটওয়ার্ক DNS না দিলে উপরের সেটিং প্রযোজ্য হবে।</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

@@ -255,6 +255,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS direto (opcional)</string>
+    <string name="title_pref_network_dns">Usar o DNS da rede</string>
+    <string name="summary_pref_network_dns">As conexões diretas usam o DNS do Wi-Fi ou da operadora móvel. Se a rede não fornecer DNS, vale a configuração acima.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_hosts">Mapeamentos de host DNS (formato: domínio:endereço,…)</string>

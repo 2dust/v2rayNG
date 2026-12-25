@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">Birbaşa DNS (istəyə bağlı)</string>
+    <string name="title_pref_network_dns">Şəbəkə DNS-indən istifadə et</string>
+    <string name="summary_pref_network_dns">Birbaşa bağlantılar Wi-Fi və ya mobil operatorun DNS-indən istifadə edir. Şəbəkə DNS təqdim etmirsə, yuxarıdakı parametr tətbiq olunur.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Bölgəni yoxla</string>
