@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Checkbox
@@ -50,6 +51,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.accessibilityClassName
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -277,6 +286,42 @@ fun ReorderableCollectionItemScope.reorderableDragHandle(enabled: Boolean = true
             hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         }
     )
+}
+
+internal fun Modifier.switchLabel(title: String, checked: Boolean? = null): Modifier =
+    clearAndSetSemantics {
+        accessibilityClassName = android.widget.Switch::class.java.name
+        contentDescription = title
+        if (checked != null) toggleableState = ToggleableState(checked)
+    }
+
+internal fun Modifier.settingsSwitchAction(
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+): Modifier = if (summary.isNullOrBlank()) {
+    toggleable(checked, enabled = enabled, onValueChange = onCheckedChange).switchLabel(title)
+} else {
+    // Compose moves a merging row's contentDescription to a virtual child. Keep the
+    // switch name and state together on the title node, before the summary.
+    clickable(enabled = enabled) { onCheckedChange(!checked) }
+}
+
+// Keep touch handling on the switch so tapping or dragging a list row cannot toggle it.
+internal fun Modifier.switchRowSemantics(
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+): Modifier = semantics(mergeDescendants = true) {
+    accessibilityClassName = android.widget.Switch::class.java.name
+    toggleableState = ToggleableState(checked)
+    if (!enabled) disabled()
+    onClick {
+        if (enabled) onCheckedChange(!checked)
+        enabled
+    }
 }
 
 @Composable

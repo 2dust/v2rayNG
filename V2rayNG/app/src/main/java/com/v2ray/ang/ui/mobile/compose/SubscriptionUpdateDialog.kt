@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.mobile.compose
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,13 +46,14 @@ private fun CompactSettingsSwitchItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (enabled) Modifier.clickable { onCheckedChange(!checked) } else Modifier)
+            .settingsSwitchAction(title, summary, checked, enabled, onCheckedChange)
             .padding(horizontal = 6.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                modifier = if (summary.isNullOrBlank()) Modifier else Modifier.switchLabel(title, checked),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
                 maxLines = 1,
@@ -72,7 +72,7 @@ private fun CompactSettingsSwitchItem(
         Spacer(modifier = Modifier.width(8.dp))
         Switch(
             checked = checked,
-            onCheckedChange = if (enabled) onCheckedChange else null,
+            onCheckedChange = null,
             enabled = enabled,
             modifier = Modifier.scale(0.75f),
             colors = SwitchDefaults.colors(

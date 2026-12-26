@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +49,7 @@ import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.ConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
+import com.v2ray.ang.ui.mobile.compose.switchLabel
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.vm.PerAppProxyViewModel
 
@@ -195,7 +197,10 @@ fun PerAppProxyScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .toggleable(perAppProxyEnabled, onValueChange = onPerAppProxyChanged)
+                            .switchLabel(stringResource(R.string.per_app_proxy_settings_enable))
                     ) {
                         Text(
                             text = stringResource(R.string.per_app_proxy_settings_enable),
@@ -206,7 +211,7 @@ fun PerAppProxyScreen(
                         Switch(
                             checked = perAppProxyEnabled,
                             modifier = Modifier.scale(0.65f),
-                            onCheckedChange = onPerAppProxyChanged,
+                            onCheckedChange = null,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                                 checkedTrackColor = MaterialTheme.colorScheme.secondary
@@ -216,7 +221,10 @@ fun PerAppProxyScreen(
                     Spacer(modifier = Modifier.width(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .toggleable(bypassApps, onValueChange = onBypassAppsChanged)
+                            .switchLabel(stringResource(R.string.switch_bypass_apps_mode))
                     ) {
                         Text(
                             text = stringResource(R.string.switch_bypass_apps_mode),
@@ -227,7 +235,7 @@ fun PerAppProxyScreen(
                         Switch(
                             checked = bypassApps,
                             modifier = Modifier.scale(0.65f),
-                            onCheckedChange = onBypassAppsChanged,
+                            onCheckedChange = null,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                                 checkedTrackColor = MaterialTheme.colorScheme.secondary

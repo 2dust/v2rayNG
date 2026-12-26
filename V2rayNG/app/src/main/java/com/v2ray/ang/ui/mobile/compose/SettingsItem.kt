@@ -81,6 +81,7 @@ private fun SettingsItemRow(
     enabled: Boolean,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    titleModifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null
 ) {
     val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface
@@ -107,6 +108,7 @@ private fun SettingsItemRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                modifier = titleModifier,
                 style = MaterialTheme.typography.bodyLarge,
                 color = titleColor
             )
@@ -248,17 +250,16 @@ fun SettingsSwitchItem(
         title = title,
         description = summary,
         enabled = enabled,
-        onClick = if (enabled) {
-            { onCheckedChange(!checked) }
-        } else null,
-        modifier = modifier.then(LocalEditorFocus.current?.target() ?: Modifier),
+        onClick = null,
+        titleModifier = if (summary.isNullOrBlank()) Modifier else Modifier.switchLabel(title, checked),
+        modifier = modifier
+            .then(LocalEditorFocus.current?.target() ?: Modifier)
+            .settingsSwitchAction(title, summary, checked, enabled, onCheckedChange),
         trailing = {
             Switch(
                 checked = checked,
-                onCheckedChange = if (enabled) onCheckedChange else null,
-                modifier = Modifier
-                    .scale(0.8f)
-                    .then(LocalEditorFocus.current?.target() ?: Modifier),
+                onCheckedChange = null,
+                modifier = Modifier.scale(0.8f),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                     checkedTrackColor = MaterialTheme.colorScheme.secondary
