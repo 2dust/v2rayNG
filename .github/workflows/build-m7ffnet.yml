@@ -1,0 +1,72 @@
+name: Build M7FFNET APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - m7ffnet-branding
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+    steps:
+      - name: Checkout source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          yes | sdkmanager --channel=0 --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build native tunnel library
+        run: bash compile-hevtun.sh
+
+      - name: Copy native libraries
+        run: cp -r libs V2rayNG/app/
+
+      - name: Find matching Xray core release
+        working-directory: AndroidLibXrayLite
+        run: |
+          TAG=$(git describe --tags --exact-match)
+          echo "XRAY_TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Download Xray Android library
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.XRAY_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build M7FFNET debug APK
+        working-directory: V2rayNG
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew assemblePlaystoreDebug -PNDK_VERSION="$NDK_VERSION"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: M7FFNET-debug-APK
+          path: V2rayNG/app/build/outputs/apk/playstore/debug/*.apk
+          if-no-files-found: error
