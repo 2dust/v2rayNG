@@ -62,6 +62,30 @@ class SubscriptionInfoParserTest {
     }
 
     @Test
+    fun percentDecodingPreservesLiteralPlusSigns() {
+        assertEquals("C++ Club", parse(title = "C++%20Club")!!.title)
+        assertEquals("C++ Club", parse(title = "C%2B%2B%20Club")!!.title)
+        assertEquals("C++", parse(title = "C++")!!.title)
+        assertEquals("C++ 50%", parse(title = "C++ 50%")!!.title)
+    }
+
+    @Test
+    fun titleLimitKeepsCompleteSurrogatePairs() {
+        val prefix = "A".repeat(98)
+        val rocket = "\uD83D\uDE80"
+        assertEquals(prefix + rocket, parse(title = prefix + rocket + "B")!!.title)
+        assertEquals(prefix + "B", parse(title = prefix + "B%F0%9F%9A%80")!!.title)
+        assertEquals(prefix + "BC", parse(title = prefix + "BCD")!!.title)
+    }
+
+    @Test
+    fun base64TitleUsesTheSameLimitAfterDecoding() {
+        val prefix = "A".repeat(99)
+        val encoded = Base64.getEncoder().encodeToString((prefix + "\uD83D\uDE80").toByteArray())
+        assertEquals(prefix, parse(title = "base64:$encoded")!!.title)
+    }
+
+    @Test
     fun onlyHttpHttpsAndTgLinksAreAccepted() {
         assertEquals("https://t.me/support", parse(support = " https://t.me/support ")!!.supportUrl)
         assertEquals("tg://resolve?domain=x", parse(support = "tg://resolve?domain=x")!!.supportUrl)

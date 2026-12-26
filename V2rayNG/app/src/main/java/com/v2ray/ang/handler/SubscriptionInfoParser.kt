@@ -112,10 +112,14 @@ object SubscriptionInfoParser {
                 decodeBase64(value.substring(BASE64_PREFIX.length).trim())
 
             value.contains('%') ->
-                runCatching { URLDecoder.decode(value, "UTF-8") }.getOrDefault(value)
+                // Profile titles use percent escapes, not form encoding where '+' means space.
+                runCatching { URLDecoder.decode(value.replace("+", "%2B"), "UTF-8") }.getOrDefault(value)
 
             else -> value
         }
-        return decoded.trim().take(MAX_TITLE_LENGTH).ifEmpty { null }
+
+        // Keep the UTF-16 length limit without splitting a surrogate pair.
+        val title = decoded.trim().take(MAX_TITLE_LENGTH)
+        return title.dropLastWhile { it.isHighSurrogate() }.ifEmpty { null }
     }
 }
