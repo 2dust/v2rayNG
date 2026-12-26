@@ -1,6 +1,6 @@
-# v2rayNG
+# M7FFNET
 
-A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-core) and [v2fly core](https://github.com/v2fly/v2ray-core)
+M7FFNET is an Android V2Ray client based on the upstream v2rayNG project. It supports Xray and v2fly cores and retains upstream protocol functionality. The Android application ID is `com.m7ff.net`.
 
 [![API](https://img.shields.io/badge/API-24%2B-yellow.svg?style=flat)](https://developer.android.com/about/versions/lollipop)
 [![Kotlin Version](https://img.shields.io/badge/Kotlin-2.4.0-blue.svg)](https://kotlinlang.org)
@@ -13,7 +13,11 @@ A V2Ray client for Android, support [Xray core](https://github.com/XTLS/Xray-cor
 
 ## Download / 下载
 
-Download the latest release here:
+Download builds from the [M7FFNET GitHub Actions](https://github.com/mohammad9080mohammad-sudo/M7FFNET-/actions) page. APK releases will be published after a successful build.
+
+Upstream project: [2dust/v2rayNG](https://github.com/2dust/v2rayNG).
+
+Download the upstream latest release here:
 
 在这里下载最新版本：
 
