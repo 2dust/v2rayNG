@@ -607,4 +607,6 @@
     <string name="action_more">قلوه</string>
     <string name="action_clear">روفتن</string>
     <string name="connection_connected_tv">منپیز هڌ</string>
+    <string name="settings_group_expanded">واز وابیده</string>
+    <string name="settings_group_collapsed">جَم وابیده</string>
 </resources>

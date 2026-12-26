@@ -606,4 +606,6 @@
     <string name="action_back">Voltar</string>
     <string name="action_more">Mais</string>
     <string name="action_clear">Limpar</string>
+    <string name="settings_group_expanded">Expandido</string>
+    <string name="settings_group_collapsed">Recolhido</string>
 </resources>

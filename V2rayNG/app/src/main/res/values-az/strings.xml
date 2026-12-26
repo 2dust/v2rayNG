@@ -608,4 +608,6 @@
     <string name="action_more">Daha çox</string>
     <string name="action_clear">Təmizlə</string>
     <string name="connection_connected_tv">Qoşuldu</string>
+    <string name="settings_group_expanded">Genişləndirilib</string>
+    <string name="settings_group_collapsed">Yığılıb</string>
 </resources>

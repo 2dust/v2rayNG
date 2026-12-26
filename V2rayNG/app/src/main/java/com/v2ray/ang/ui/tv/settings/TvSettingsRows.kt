@@ -31,6 +31,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
@@ -50,7 +52,13 @@ internal class TvSettingsRows(private val back: FocusRequester, private val onRo
 
     @Composable
     fun GroupHeader(title: String, expanded: Boolean, onExpandedChange: (Boolean) -> Unit) {
-        SettingsRow(title, null, true, rowFocus().clickable(role = Role.Button) { onExpandedChange(!expanded) }) {
+        val groupState = stringResource(
+            if (expanded) R.string.settings_group_expanded else R.string.settings_group_collapsed
+        )
+        val modifier = rowFocus()
+            .semantics { stateDescription = groupState }
+            .clickable(role = Role.Button) { onExpandedChange(!expanded) }
+        SettingsRow(title, null, true, modifier) {
             Icon(
                 painterResource(R.drawable.ic_expand_more_24dp), contentDescription = null,
                 modifier = Modifier

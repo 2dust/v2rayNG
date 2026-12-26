@@ -518,4 +518,6 @@
     <string name="action_more">نور</string>
     <string name="action_clear">پاکول</string>
     <string name="connection_connected_tv">وصل دی</string>
+    <string name="settings_group_expanded">پراخ شوی</string>
+    <string name="settings_group_collapsed">راټول شوی</string>
 </resources>

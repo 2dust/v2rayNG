@@ -615,4 +615,6 @@
     <string name="action_more">المزيد</string>
     <string name="action_clear">مسح</string>
     <string name="connection_connected_tv">متصل</string>
+    <string name="settings_group_expanded">موسّع</string>
+    <string name="settings_group_collapsed">مطوي</string>
 </resources>

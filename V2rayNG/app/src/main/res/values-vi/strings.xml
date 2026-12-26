@@ -605,4 +605,6 @@
     <string name="action_more">Thêm</string>
     <string name="action_clear">Xoá</string>
     <string name="connection_connected_tv">Đã kết nối</string>
+    <string name="settings_group_expanded">Đã mở rộng</string>
+    <string name="settings_group_collapsed">Đã thu gọn</string>
 </resources>
