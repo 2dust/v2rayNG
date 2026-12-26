@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.Checkbox
@@ -50,6 +52,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.accessibilityClassName
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +73,12 @@ import coil3.request.ImageRequest
 import com.v2ray.ang.R
 import com.v2ray.ang.util.AppIconFetcher
 import sh.calvin.reorderable.ReorderableCollectionItemScope
+
+// Scaffold can place the body before the top bar in the accessibility tree.
+internal fun Modifier.topBarTraversal(): Modifier = semantics {
+    isTraversalGroup = true
+    traversalIndex = -1f
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,7 +94,7 @@ fun AppTopBar(
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    Column {
+    Column(Modifier.topBarTraversal()) {
         TopAppBar(
             title = {
                 if (isSearchActive) {
@@ -85,18 +104,23 @@ fun AppTopBar(
                         placeholder = searchPlaceholder
                     )
                 } else {
-                    Text(text = title)
+                    Text(text = title, modifier = Modifier.semantics { traversalIndex = -1f })
                 }
             },
             navigationIcon = {
-                if (navigationIcon != null) {
-                    navigationIcon()
-                } else {
-                    IconButton(onClick = if (isSearchActive) onSearchClose else onBackClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_arrow_back_24dp),
-                            contentDescription = stringResource(R.string.acc_back)
-                        )
+                Box(Modifier.semantics {
+                    isTraversalGroup = true
+                    traversalIndex = -2f
+                }) {
+                    if (navigationIcon != null) {
+                        navigationIcon()
+                    } else {
+                        IconButton(onClick = if (isSearchActive) onSearchClose else onBackClick) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back_24dp),
+                                contentDescription = stringResource(R.string.acc_back)
+                            )
+                        }
                     }
                 }
             },
@@ -170,7 +194,7 @@ fun AppListItem(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -213,7 +237,8 @@ fun AppListItem(
         }
         Checkbox(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = null,
+            modifier = Modifier.size(48.dp),
             colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.secondary)
         )
     }
@@ -277,6 +302,42 @@ fun ReorderableCollectionItemScope.reorderableDragHandle(enabled: Boolean = true
             hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
         }
     )
+}
+
+internal fun Modifier.switchLabel(title: String, checked: Boolean? = null): Modifier =
+    clearAndSetSemantics {
+        accessibilityClassName = android.widget.Switch::class.java.name
+        contentDescription = title
+        if (checked != null) toggleableState = ToggleableState(checked)
+    }
+
+internal fun Modifier.settingsSwitchAction(
+    title: String,
+    summary: String?,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+): Modifier = if (summary.isNullOrBlank()) {
+    toggleable(checked, enabled = enabled, onValueChange = onCheckedChange).switchLabel(title)
+} else {
+    // Compose moves a merging row's contentDescription to a virtual child. Keep the
+    // switch name and state together on the title node, before the summary.
+    clickable(enabled = enabled) { onCheckedChange(!checked) }
+}
+
+// Keep touch handling on the switch so tapping or dragging a list row cannot toggle it.
+internal fun Modifier.switchRowSemantics(
+    checked: Boolean,
+    enabled: Boolean = true,
+    onCheckedChange: (Boolean) -> Unit
+): Modifier = semantics(mergeDescendants = true) {
+    accessibilityClassName = android.widget.Switch::class.java.name
+    toggleableState = ToggleableState(checked)
+    if (!enabled) disabled()
+    onClick {
+        if (enabled) onCheckedChange(!checked)
+        enabled
+    }
 }
 
 @Composable

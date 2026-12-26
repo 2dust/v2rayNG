@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +52,7 @@ import com.v2ray.ang.ui.mobile.compose.ItemDivider
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsBottomPadding
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
+import com.v2ray.ang.ui.mobile.compose.switchRowSemantics
 import com.v2ray.ang.ui.mobile.compose.SelectListDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
@@ -192,9 +194,19 @@ fun SubSettingScreen(
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp)
                         ) {
+                            val hasSwitch = subCache.subscription.url.isNotEmpty()
+                            val onEnabledChange: (Boolean) -> Unit = { checked ->
+                                val updated = subCache.subscription.copy()
+                                updated.enabled = checked
+                                viewModel.update(subCache.guid, updated)
+                            }
+                            val switchModifier = if (hasSwitch) {
+                                Modifier.switchRowSemantics(subCache.subscription.enabled, onCheckedChange = onEnabledChange)
+                            } else Modifier
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .then(switchModifier)
                                     .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -254,16 +266,12 @@ fun SubSettingScreen(
                                             )
                                         }
                                     }
-                                    if (subCache.subscription.url.isNotEmpty()) {
+                                    if (hasSwitch) {
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Switch(
                                             checked = subCache.subscription.enabled,
-                                            onCheckedChange = { checked ->
-                                                val updated = subCache.subscription.copy()
-                                                updated.enabled = checked
-                                                viewModel.update(subCache.guid, updated)
-                                            },
-                                            modifier = Modifier.scale(0.7f),
+                                            onCheckedChange = onEnabledChange,
+                                            modifier = Modifier.scale(0.7f).clearAndSetSemantics {},
                                             colors = SwitchDefaults.colors(
                                                 checkedThumbColor = MaterialTheme.colorScheme.onSecondary,
                                                 checkedTrackColor = MaterialTheme.colorScheme.secondary

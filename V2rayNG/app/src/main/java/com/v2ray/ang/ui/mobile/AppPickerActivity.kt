@@ -67,6 +67,7 @@ class AppPickerActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        title = resolveScreenTitle()
         val initial = intent.getStringArrayListExtra(EXTRA_SELECTED_PACKAGES).orEmpty()
         viewModel.initialize(initial)
         viewModel.loadApps()

@@ -70,6 +70,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        title = serverConfigType.toString()
         if (savedInstanceState != null) {
             // The previous window's IME state is not valid until the new editor has focus.
             val adjustment = window.attributes.softInputMode and LayoutParams.SOFT_INPUT_MASK_ADJUST

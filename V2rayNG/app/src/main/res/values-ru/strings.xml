@@ -611,4 +611,6 @@
     <string name="action_more">Ещё</string>
     <string name="action_clear">Очистить</string>
     <string name="connection_connected_tv">Соединено</string>
+    <string name="settings_group_expanded">Развернуто</string>
+    <string name="settings_group_collapsed">Свернуто</string>
 </resources>

@@ -605,4 +605,6 @@
     <string name="action_more">更多</string>
     <string name="action_clear">清除</string>
     <string name="connection_connected_tv">已連線</string>
+    <string name="settings_group_expanded">已展開</string>
+    <string name="settings_group_collapsed">已收合</string>
 </resources>

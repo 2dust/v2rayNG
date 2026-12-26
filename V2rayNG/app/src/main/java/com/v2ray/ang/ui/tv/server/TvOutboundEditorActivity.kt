@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.tv.server
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.LinearProgressIndicator
@@ -27,11 +28,18 @@ import kotlinx.coroutines.withContext
 
 class TvOutboundEditorActivity : BaseComponentActivity() {
     private val viewModel: ServerViewModel by viewModels()
+    private val type by lazy {
+        requireNotNull(EConfigType.fromInt(intent.getIntExtra("createConfigType", -1)))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        title = type.toString()
+    }
 
     @Composable
     override fun ScreenContent() {
         val guid = intent.getStringExtra("guid").orEmpty()
-        val type = requireNotNull(EConfigType.fromInt(intent.getIntExtra("createConfigType", -1)))
         val loaded by produceState<ProfileItem?>(null) {
             try {
                 value = withContext(Dispatchers.IO) { viewModel.loadConfig(guid, type) }

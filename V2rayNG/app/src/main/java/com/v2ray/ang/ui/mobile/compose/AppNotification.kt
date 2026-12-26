@@ -1,5 +1,10 @@
 package com.v2ray.ang.ui.mobile.compose
 
+import android.os.Build
+import android.view.View
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +50,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +82,7 @@ private val GlobalNotificationPosition = InternalNotificationPosition.BOTTOM
 @Composable
 fun AppNotificationBridge() {
     val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
     val queue = remember { mutableStateListOf<AppNotificationData>() }
     var currentData by remember { mutableStateOf<AppNotificationData?>(null) }
 
@@ -96,8 +105,9 @@ fun AppNotificationBridge() {
     }
 
     LaunchedEffect(currentData) {
-        if (currentData != null) {
-            delay(currentData!!.durationMs)
+        currentData?.let { notification ->
+            view.announceNotification(notification.message)
+            delay(notification.durationMs)
             currentData = null
             delay(InterNotificationDelayMs)
         }
@@ -107,6 +117,24 @@ fun AppNotificationBridge() {
         data = currentData,
         onDismiss = { currentData = null }
     )
+}
+
+private fun View.announceNotification(message: CharSequence) {
+    val manager = context.getSystemService(AccessibilityManager::class.java) ?: return
+    if (!manager.isEnabled || message.isBlank()) return
+
+    // Match a text Toast's event without creating a second popup or a focusable node.
+    val event = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        AccessibilityEvent(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)
+    } else {
+        // The public constructor requires API 30. Remove this fallback when minSdk reaches 30.
+        @Suppress("DEPRECATION")
+        AccessibilityEvent.obtain(AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED)
+    }
+    event.packageName = context.packageName
+    event.className = Toast::class.java.name
+    event.text.add(message)
+    manager.sendAccessibilityEvent(event)
 }
 
 // Standard TopAppBar height (56.dp) + 8.dp padding below TopAppBar to prevent blocking back button
@@ -185,6 +213,7 @@ fun AppNotificationHost(
                     val textScrollState = rememberScrollState()
                     Surface(
                         modifier = Modifier
+                            .clearAndSetSemantics { hideFromAccessibility() }
                             .fillMaxWidth(0.92f)
                             .widthIn(max = 420.dp)
                             .heightIn(max = maxNotificationCardHeight)

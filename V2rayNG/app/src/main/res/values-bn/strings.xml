@@ -607,4 +607,6 @@
     <string name="action_more">আরও</string>
     <string name="action_clear">সাফ করুন</string>
     <string name="connection_connected_tv">সংযুক্ত</string>
+    <string name="settings_group_expanded">প্রসারিত</string>
+    <string name="settings_group_collapsed">সংকুচিত</string>
 </resources>

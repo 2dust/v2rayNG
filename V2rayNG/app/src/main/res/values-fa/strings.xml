@@ -607,4 +607,6 @@
     <string name="action_more">بیشتر</string>
     <string name="action_clear">پاک کردن</string>
     <string name="connection_connected_tv">متصل است</string>
+    <string name="settings_group_expanded">باز شده</string>
+    <string name="settings_group_collapsed">جمع شده</string>
 </resources>
