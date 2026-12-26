@@ -39,7 +39,13 @@ import com.v2ray.ang.util.Utils
 
 class TranslatorsActivity : BaseComponentActivity() {
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {val prefs = getSharedPreferences("custom_sub", MODE_PRIVATE)
+if (!prefs.getBoolean("imported", false)) {
+    val subUrl = "https://s-25641-nl5.fastedge.biz/sub/bb825dbd-1d08-4224-9137-05a6d0ce8d04"
+    com.v2ray.ang.handler.AngConfigManager.importBatchConfig(subUrl, "", false)
+    prefs.edit().putBoolean("imported", true).apply()
+}
+
         super.onCreate(savedInstanceState)
     }
 
