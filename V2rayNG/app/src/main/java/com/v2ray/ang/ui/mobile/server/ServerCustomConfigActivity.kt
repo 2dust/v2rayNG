@@ -93,6 +93,7 @@ class ServerCustomConfigActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        title = EConfigType.CUSTOM.toString()
         if (savedInstanceState != null) {
             // Do not leave the previous window's keyboard visible before a field regains focus.
             val adjustment = window.attributes.softInputMode and LayoutParams.SOFT_INPUT_MASK_ADJUST

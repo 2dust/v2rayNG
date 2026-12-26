@@ -140,17 +140,21 @@
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.SettingsActivity"
+            android:label="@string/title_settings"
             android:exported="false" />
 
         <activity
             android:name=".ui.tv.settings.TvSettingsActivity"
+            android:label="@string/title_settings"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ui.mobile.PerAppProxyActivity"
+            android:label="@string/per_app_proxy_settings"
             android:exported="false" />
         <activity
             android:name=".ui.tv.perappproxy.TvPerAppProxyActivity"
+            android:label="@string/per_app_proxy_settings"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
@@ -158,62 +162,79 @@
             android:exported="false" />
         <activity
             android:name=".ui.tv.apppicker.TvAppPickerActivity"
+            android:label="@string/routing_settings_process_select"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.ScannerActivity"
+            android:label="@string/menu_item_import_config_qrcode"
             android:exported="false" />
         <activity
             android:name=".ui.tv.scanner.TvScannerActivity"
+            android:label="@string/menu_item_import_config_qrcode"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.LogcatActivity"
+            android:label="@string/title_logcat"
             android:exported="false" />
         <activity
             android:name=".ui.tv.logcat.TvLogcatActivity"
+            android:label="@string/title_logcat"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.RoutingSettingActivity"
+            android:label="@string/routing_settings_title"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.RoutingEditActivity"
+            android:label="@string/routing_settings_rule_title"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.tv.routing.TvRoutingSettingActivity"
+            android:label="@string/routing_settings_title"
             android:exported="false" />
         <activity
             android:name=".ui.tv.routing.TvRoutingEditActivity"
+            android:label="@string/routing_settings_rule_title"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.SubSettingActivity"
+            android:label="@string/title_sub_setting"
             android:exported="false" />
         <activity
             android:name=".ui.tv.subscription.TvSubSettingActivity"
+            android:label="@string/title_sub_setting"
             android:exported="false" />
         <activity
             android:name=".ui.tv.subscription.TvSubEditActivity"
+            android:label="@string/title_sub_setting"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.UserAssetActivity"
+            android:label="@string/title_user_asset_setting"
             android:exported="false" />
         <activity
             android:name=".ui.tv.assets.TvUserAssetActivity"
+            android:label="@string/title_user_asset_setting"
             android:exported="false" />
         <activity
             android:name=".ui.tv.assets.TvUserAssetUrlActivity"
+            android:label="@string/title_user_asset_add_url"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.UserAssetUrlActivity"
+            android:label="@string/title_user_asset_add_url"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
 
         <activity
             android:name=".ui.mobile.SubEditActivity"
+            android:label="@string/title_sub_setting"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
@@ -259,28 +280,36 @@
         </activity>
         <activity
             android:name=".ui.mobile.CheckUpdateActivity"
+            android:label="@string/update_check_for_update"
             android:exported="false" />
         <activity
             android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:label="@string/update_check_for_update"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.BackupActivity"
+            android:label="@string/title_configuration_backup_restore"
             android:exported="false" />
         <activity
             android:name=".ui.tv.backup.TvBackupActivity"
+            android:label="@string/title_configuration_backup_restore"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.AboutActivity"
+            android:label="@string/title_about"
             android:exported="false" />
         <activity
             android:name=".ui.tv.about.TvAboutActivity"
+            android:label="@string/title_about"
             android:exported="false" />
         <activity
             android:name=".ui.TranslatorsActivity"
+            android:label="@string/title_translators"
             android:exported="false" />
         <activity
             android:name=".ui.tv.about.TvTranslatorsActivity"
+            android:label="@string/title_translators"
             android:exported="false" />
 
         <service

@@ -74,6 +74,7 @@ class ServerProxyChainActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        title = EConfigType.PROXYCHAIN.toString()
 
         allRemarks = SettingsManager.getProfileRemarks(
             excludeConfigTypes = setOf(

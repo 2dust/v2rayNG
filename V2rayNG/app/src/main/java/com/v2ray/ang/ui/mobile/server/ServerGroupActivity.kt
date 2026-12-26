@@ -79,6 +79,7 @@ class ServerGroupActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        title = EConfigType.POLICYGROUP.toString()
 
         val config = MmkvManager.decodeServerConfig(editGuid)
         populateSubscriptionSpinner()
