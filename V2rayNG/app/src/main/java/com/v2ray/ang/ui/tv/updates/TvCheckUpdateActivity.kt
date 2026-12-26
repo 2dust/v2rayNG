@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadClickable
 import com.v2ray.ang.ui.tv.compose.dpadFocusOutline
@@ -99,7 +100,7 @@ private fun TvCheckUpdateScreen(
 
     val title = stringResource(R.string.update_check_for_update)
     Scaffold(topBar = {
-        Column {
+        Column(Modifier.topBarTraversal()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically

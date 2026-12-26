@@ -42,6 +42,7 @@ import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.v2ray.ang.R
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
@@ -100,7 +101,7 @@ internal fun TvScannerScreen(
 
     Scaffold(topBar = {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
+            Modifier.topBarTraversal().fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
         ) {
             action(ScannerControl.Back, R.drawable.ic_tv_arrow_back_24dp, R.string.action_back, R.string.acc_back, onBack)

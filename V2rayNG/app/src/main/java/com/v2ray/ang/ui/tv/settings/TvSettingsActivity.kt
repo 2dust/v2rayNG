@@ -37,6 +37,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.vm.SettingsViewModel
@@ -66,7 +67,7 @@ class TvSettingsActivity : BaseComponentActivity() {
             contentWindowInsets = WindowInsets(0),
             modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
             topBar = {
-                Column {
+                Column(Modifier.topBarTraversal()) {
                     Row(
                         Modifier
                             .fillMaxWidth()

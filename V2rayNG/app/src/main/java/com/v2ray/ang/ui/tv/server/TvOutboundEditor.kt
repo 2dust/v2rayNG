@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
@@ -80,7 +81,7 @@ internal fun TvOutboundEditor(
 
     BackHandler(enabled = busy) {}
     Scaffold(topBar = {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.topBarTraversal().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically

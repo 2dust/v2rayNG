@@ -55,6 +55,7 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.extension.nullIfBlank
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.apppicker.TvAppPickerActivity
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvFormTextField
@@ -174,7 +175,7 @@ internal fun TvRoutingRuleEditor(form: TvRoutingRuleForm, busy: Boolean, onBack:
         }
 
     Scaffold(topBar = {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.topBarTraversal().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically

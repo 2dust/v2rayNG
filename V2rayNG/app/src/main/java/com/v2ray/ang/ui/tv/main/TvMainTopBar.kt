@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.colorFabActive
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.component.ImportMenuAction
@@ -141,7 +142,7 @@ internal fun TvMainTopBar(
     // While searching, Back takes Start's place and the normal toolbar actions are hidden.
     val searchFocusOrder = if (searchQuery.isEmpty()) listOf(focusRequesters.start, searchInputFocus)
     else listOf(focusRequesters.start, searchInputFocus, searchClearFocus)
-    Column {
+    Column(Modifier.topBarTraversal()) {
         TopAppBar(
             modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp),
             title = {

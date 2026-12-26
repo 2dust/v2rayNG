@@ -45,6 +45,7 @@ import androidx.compose.ui.zIndex
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.extension.moveItem
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
@@ -170,7 +171,7 @@ internal fun TvRoutingSettingScreen(
     }
 
     Scaffold(topBar = {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.topBarTraversal().statusBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically

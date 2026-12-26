@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvDialogButton
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.dpadClickable
@@ -260,7 +261,7 @@ internal fun TvInformationPage(
     onBackFocused: () -> Unit, content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(topBar = {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
+        Row(Modifier.topBarTraversal().fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             TvIconButton(painterResource(R.drawable.ic_tv_arrow_back_24dp), stringResource(R.string.action_back), onBack,
                 Modifier.onFocusChanged { if (it.isFocused) onBackFocused() }

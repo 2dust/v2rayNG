@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvDialogButton
 import com.v2ray.ang.ui.tv.compose.TvIconButton
 import com.v2ray.ang.ui.tv.compose.TvTopBarSearchField
@@ -137,7 +138,7 @@ internal fun TvLogcatScreen(viewModel: LogcatViewModel, onBack: () -> Unit, onSh
     }
 
     Scaffold(topBar = {
-        Column {
+        Column(Modifier.topBarTraversal()) {
             @Composable
             fun actionButton(action: LogAction, onClick: () -> Unit) {
                 val target = toolbar.getValue(action)

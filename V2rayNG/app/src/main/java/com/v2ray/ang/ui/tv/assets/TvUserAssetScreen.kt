@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.AssetUrlCache
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
 import com.v2ray.ang.ui.tv.compose.TvIconButton
@@ -152,7 +153,7 @@ internal fun TvUserAssetScreen(
         track(control).dpadTopBarFocusNavigation(target, toolbar) { requestRow(sourceRow) }
 
     Scaffold(topBar = {
-        Column {
+        Column(Modifier.topBarTraversal()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TvIconButton(painterResource(R.drawable.ic_tv_arrow_back_24dp), stringResource(R.string.action_back), onBack,
                     toolbarTarget(Control.Back, back), back, contentDescription = stringResource(R.string.acc_back))

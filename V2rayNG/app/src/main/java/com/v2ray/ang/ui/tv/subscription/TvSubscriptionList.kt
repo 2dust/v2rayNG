@@ -41,6 +41,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.SubscriptionCache
+import com.v2ray.ang.ui.mobile.compose.topBarTraversal
 import com.v2ray.ang.ui.tv.compose.DpadReorderItem
 import com.v2ray.ang.ui.tv.compose.TvActionDialog
 import com.v2ray.ang.ui.tv.compose.TvDeleteConfirmDialog
@@ -150,7 +151,7 @@ internal fun TvSubscriptionList(
     }
 
     Scaffold(topBar = {
-        Column(Modifier.statusBarsPadding()) {
+        Column(Modifier.topBarTraversal().statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 48.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 topAction(SubscriptionControl.Back, R.drawable.ic_tv_arrow_back_24dp, R.string.action_back, R.string.acc_back, onBack)
