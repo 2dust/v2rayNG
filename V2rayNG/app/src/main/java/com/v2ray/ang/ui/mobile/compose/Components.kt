@@ -181,7 +181,6 @@ fun AppListItem(
         modifier = modifier
             .fillMaxWidth()
             .toggleable(checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .clearAndSetSemantics { contentDescription = appName }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
