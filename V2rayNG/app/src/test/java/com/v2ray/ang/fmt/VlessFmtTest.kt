@@ -66,4 +66,18 @@ class VlessFmtTest {
         assertEquals(original.path, reparsed.path)
         assertEquals(original.remarks, reparsed.remarks)
     }
+
+    @Test
+    fun tcpHttpHeaderPathSurvivesUriRoundTrip() {
+        val profile = VlessFmt.parse(
+            "vless://uuid-test-1234@vless.example.com:80?type=tcp&headerType=http&host=example.org&path=%2Fabc&encryption=none#Tcp"
+        )!!
+
+        val reparsed = VlessFmt.parse(AppConfig.VLESS + VlessFmt.toUri(profile))!!
+
+        assertEquals("tcp", reparsed.network)
+        assertEquals("http", reparsed.headerType)
+        assertEquals("example.org", reparsed.host)
+        assertEquals("/abc", reparsed.path)
+    }
 }

@@ -88,6 +88,20 @@ class Hysteria2FmtTest {
     }
 
     @Test
+    fun tlsAndFinalMaskSettingsSurviveUriRoundTrip() {
+        val profile = Hysteria2Fmt.parse(
+            "hy2://test@example.com/?sni=example.org&ech=AAA%2BBBB%3D&fp=chrome&vcn=example.net&fm=%7B%22udp%22%3A%5B%5D%7D"
+        )
+        val exported = "hysteria2://${Hysteria2Fmt.toUri(profile)}"
+        val reparsed = Hysteria2Fmt.parse(exported)
+
+        assertEquals("AAA+BBB=", reparsed.echConfigList)
+        assertEquals("chrome", reparsed.fingerPrint)
+        assertEquals("example.net", reparsed.verifyPeerCertByName)
+        assertEquals("{\"udp\":[]}", reparsed.finalMask)
+    }
+
+    @Test
     fun geckoObfsDefaultsPacketSizeWhenOmitted() {
         val profile = Hysteria2Fmt.parse("hy2://test@example.com/?obfs=gecko&obfs-password=secret")
 

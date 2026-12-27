@@ -66,6 +66,10 @@ object Hysteria2Fmt : FmtBase() {
         config.security.let { if (it != null) dicQuery["security"] = it }
         config.sni?.nullIfBlank()?.let { dicQuery["sni"] = it }
         config.alpn?.nullIfBlank()?.let { dicQuery["alpn"] = it }
+        config.echConfigList?.nullIfBlank()?.let { dicQuery["ech"] = it }
+        config.verifyPeerCertByName?.nullIfBlank()?.let { dicQuery["vcn"] = it }
+        config.fingerPrint?.nullIfBlank()?.let { dicQuery["fp"] = it }
+        config.finalMask?.nullIfBlank()?.let { dicQuery["fm"] = it }
         config.insecure.let { dicQuery["insecure"] = if (it == true) "1" else "0" }
 
         val isGecko = config.isGeckoObfs()
