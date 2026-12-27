@@ -190,6 +190,7 @@ internal fun TvMainScreen(
         TvMainNavigationDrawer(
             drawerState = drawerState,
             focusGeneration = resumeFocusGeneration,
+            onOpen = { openDrawer(TvMainFocusTarget.Toolbar) },
             onClose = ::closeDrawer,
             onNavigate = onNavigate
         ) {
