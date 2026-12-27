@@ -48,6 +48,8 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -190,17 +192,19 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     }
                 }
             } else {
+                val openMenuLabel = stringResource(R.string.acc_open_menu)
                 Box(
                     modifier = Modifier
                         .width(64.dp)
                         .height(48.dp)
                         .focusProperties { canFocus = false }
-                        .clickable(role = Role.Button, onClick = onOpen),
+                        .clickable(role = Role.Button, onClick = onOpen)
+                        .semantics { contentDescription = openMenuLabel },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_menu_24dp),
-                        contentDescription = stringResource(R.string.acc_open_menu),
+                        contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
