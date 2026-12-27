@@ -67,6 +67,30 @@ class WireguardFmtTest {
     }
 
     @Test
+    fun parseWireguardConfFileKeepsRepeatedAddressesAndStripsInlineComments() {
+        val confContent = """
+            [Interface]
+            PrivateKey = aaa= # my key
+            Address = 10.0.0.2/32
+            Address = fd00::2/128
+            DNS = 1.1.1.1
+            DNS = 8.8.8.8 # backup
+            [Peer]
+            PublicKey = bbb=
+            Endpoint = h.com:51820
+        """.trimIndent()
+
+        val profile = WireguardFmt.parseWireguardConfFile(confContent)
+
+        assertEquals("aaa=", profile.secretKey)
+        assertEquals("10.0.0.2/32,fd00::2/128", profile.localAddress)
+        assertEquals("1.1.1.1,8.8.8.8", profile.remoteDNS)
+        assertEquals("bbb=", profile.publicKey)
+        assertEquals("h.com", profile.server)
+        assertEquals("51820", profile.serverPort)
+    }
+
+    @Test
     fun wireguardUriRoundTrip() {
         val original = ProfileItem.create(EConfigType.WIREGUARD).apply {
             server = "wg.example.com"

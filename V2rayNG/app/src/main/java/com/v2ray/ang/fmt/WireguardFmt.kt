@@ -10,6 +10,9 @@ import com.v2ray.ang.util.Utils
 import java.net.URI
 
 object WireguardFmt : FmtBase() {
+    // wg-quick accepts these keys more than once and combines the values.
+    private val multiValueKeys = setOf("address", "dns", "allowedips")
+
     /**
      * Parses a URI string into a ProfileItem object.
      *
@@ -68,10 +71,15 @@ object WireguardFmt : FmtBase() {
                         val parts = trimmedLine.split("=", limit = 2).map { it.trim() }
                         if (parts.size == 2) {
                             val key = parts[0].lowercase()
-                            val value = parts[1]
-                            when (currentSection) {
-                                "Interface" -> interfaceParams[key] = value
-                                "Peer" -> peerParams[key] = value
+                            val value = parts[1].substringBefore('#').trim()
+                            if (value.isNotEmpty()) {
+                                when (currentSection) {
+                                    "Interface" -> interfaceParams[key] =
+                                        mergeParam(interfaceParams[key], key, value)
+
+                                    "Peer" -> peerParams[key] =
+                                        mergeParam(peerParams[key], key, value)
+                                }
                             }
                         }
                     }
@@ -106,6 +114,15 @@ object WireguardFmt : FmtBase() {
         return config
     }
 
+
+    private fun mergeParam(existing: String?, key: String, value: String): String =
+        if (existing.isNullOrEmpty()) {
+            value
+        } else if (key in multiValueKeys) {
+            "$existing,$value"
+        } else {
+            value
+        }
 
     /**
      * Converts a ProfileItem object to a URI string.
