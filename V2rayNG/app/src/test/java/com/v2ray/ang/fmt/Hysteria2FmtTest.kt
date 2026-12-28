@@ -75,6 +75,51 @@ class Hysteria2FmtTest {
     }
 
     @Test
+    fun multiplePortsBecomeFirstPortAndPortHopping() {
+        for ((host, server) in listOf("h.com" to "h.com", "[2001:db8::1]" to "2001:db8::1")) {
+            for (end in listOf("/?sni=s.com#n", "?sni=s.com#n")) {
+                val profile = Hysteria2Fmt.parse("hysteria2://pw@$host:443,5000-6000$end")
+
+                assertEquals(server, profile.server)
+                assertEquals("pw", profile.password)
+                assertEquals("443", profile.serverPort)
+                assertEquals("443,5000-6000", profile.portHopping)
+                assertEquals("s.com", profile.sni)
+                assertEquals("n", profile.remarks)
+            }
+        }
+    }
+
+    @Test
+    fun portRangeWithoutQueryIsParsed() {
+        val profile = Hysteria2Fmt.parse("hy2://user:1-2@h.com:5000-6000")
+
+        assertEquals("h.com", profile.server)
+        assertEquals("user:1-2", profile.password)
+        assertEquals("5000", profile.serverPort)
+        assertEquals("5000-6000", profile.portHopping)
+    }
+
+    @Test
+    fun mportParameterWinsOverPortsInAuthority() {
+        val profile = Hysteria2Fmt.parse("hy2://pw@h.com:443,5000-6000/?mport=7000-8000")
+
+        assertEquals("443", profile.serverPort)
+        assertEquals("7000-8000", profile.portHopping)
+    }
+
+    @Test
+    fun multiplePortsSurviveUriRoundTrip() {
+        val profile = Hysteria2Fmt.parse("hysteria2://pw@h.com:443,5000-6000/?sni=s.com#n")
+        val reparsed = Hysteria2Fmt.parse("hysteria2://${Hysteria2Fmt.toUri(profile)}")
+
+        assertEquals("h.com", reparsed.server)
+        assertEquals("pw", reparsed.password)
+        assertEquals("443", reparsed.serverPort)
+        assertEquals("443,5000-6000", reparsed.portHopping)
+    }
+
+    @Test
     fun defaultPortSurvivesUriRoundTrip() {
         val profile = Hysteria2Fmt.parse("hy2://test@example.com/?sni=example.org")
         val exported = "hysteria2://${Hysteria2Fmt.toUri(profile)}"

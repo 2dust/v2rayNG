@@ -11,6 +11,10 @@ import com.v2ray.ang.util.Utils
 import java.net.URI
 
 object Hysteria2Fmt : FmtBase() {
+    // Multi-port authority, e.g. hysteria2://auth@example.com:443,5000-6000/
+    private val multiPortRegex =
+        Regex("""^([^:/?#]+://[^/?#]*:)((\d+)(?:-\d+)?(?:,\d+(?:-\d+)?)*)(?=[/?#]|$)""")
+
     /**
      * Parses a Hysteria2 URI string into a ProfileItem object.
      *
@@ -20,13 +24,22 @@ object Hysteria2Fmt : FmtBase() {
     fun parse(str: String): ProfileItem {
         val config = ProfileItem.create(EConfigType.HYSTERIA2)
 
-        val uri = URI(Utils.fixIllegalUrl(str))
+        // java.net.URI only accepts a single port, so keep the first one and use the whole list for port hopping
+        var multiPort: String? = null
+        val singlePortUrl = multiPortRegex.replace(Utils.fixIllegalUrl(str)) { match ->
+            val (prefix, ports, firstPort) = match.destructured
+            multiPort = ports.takeIf { it != firstPort }
+            prefix + firstPort
+        }
+
+        val uri = URI(singlePortUrl)
         config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
         config.serverPort = (if (uri.port == -1) AppConfig.DEFAULT_PORT else uri.port).toString()
         config.password = uri.userInfo
         config.security = AppConfig.TLS
         config.network = NetworkType.HYSTERIA.type
+        config.portHopping = multiPort
 
         if (!uri.rawQuery.isNullOrEmpty()) {
             val queryParam = getQueryParam(uri)
@@ -38,7 +51,7 @@ object Hysteria2Fmt : FmtBase() {
             config.obfsPassword = queryParam["obfs-password"]
             config.minPacketSize = queryParam["minPacketSize"]
             config.maxPacketSize = queryParam["maxPacketSize"]
-            config.portHopping = queryParam["mport"]
+            config.portHopping = queryParam["mport"] ?: multiPort
             config.pinnedCA256 = queryParam["pinSHA256"]
             if (config.isGeckoObfs()) {
                 if (config.minPacketSize.isNullOrEmpty()) {
