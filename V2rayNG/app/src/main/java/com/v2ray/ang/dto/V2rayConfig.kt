@@ -366,6 +366,8 @@ data class V2rayConfig(
                         // noise
                         val reset: Int? = null,
                         val noise: List<NoiseMaskBean>? = null,
+                        // Lua script file (.lua path); only with "noise"
+                        val script: String? = null,
                         val packetSize: String? = null
                     ) {
                         data class NoiseMaskBean(
@@ -424,7 +426,9 @@ data class V2rayConfig(
         val disableFallbackIfMatch: Boolean? = null,
         var serveStale: Boolean? = null,
         var enableParallelQuery: Boolean? = null,
-        val tag: String? = null
+        val tag: String? = null,
+        // Lua script file (.lua path)
+        var script: String? = null
     ) {
         data class ServersBean(
             var address: String = "",
@@ -442,7 +446,9 @@ data class V2rayConfig(
         var domainStrategy: String,
         var domainMatcher: String? = null,
         var rules: ArrayList<RulesBean>,
-        var balancers: List<BalancerBean>? = null
+        var balancers: List<BalancerBean>? = null,
+        // Lua script file (.lua path); cannot be used with domainStrategy/rules
+        var script: String? = null
     ) {
 
         data class RulesBean(
