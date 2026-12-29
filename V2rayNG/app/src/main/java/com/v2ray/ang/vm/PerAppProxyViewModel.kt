@@ -48,6 +48,21 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     )
     val bypassApps: StateFlow<Boolean> = _bypassApps.asStateFlow()
 
+    private val _recentFirst = MutableStateFlow(
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_RECENT_FIRST, false)
+    )
+    val recentFirst = _recentFirst.asStateFlow()
+
+    fun setRecentFirst(enabled: Boolean) {
+        if (!MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_RECENT_FIRST, enabled)) {
+            LogUtil.e(AppConfig.TAG, "Failed to save per-app sort order")
+            toastError(R.string.toast_failure)
+            return
+        }
+        _recentFirst.value = enabled
+        loadApps(refresh = true)
+    }
+
     // Cached full list for filtering
     private var appsAll: List<AppInfo>? = null
     private var currentQuery = ""
@@ -96,17 +111,22 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     }
 
     // Load and filter apps
-    fun loadApps() {
-        if (appsAll != null || isAppListLoading) return
+    fun loadApps(refresh: Boolean = false) {
+        if ((!refresh && appsAll != null) || isAppListLoading) return
 
         isAppListLoading = true
         launchLoading {
             try {
-                val apps = withContext(Dispatchers.IO) {
-                    val list = AppManagerUtil.loadNetworkAppList(app)
-                    sortApps(list)
-                }
-                appsAll = apps
+                val apps = AppManagerUtil.loadNetworkAppList(app)
+                // The menu can change the order while packages are loading.
+                var sorted: List<AppInfo>
+                do {
+                    val recent = _recentFirst.value
+                    sorted = withContext(Dispatchers.Default) {
+                        sortPerAppList(apps, _blacklist.value, recent)
+                    }
+                } while (recent != _recentFirst.value)
+                appsAll = sorted
                 _displayedApps.value = applyFilter(currentQuery)
             } catch (e: CancellationException) {
                 throw e
@@ -131,22 +151,6 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         return apps.filter {
             it.appName.contains(query, ignoreCase = true) ||
                     it.packageName.contains(query, ignoreCase = true)
-        }
-    }
-
-    private fun sortApps(apps: List<AppInfo>): List<AppInfo> {
-        val collator = Collator.getInstance()
-        val selectedPackages = _blacklist.value
-        return apps.sortedWith { p1, p2 ->
-            val s1 = p1.packageName in selectedPackages
-            val s2 = p2.packageName in selectedPackages
-            when {
-                s1 && !s2 -> -1
-                !s1 && s2 -> 1
-                p1.isSystemApp && !p2.isSystemApp -> 1
-                !p1.isSystemApp && p2.isSystemApp -> -1
-                else -> collator.compare(p1.appName, p2.appName)
-            }
         }
     }
 
@@ -271,6 +275,26 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
             SettingsChangeManager.makeRestartService()
         } else {
             setPerAppProxyEnabled(true)
+        }
+    }
+}
+
+internal fun sortPerAppList(apps: List<AppInfo>, selectedPackages: Set<String>, recentFirst: Boolean): List<AppInfo> {
+    if (recentFirst) {
+        return apps.sortedWith(compareByDescending<AppInfo> { it.firstInstallTime.coerceAtLeast(0L) }
+            .thenBy { it.packageName })
+    }
+
+    val collator = Collator.getInstance()
+    return apps.sortedWith { p1, p2 ->
+        val s1 = p1.packageName in selectedPackages
+        val s2 = p2.packageName in selectedPackages
+        when {
+            s1 && !s2 -> -1
+            !s1 && s2 -> 1
+            p1.isSystemApp && !p2.isSystemApp -> 1
+            !p1.isSystemApp && p2.isSystemApp -> -1
+            else -> collator.compare(p1.appName, p2.appName)
         }
     }
 }

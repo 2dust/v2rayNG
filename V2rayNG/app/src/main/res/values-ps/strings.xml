@@ -160,6 +160,7 @@
     <string name="asset_geo_files_sources">د Geo فایل سرچینه (اختیاري)</string>
     <string name="msg_dialog_progress">پورته کېږي</string>
     <string name="menu_item_search">لټون</string>
+    <string name="menu_item_recently_installed">تازه نصب شوي</string>
     <string name="menu_item_select_all">ټول ټاکل</string>
     <string name="menu_item_invert_selection">ټاکنه سرچپه کول</string>
     <string name="msg_enter_keywords">کلیدي ټکي ولیکئ</string>

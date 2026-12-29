@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">جار التحميل</string>
     <string name="menu_item_search">بحث</string>
+    <string name="menu_item_recently_installed">المثبتة حديثًا</string>
     <string name="menu_item_select_all">تحديد الكل</string>
     <string name="menu_item_invert_selection">عكس الاختيار</string>
     <string name="msg_enter_keywords">أدخل الكلمات الرئيسية</string>

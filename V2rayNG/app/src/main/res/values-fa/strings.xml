@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">در حال بارگذاری…</string>
     <string name="menu_item_search">جستجو</string>
+    <string name="menu_item_recently_installed">تازه نصب‌شده</string>
     <string name="menu_item_select_all">انتخاب همه</string>
     <string name="menu_item_invert_selection">معکوس کردن انتخاب‌ها</string>
     <string name="msg_enter_keywords">کلمات کلیدی را وارد کنید</string>

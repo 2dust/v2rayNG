@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">هونی بار ونی ابۊ…</string>
     <string name="menu_item_search">پیتینیڌن</string>
+    <string name="menu_item_recently_installed">تازه نصب وابیّه</string>
     <string name="menu_item_select_all">پسند پوی</string>
     <string name="menu_item_invert_selection">چواسه کردن پسندا</string>
     <string name="msg_enter_keywords">کلمه یل کلیڌی ن بزنین</string>

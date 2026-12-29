@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.mobile
 
-import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +15,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,13 +65,14 @@ class PerAppProxyActivity : BaseComponentActivity() {
 
     private val viewModel: PerAppProxyViewModel by viewModels()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        viewModel.loadApps()
+    override fun onStart() {
+        super.onStart()
+        viewModel.loadApps(refresh = viewModel.recentFirst.value)
     }
 
     @Composable
     override fun ScreenContent() {
+        val recentFirst by viewModel.recentFirst.collectAsStateWithLifecycle()
         val apps by viewModel.displayedApps.collectAsStateWithLifecycle()
         val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
         val blacklist by viewModel.blacklist.collectAsStateWithLifecycle()
@@ -79,6 +82,8 @@ class PerAppProxyActivity : BaseComponentActivity() {
 
         PerAppProxyScreen(
             apps = apps,
+            recentFirst = recentFirst,
+            onRecentFirstChanged = viewModel::setRecentFirst,
             isLoading = isLoading,
             blacklist = blacklist,
             perAppProxyEnabled = perAppProxyEnabled,
@@ -101,6 +106,8 @@ class PerAppProxyActivity : BaseComponentActivity() {
 @Composable
 fun PerAppProxyScreen(
     apps: List<AppInfo>,
+    recentFirst: Boolean,
+    onRecentFirstChanged: (Boolean) -> Unit,
     isLoading: Boolean,
     blacklist: Set<String>,
     perAppProxyEnabled: Boolean,
@@ -121,7 +128,10 @@ fun PerAppProxyScreen(
     var showMenu by remember { mutableStateOf(false) }
     var showInfoDialog by rememberSaveable { mutableStateOf(false) }
     val onInfoClick = { showInfoDialog = true }
-    val listState = rememberLazyListState()
+    // Reset the scroll anchor on sort changes and when a newer app arrives.
+    val listState = key(recentFirst, apps.firstOrNull()?.packageName) {
+        rememberLazyListState()
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -161,6 +171,14 @@ fun PerAppProxyScreen(
                             onDismissRequest = { showMenu = false },
                             containerColor = MaterialTheme.colorScheme.surface
                         ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.menu_item_recently_installed)) },
+                                trailingIcon = { Checkbox(checked = recentFirst, onCheckedChange = null) },
+                                onClick = {
+                                    showMenu = false
+                                    onRecentFirstChanged(!recentFirst)
+                                }
+                            )
                             AppDropdownMenuItems(PerAppMenuAction.entries, { it.labelRes }) { action ->
                                 showMenu = false
                                 when (action) {

@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Carregando</string>
     <string name="menu_item_search">Pesquisar</string>
+    <string name="menu_item_recently_installed">Instalados recentemente</string>
     <string name="menu_item_select_all">Selecionar tudo</string>
     <string name="menu_item_invert_selection">Inverter seleção</string>
     <string name="msg_enter_keywords">Insira palavras-chave</string>

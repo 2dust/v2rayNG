@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Yüklənir</string>
     <string name="menu_item_search">Axtar</string>
+    <string name="menu_item_recently_installed">Son quraşdırılanlar</string>
     <string name="menu_item_select_all">Hamısını seç</string>
     <string name="menu_item_invert_selection">Seçimi tərsinə çevir</string>
     <string name="msg_enter_keywords">Açar sözləri daxil edin</string>

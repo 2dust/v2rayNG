@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">正在加载</string>
     <string name="menu_item_search">搜索</string>
+    <string name="menu_item_recently_installed">最近安装</string>
     <string name="menu_item_select_all">全选</string>
     <string name="menu_item_invert_selection">反选</string>
     <string name="msg_enter_keywords">输入关键字</string>

@@ -176,6 +176,7 @@
     <!-- PerAppProxyActivity -->
     <string name="msg_dialog_progress">Đang tải…</string>
     <string name="menu_item_search">Tìm kiếm</string>
+    <string name="menu_item_recently_installed">Mới cài đặt</string>
     <string name="menu_item_select_all">Chọn tất cả</string>
     <string name="menu_item_invert_selection">Đảo chọn</string>
     <string name="msg_enter_keywords">Nhập từ khoá</string>
