@@ -95,7 +95,7 @@ object AppConfig {
     const val CACHE_SUBSCRIPTION_ID = "cache_subscription_id"
 
     /** Protocol identifiers. */
-    const val PROTOCOL_FREEDOM = "freedom"
+    const val PROTOCOL_DIRECT = "direct"
 
     /** Broadcast actions. */
     const val BROADCAST_ACTION_SERVICE = "$ANG_PACKAGE.action.service"

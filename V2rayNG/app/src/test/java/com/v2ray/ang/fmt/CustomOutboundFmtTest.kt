@@ -14,7 +14,7 @@ class CustomOutboundFmtTest {
         val json = """
             {
                 "tag": "my-outbound-tag",
-                "protocol": "freedom",
+                "protocol": "direct",
                 "settings": {}
             }
         """.trimIndent()
