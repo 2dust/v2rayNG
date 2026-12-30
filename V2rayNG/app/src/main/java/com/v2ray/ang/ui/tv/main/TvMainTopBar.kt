@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -56,6 +57,7 @@ import com.v2ray.ang.ui.tv.compose.dpadOrderedFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadPopupHorizontalNavigation
 import com.v2ray.ang.ui.tv.compose.dpadTopBarFocusNavigation
 import com.v2ray.ang.ui.tv.compose.dpadVerticalFocusNavigation
+import com.v2ray.ang.ui.tv.compose.rememberTvTextFieldState
 
 internal val tvMoreMenuActions = MainMoreMenuAction.entries - setOf(MainMoreMenuAction.RestartService, MainMoreMenuAction.DeleteAll, MainMoreMenuAction.UpdateSubscriptionsMore)
 
@@ -144,7 +146,9 @@ internal fun TvMainTopBar(
             modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp),
             title = {
                 if (showSearch) {
-                    TvTopBarSearchField(searchQuery, onSearchQueryChange, searchInputFocus, searchClearFocus, searchFocusOrder, onMoveDown)
+                    val editor = rememberTvTextFieldState(searchInputFocus)
+                    LaunchedEffect(editor) { editor.beginEditing() }
+                    TvTopBarSearchField(searchQuery, onSearchQueryChange, editor, searchClearFocus, searchFocusOrder, onMoveDown)
                 } else {
                     Box(modifier = Modifier.height(48.dp), contentAlignment = Alignment.CenterStart) {
                         AppBrandTitle(

@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.tv.compose
 
+import android.content.res.Configuration
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -7,12 +8,17 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -27,10 +33,14 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 
 private val TvImeBottomClearance = 32.dp
 private const val TvImeLayoutSettlingFrames = 3
@@ -100,23 +110,28 @@ internal class TvTextFieldState(val passiveFocusRequester: FocusRequester, priva
 }
 
 /**
- * Isolates [ExperimentalLayoutApi] for WindowInsets.isImeVisible so Back from the TV IME returns
- * focus to the passive field. Reevaluate the opt-in when isImeVisible becomes stable.
+ * Android TV overlay keyboards can report visibility with no occupied inset.
+ * Reevaluate the opt-in when WindowInsets.isImeVisible becomes stable.
  */
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester): TvTextFieldState {
+internal fun tvImeVisible(): Boolean = WindowInsets.isImeVisible
+
+@Composable
+internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester, restoreEditing: Boolean = false): TvTextFieldState {
     val keyboardController = LocalSoftwareKeyboardController.current
     val density = LocalDensity.current
     val imeBottomClearancePx = with(density) { TvImeBottomClearance.toPx() }
     val currentKeyboardController = rememberUpdatedState(keyboardController)
+    val savedEditing = if (restoreEditing) rememberSaveable { mutableStateOf(false) } else null
     val state = remember(passiveFocusRequester) {
         TvTextFieldState(
             passiveFocusRequester = passiveFocusRequester,
             hideKeyboard = { currentKeyboardController.value?.hide() }
-        )
+        ).apply { if (savedEditing?.value == true) beginEditing() }
     }
-    val isImeVisible = WindowInsets.isImeVisible
+    if (savedEditing != null) recordTvEditorState(state.isEditing, savedEditing)
+    val isImeVisible = tvImeVisible()
 
     /*
      * AOSP TV's overlay IME can report visibility before the layout settles. Wait before using
@@ -131,8 +146,9 @@ internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester): Tv
                     state.imeWasVisible = true
                     repeat(TvImeLayoutSettlingFrames) { withFrameNanos { } }
                     state.bringEditorAboveIme(imeBottomClearancePx)
+                } else {
+                    keyboardController?.show()
                 }
-                keyboardController?.show()
             }
 
             TvTextFieldRecoveryAction.RequestEditorFocus -> state.editorFocusRequester.requestFocus()
@@ -146,6 +162,32 @@ internal fun rememberTvTextFieldState(passiveFocusRequester: FocusRequester): Tv
         }
     }
     return state
+}
+
+@Composable
+internal fun <T> recordTvEditorState(value: T, saved: MutableState<T>, enabled: Boolean = true) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val resources = LocalContext.current.applicationContext.resources
+    val config = remember { Configuration(resources.configuration) }
+    SideEffect {
+        if (enabled && lifecycle.currentState == Lifecycle.State.RESUMED && config == resources.configuration) saved.value = value
+    }
+}
+
+internal data class ImeHandoff(val text: String, val selection: TextRange)
+
+internal val TvEditorSelectionSaver = listSaver<TextRange, Int>({ listOf(it.start, it.end) }, { TextRange(it[0], it[1]) })
+
+internal suspend fun restoreTvImeSelection(state: TextFieldState, handoff: () -> ImeHandoff?) {
+    // Gboard TV and Android 11 Leanback IME may rewrite selection during input
+    // attachment. Wait for layout to settle, then restore once if nothing was typed.
+    // Remove this correction when supported keyboards honor initial selection.
+    repeat(3) { withFrameNanos { } }
+    handoff()?.let { before ->
+        if (state.text.contentEquals(before.text) && state.selection != before.selection) {
+            state.edit { selection = before.selection }
+        }
+    }
 }
 
 @Composable

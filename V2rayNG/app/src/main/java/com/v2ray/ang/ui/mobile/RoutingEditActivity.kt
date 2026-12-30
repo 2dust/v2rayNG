@@ -58,6 +58,12 @@ import kotlinx.coroutines.launch
 
 private val ROUTING_NETWORK_OPTIONS = listOf("tcp", "udp", "tcp,udp")
 
+internal fun resolveRoutingDomains(text: String, original: List<String>?): List<String>? {
+    // Do not parse the display string again: a saved regexp can contain commas.
+    if (text == original?.joinToString(",").orEmpty()) return original
+    return text.split(',').map(String::trim).filter(String::isNotEmpty).takeIf { it.isNotEmpty() }
+}
+
 class RoutingEditActivity : BaseComponentActivity() {
     private val viewModel: RoutingEditViewModel by viewModels()
 
@@ -149,11 +155,7 @@ fun RoutingEditScreen(
         rulesetItem.apply {
             this.remarks = remarks
             this.locked = locked
-            this.domain = domain.nullIfBlank()
-                ?.split(",")
-                ?.map { it.trim() }
-                ?.filter { it.isNotEmpty() }
-                ?.takeIf { it.isNotEmpty() }
+            this.domain = resolveRoutingDomains(domain, initial?.domain)
             this.ip = ip.nullIfBlank()
                 ?.split(",")
                 ?.map { it.trim() }

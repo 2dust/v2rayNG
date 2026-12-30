@@ -18,6 +18,7 @@ import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.helper.QRCodeScanContract
 import com.v2ray.ang.ui.mobile.AboutActivity
 import com.v2ray.ang.ui.mobile.BackupActivity
 import com.v2ray.ang.ui.mobile.CheckUpdateActivity
@@ -44,6 +45,7 @@ import com.v2ray.ang.ui.mobile.server.ServerTrojanActivity
 import com.v2ray.ang.ui.mobile.server.ServerVlessActivity
 import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
 import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
@@ -52,6 +54,10 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     protected val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(application)
+    }
+
+    private val qrScanner = registerForActivityResult(QRCodeScanContract()) { text ->
+        if (text != null) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
     }
 
     private val requestVpnPermission =
@@ -77,7 +83,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             if (restartService || selectedProfileSaved) LauncherManager.restartService(this)
         }
 
-    private val settingsActivityLauncher =
+    protected val settingsActivityLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             val restartService = SettingsChangeManager.consumeRestartService()
             val refreshGroups = SettingsChangeManager.consumeSetupGroupTab()
@@ -91,11 +97,18 @@ open class MainActivity : HelperBaseComponentActivity() {
         mainViewModel.onAction(MainAction.Initialize)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
+        handleRefreshIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false)) {
+        setIntent(intent)
+        handleRefreshIntent(intent)
+    }
+
+    private fun handleRefreshIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false) == true) {
+            intent.removeExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT)
             mainViewModel.onAction(MainAction.RefreshGroups)
         }
     }
@@ -119,7 +132,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         when (action) {
             MainAction.ToggleService -> handleFabAction()
             MainAction.TestCurrentServer -> handleLayoutTestClick()
-            MainAction.ImportQRcode -> importQRcode()
+            MainAction.ImportQRcode -> qrScanner.launch(Unit)
             MainAction.ImportConfigLocal -> importConfigLocal()
             is MainAction.ImportManually -> importManually(action.type)
             MainAction.RestartService -> LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
@@ -150,7 +163,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.Promotion -> {
                 Utils.openUri(
                     this,
-                    "${Utils.decode(AppConfig.APP_PROMOTION_URL)}?t=${System.currentTimeMillis()}"
+                    "${Base64Util.decode(AppConfig.APP_PROMOTION_URL)}?t=${System.currentTimeMillis()}"
                 )
                 return
             }
@@ -213,14 +226,6 @@ open class MainActivity : HelperBaseComponentActivity() {
             putExtra("subscriptionId", mainViewModel.uiState.value.selectedGroupId)
         }
         profileEditorLauncher.launch(intent)
-    }
-
-    private fun importQRcode() {
-        launchQRCodeScanner { scanResult ->
-            if (scanResult != null) {
-                mainViewModel.onAction(MainAction.ImportBatchConfig(scanResult))
-            }
-        }
     }
 
     private fun importConfigLocal() {

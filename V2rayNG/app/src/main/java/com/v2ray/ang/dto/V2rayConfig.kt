@@ -70,7 +70,6 @@ data class V2rayConfig(
         var settings: OutSettingsBean? = null,
         var streamSettings: StreamSettingsBean? = null,
         val sendThrough: String? = null,
-        var mux: MuxBean? = MuxBean(false),
         var targetStrategy: String? = null
     ) {
         data class OutSettingsBean(
@@ -101,11 +100,37 @@ data class V2rayConfig(
             var reserved: List<Int>? = null,
             var mtu: Int? = null,
             var remoteDNS: List<String>? = null,
+            var multiplex: MuxBean? = null,
+            /*Freedom*/
+            var firewall: List<FreedomFirewallBean>? = null,
         ) {
+            data class FreedomFirewallBean(
+                var action: String? = null,
+                var network: Any? = null,
+                var port: Any? = null,
+                var ip: List<String>? = null,
+                var delay: Any? = null,
+                var logLevel: String? = null,
+                var reply: ReplyBean? = null,
+            ) {
+                data class ReplyBean(
+                    var type: String = "none",
+                    var customResponseData: String? = null,
+                )
+            }
+
             data class WireGuardBean(
                 var publicKey: String = "",
                 var preSharedKey: String? = null,
                 var endpoint: String = ""
+            )
+
+            data class MuxBean(
+                var maxInnerConns: Int? = null,
+                var xudpMaxInnerConns: Int? = null,
+                var xudpProxyUDP443: String? = null,
+                var maxReuseTimes: Int? = null,
+                var xudpMaxReuseTimes: Int? = null,
             )
         }
 
@@ -360,13 +385,6 @@ data class V2rayConfig(
                 )
             }
         }
-
-        data class MuxBean(
-            var enabled: Boolean,
-            var concurrency: Int? = null,
-            var xudpConcurrency: Int? = null,
-            var xudpProxyUDP443: String? = null,
-        )
 
         fun getServerAddress(): String? {
             return if (protocol.equals(EConfigType.WIREGUARD.name, true)) {

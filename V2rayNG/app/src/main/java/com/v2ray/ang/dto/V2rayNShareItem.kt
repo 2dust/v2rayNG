@@ -30,7 +30,6 @@ data class V2rayNShareItem(
     val ShortId: String?,
     val SpiderX: String?,
     val Mldsa65Verify: String?,
-    // val MuxEnabled: Boolean?,
     // val Cert: String?,
     val CertSha: String?,
     val EchConfigList: String?,
@@ -38,6 +37,7 @@ data class V2rayNShareItem(
     val Finalmask: String?,
     val ProtoExtraObj: V2rayNProtocolExtraShareItem?,
     val TransportExtraObj: V2rayNTransportExtraShareItem?,
+    val MuxExtraObj: V2rayNMuxExtraShareItem?,
 ) {
     data class V2rayNProtocolExtraShareItem(
         val AlterId: Int?,
@@ -76,6 +76,19 @@ data class V2rayNShareItem(
         val KcpMtu: Int?,
     )
 
+    data class V2rayNMuxExtraShareItem(
+        val Xray: Mux4Ray?,
+    ) {
+        data class Mux4Ray(
+            val Enabled: Boolean?,
+            val MaxInnerConns: Int?,
+            val XudpMaxInnerConns: Int?,
+            val XudpProxyUDP443: String?,
+            val MaxReuseTimes: Int?,
+            val XudpMaxReuseTimes: Int?,
+        )
+    }
+
     /**
      * Returns null for a ConfigType this app cannot represent, so the caller skips only that entry.
      */
@@ -100,6 +113,12 @@ data class V2rayNShareItem(
                 "raw" -> "tcp"
                 else -> NetworkType.fromString(Network).type
             }
+        val strategy = when (ProtoExtraObj?.MultipleLoad) {
+            2 -> BalancerStrategyType.RANDOM
+            3 -> BalancerStrategyType.ROUND_ROBIN
+            4 -> BalancerStrategyType.LEAST_LOAD
+            else -> BalancerStrategyType.LEAST_PING
+        }
         val profile = ProfileItem(
             configType = configType,
             remarks = Remarks.orEmpty(),
@@ -114,6 +133,12 @@ data class V2rayNShareItem(
             },
             flow = ProtoExtraObj?.Flow.orEmpty(),
             username = Username.orEmpty(),
+            muxEnabled = MuxExtraObj?.Xray?.Enabled,
+            muxMaxInnerConns = MuxExtraObj?.Xray?.MaxInnerConns,
+            muxXudpMaxInnerConns = MuxExtraObj?.Xray?.XudpMaxInnerConns,
+            muxXudpProxyUDP443 = MuxExtraObj?.Xray?.XudpProxyUDP443,
+            muxMaxReuseTimes = MuxExtraObj?.Xray?.MaxReuseTimes,
+            muxXudpMaxReuseTimes = MuxExtraObj?.Xray?.XudpMaxReuseTimes,
             network = network,
             headerType = when (network) {
                 NetworkType.TCP.type -> TransportExtraObj?.RawHeaderType
@@ -152,12 +177,8 @@ data class V2rayNShareItem(
             portHoppingInterval = ProtoExtraObj?.HopInterval,
             bandwidthDown = ProtoExtraObj?.DownMbps?.takeIf { it > 0 }?.let { "${it}Mbps" },
             bandwidthUp = ProtoExtraObj?.UpMbps?.takeIf { it > 0 }?.let { "${it}Mbps" },
-            policyGroupType = when (ProtoExtraObj?.MultipleLoad) {
-                2 -> BalancerStrategyType.RANDOM.policyGroupType
-                3 -> BalancerStrategyType.ROUND_ROBIN.policyGroupType
-                4 -> BalancerStrategyType.LEAST_LOAD.policyGroupType
-                else -> BalancerStrategyType.LEAST_PING.policyGroupType
-            },
+            // Keep the previous value on ordinary profiles: duplicateIdentity includes this field.
+            policyGroupType = if (configType == EConfigType.POLICYGROUP) strategy.policyGroupTypeValue else strategy.policyGroupType,
             // NOTE: not safe, suggest converting and rewriting
             // policyGroupSubscriptionId = ProtoExtraObj?.SubChildItems,
             policyGroupSubscriptionId = if (ProtoExtraObj?.SubChildItems == "self") "self" else null,

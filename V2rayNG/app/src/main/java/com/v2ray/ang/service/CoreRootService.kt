@@ -11,26 +11,40 @@ import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.root.RootProxyManager
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.SoftReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground service for the root (system-wide) run modes. Unlike [CoreVpnService] it
  * does not use Android VpnService — traffic is routed by iptables instead
  * (see [RootProxyManager]).
  *
- * The in-process core is started first (so its listener is up and the foreground
- * notification is posted promptly), then the root routing rules are installed off the
- * main thread. On teardown the rules are removed before the core stops.
+ * The foreground notification is posted on the main thread first, then the in-process core
+ * and root routing rules are started sequentially off the main thread. On teardown the rules
+ * are removed before the core stops.
  */
 class CoreRootService : Service(), ServiceControl {
 
-    private var setupJob: Job? = null
+    private val lifecycle = RootServiceLifecycle(
+        ensureForeground = { NotificationManager.ensureForeground() },
+        isCoreRunning = { CoreServiceManager.isRunning() },
+        startCoreLoop = { CoreServiceManager.startCoreLoop(null) },
+        startRootProxy = { RootProxyManager.start(this) },
+        stopRootProxy = { RootProxyManager.stop(this) },
+        stopCoreLoop = { CoreServiceManager.stopCoreLoop() },
+        stopSelf = { stopSelf() },
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -39,44 +53,12 @@ class CoreRootService : Service(), ServiceControl {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        NotificationManager.ensureForeground()
-        LogUtil.i(AppConfig.TAG, "StartCore-Root: command received")
-
-        if (CoreServiceManager.isRunning()) {
-            LogUtil.i(AppConfig.TAG, "StartCore-Root: Core is already running")
-            return START_STICKY
-        }
-
-        // Start the in-process core first (this also posts the foreground notification),
-        // then install the root routing off the main thread.
-        if (!CoreServiceManager.startCoreLoop(null)) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Root: core failed to start")
-            stopService()
-            return START_NOT_STICKY
-        }
-
-        setupJob = CoroutineScope(Dispatchers.IO).launch {
-            if (!RootProxyManager.start(this@CoreRootService)) {
-                LogUtil.e(AppConfig.TAG, "StartCore-Root: failed to start root mode, stopping")
-                stopService()
-            }
-        }
-
-        return START_STICKY
+        return lifecycle.onStartCommand()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        // Wait for any in-flight async setup to finish before tearing down. The rules are
-        // installed off the main thread and can take seconds (the setup script waits for the
-        // tun to appear); if a stop arrives during that window, teardown would run first and
-        // the setup would then re-install the rules + tun pointing at a now-dead core,
-        // blackholing all traffic until the next start/stop cycle clears it.
-        runBlocking { setupJob?.cancelAndJoin() }
-        // Remove routing rules BEFORE stopping the core so traffic is never redirected
-        // to a dead listener. Synchronous on purpose — leaving rules behind breaks the net.
-        RootProxyManager.stop(this)
-        CoreServiceManager.stopCoreLoop()
+        lifecycle.onDestroy()
     }
 
     override fun getService(): Service = this
@@ -86,7 +68,7 @@ class CoreRootService : Service(), ServiceControl {
     }
 
     override fun stopService() {
-        stopSelf()
+        lifecycle.requestStop()
     }
 
     override fun vpnProtect(socket: Int): Boolean = true
@@ -96,5 +78,137 @@ class CoreRootService : Service(), ServiceControl {
     override fun attachBaseContext(newBase: Context?) {
         val context = newBase?.let(AppLocaleManager::localizedContext)
         super.attachBaseContext(context)
+    }
+}
+
+/**
+ * Coordinates [CoreRootService] start/stop transitions and keeps core startup and root
+ * routing setup off the main thread while preserving foreground-first and teardown invariants.
+ */
+internal class RootServiceLifecycle(
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val teardownTimeoutMs: Long = SETUP_TEARDOWN_TIMEOUT_MS,
+    private val ensureForeground: () -> Unit,
+    private val isCoreRunning: () -> Boolean,
+    private val startCoreLoop: () -> Boolean,
+    private val startRootProxy: () -> Boolean,
+    private val stopRootProxy: () -> Unit,
+    private val stopCoreLoop: () -> Unit,
+    private val stopSelf: () -> Unit,
+    private val logInfo: (String) -> Unit = { LogUtil.i(AppConfig.TAG, it) },
+    private val logWarn: (String) -> Unit = { LogUtil.w(AppConfig.TAG, it) },
+    private val logError: (String, Throwable?) -> Unit = { message, error ->
+        if (error != null) LogUtil.e(AppConfig.TAG, message, error) else LogUtil.e(AppConfig.TAG, message)
+    },
+) {
+    private val stateLock = Any()
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(serviceJob + ioDispatcher)
+    private val hasTornDown = AtomicBoolean(false)
+
+    @Volatile
+    private var isStopping = false
+    private var setupJob: Job? = null
+
+    fun onStartCommand(): Int {
+        ensureForeground()
+        logInfo("StartCore-Root: command received")
+
+        synchronized(stateLock) {
+            if (isStopping) {
+                logWarn("StartCore-Root: start ignored while service is stopping")
+                return Service.START_NOT_STICKY
+            }
+
+            if (setupJob?.isActive == true) {
+                logInfo("StartCore-Root: start already in progress")
+                return Service.START_STICKY
+            }
+
+            if (isCoreRunning()) {
+                logInfo("StartCore-Root: Core is already running")
+                return Service.START_STICKY
+            }
+
+            setupJob = serviceScope.launch {
+                runSetup()
+            }
+        }
+
+        return Service.START_STICKY
+    }
+
+    fun requestStop() {
+        synchronized(stateLock) {
+            isStopping = true
+            setupJob?.cancel()
+        }
+        stopSelf()
+    }
+
+    fun onDestroy() {
+        synchronized(stateLock) {
+            isStopping = true
+        }
+        // Wait for any in-flight async setup to finish before tearing down. The rules are
+        // installed off the main thread and can take seconds (the setup script waits for the
+        // tun to appear); if a stop arrives during that window, teardown would run first and
+        // the setup would then re-install the rules + tun pointing at a now-dead core,
+        // blackholing all traffic until the next start/stop cycle clears it. Bound the wait
+        // to avoid an ANR if su or setup hangs during traffic-leak-safe teardown.
+        runBlocking {
+            withTimeoutOrNull(teardownTimeoutMs) {
+                serviceJob.cancelAndJoin()
+            }
+        }
+        if (hasTornDown.compareAndSet(false, true)) {
+            // Remove routing rules BEFORE stopping the core so traffic is never redirected
+            // to a dead listener. Synchronous on purpose — leaving rules behind breaks the net.
+            stopRootProxy()
+            stopCoreLoop()
+        }
+    }
+
+    private fun CoroutineScope.runSetup() {
+        try {
+            if (!isActive || isStopping) {
+                return
+            }
+
+            if (!startCoreLoop()) {
+                logError("StartCore-Root: setup failed to start core loop", null)
+                stopOnSetupFailure()
+                return
+            }
+
+            if (!isActive || isStopping) {
+                logInfo("StartCore-Root: setup cancelled before installing root routing")
+                return
+            }
+
+            if (!startRootProxy()) {
+                logError("StartCore-Root: setup failed to install root routing", null)
+                stopOnSetupFailure()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logError("StartCore-Root: setup failed unexpectedly during core startup", e)
+            stopOnSetupFailure()
+        }
+    }
+
+    private fun stopOnSetupFailure() {
+        synchronized(stateLock) {
+            if (isStopping) {
+                return
+            }
+            isStopping = true
+        }
+        stopSelf()
+    }
+
+    companion object {
+        internal const val SETUP_TEARDOWN_TIMEOUT_MS = 10_000L
     }
 }

@@ -87,6 +87,10 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".ui.tv.server.TvOutboundEditorActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
@@ -146,13 +150,28 @@
             android:name=".ui.mobile.PerAppProxyActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.perappproxy.TvPerAppProxyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
+        <activity
+            android:name=".ui.tv.apppicker.TvAppPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
             android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.scanner.TvScannerActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.LogcatActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.logcat.TvLogcatActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.RoutingSettingActivity"
@@ -162,10 +181,31 @@
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.routing.TvRoutingSettingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.routing.TvRoutingEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
             android:name=".ui.mobile.SubSettingActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.subscription.TvSubSettingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.subscription.TvSubEditActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.UserAssetActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.assets.TvUserAssetActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.assets.TvUserAssetUrlActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.UserAssetUrlActivity"
@@ -221,7 +261,14 @@
             android:name=".ui.mobile.CheckUpdateActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.mobile.BackupActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.backup.TvBackupActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.ShizukuActivity"
@@ -235,7 +282,13 @@
             android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.tv.about.TvAboutActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.TranslatorsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.about.TvTranslatorsActivity"
             android:exported="false" />
 
         <provider

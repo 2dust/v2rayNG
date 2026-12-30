@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">Adicionar arquivos</string>
     <string name="menu_item_add_url">Adicionar URL</string>
     <string name="menu_item_scan_qrcode">Escanear QR code</string>
+    <string name="action_start_scan">Iniciar leitura</string>
+    <string name="action_stop_scan">Parar leitura</string>
+    <string name="action_torch">Lanterna</string>
+    <string name="action_select_image">Selecionar imagem</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">Baixar arquivos</string>
     <string name="title_user_asset_add_url">Adicionar URL do recurso</string>
@@ -190,6 +194,7 @@
     <string name="title_core_settings">Configurações do núcleo</string>
     <string name="title_vpn_settings">Configurações de VPN</string>
     <string name="title_pref_per_app_proxy">Proxy por app</string>
+    <string name="action_info">Informações</string>
     <string name="summary_pref_per_app_proxy">Geral: os apps marcados usam o proxy e os desmarcados conectam-se diretamente;\nModo de exceção: os apps marcados conectam-se diretamente e os desmarcados usam o proxy.\nA opção de selecionar automaticamente os apps que devem usar o proxy está no menu.</string>
     <string name="title_pref_is_booted">Conectar após iniciar o dispositivo</string>
     <string name="summary_pref_is_booted">Conecta automaticamente ao servidor selecionado após o dispositivo iniciar. O Android pode restringir inícios em segundo plano.</string>
@@ -207,11 +212,13 @@
     <string name="summary_pref_auto_sort_after_test">Os resultados do teste podem não ser precisos;</string>
 
     <string name="title_mux_settings">Configurações de Mux</string>
-    <string name="title_pref_mux_enabled">Ativar Mux</string>
-    <string name="summary_pref_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo como lidar com TCP, UDP e QUIC</string>
-    <string name="title_pref_mux_concurrency">Conexões TCP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">Conexões XUDP (intervalo de -1 a 1024)</string>
-    <string name="title_pref_mux_xudp_quic">Tratamento do QUIC no túnel mux</string>
+    <string name="server_lab_mux_enabled">Ativar Mux</string>
+    <string name="server_lab_summary_mux_enabled">Mais rápido, mas pode causar conectividade instável\nPersonalize abaixo como lidar com TCP, UDP e QUIC</string>
+    <string name="server_lab_mux_max_inner_conns">Conexões TCP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_max_reuse_times">Vezes máximas de reutilização TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Conexões XUDP (intervalo de -1 a 1024)</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Vezes máximas de reutilização XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Tratamento do QUIC no túnel mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>reject</item>
         <item>allow</item>
@@ -343,6 +350,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Copiar</string>
     <string name="logcat_clear">Limpar</string>
+    <string name="logcat_update">Atualizar</string>
     <string name="logcat_share">Compartilhar log</string>
     <string name="title_service_restart">Reiniciar serviço</string>
     <string name="title_del_all_config">Excluir configurações</string>
@@ -350,6 +358,9 @@
     <string name="title_del_invalid_config">Excluir configurações inválidas</string>
     <string name="title_export_all">Exportar configurações para a área de transferência</string>
     <string name="title_sub_setting">Assinaturas</string>
+    <string name="action_add_subscription">Adicionar assinatura</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_update_subscriptions">Atualizar assinaturas</string>
     <string name="sub_setting_remarks">Observações</string>
     <string name="sub_setting_url">URL opcional</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -408,6 +419,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">Importar conjunto de regras de QR code</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Exportar conjunto de regras para a área de transferência</string>
     <string name="routing_settings_locked">Bloqueado; mantenha esta regra ao importar predefinições</string>
+    <string name="routing_settings_enable_rule">Ativar regra</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (nome do pacote  -  compatível apenas ao usar Xray TUN, routeOnly ativado e Android 10+)</string>
@@ -555,6 +567,7 @@
     <string name="acc_stop">Parar serviço</string>
     <string name="acc_back">Voltar</string>
     <string name="acc_search">Pesquisar</string>
+    <string name="acc_invalid_field_value">Valor inválido</string>
     <string name="acc_add">Adicionar configuração</string>
     <string name="acc_more">Mais opções</string>
     <string name="acc_selected_server">Selecionado</string>

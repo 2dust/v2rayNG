@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">Fayllar əlavə et</string>
     <string name="menu_item_add_url">URL əlavə et</string>
     <string name="menu_item_scan_qrcode">QR kodu skanla</string>
+    <string name="action_start_scan">Skaneri başlat</string>
+    <string name="action_stop_scan">Skaneri dayandır</string>
+    <string name="action_torch">Fənər</string>
+    <string name="action_select_image">Şəkil seç</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">Faylları endir</string>
     <string name="title_user_asset_add_url">Resurs URL-i əlavə et</string>
@@ -190,6 +194,7 @@
     <string name="title_core_settings">Nüvə Tənzimləmələri</string>
     <string name="title_vpn_settings">VPN Tənzimləmələri</string>
     <string name="title_pref_per_app_proxy">Tətbiq üzrə proksi</string>
+    <string name="action_info">Məlumat</string>
     <string name="summary_pref_per_app_proxy">Ümumi: seçilmiş tətbiqlər proksidən istifadə edir, seçilməyənlər birbaşa qoşulur;\nYayınma rejimi: seçilmiş tətbiqlər birbaşa qoşulur, seçilməyənlər proksidən istifadə edir.\nProksi istifadə etməli olan tətbiqlərin avtomatik seçilməsi seçimi menyudadır.</string>
     <string name="title_pref_is_booted">Cihaz açılanda qoşul</string>
     <string name="summary_pref_is_booted">Cihaz işə düşdükdən sonra avtomatik olaraq seçilmiş serverə qoşulun. Android fonda başladılmanı məhdudlaşdıra bilər.</string>
@@ -207,11 +212,13 @@
     <string name="summary_pref_auto_sort_after_test">Sınaq nəticələri dəqiq olmaya bilər;</string>
 
     <string name="title_mux_settings">Mux Tənzimləmələri</string>
-    <string name="title_pref_mux_enabled">Mux-ı aktivləşdir</string>
-    <string name="summary_pref_mux_enabled">Daha sürətlidir, lakin bağlantı qeyri-sabitliyinə səbəb ola bilər\nAşağıda TCP, UDP və QUIC idarəetməsini fərdiləşdirin</string>
-    <string name="title_pref_mux_concurrency">TCP bağlantıları (diapazon -1 ilə 1024 arası)</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP bağlantıları (diapazon -1 ilə 1024 arası)</string>
-    <string name="title_pref_mux_xudp_quic">Mux tunelində QUIC idarə edilməsi</string>
+    <string name="server_lab_mux_enabled">Mux-ı aktivləşdir</string>
+    <string name="server_lab_summary_mux_enabled">Handshake gecikməsini azaldır, lakin yayım, yükləmələr və ya sürət testləri üçün ötürmə qabiliyyətini azalda bilər</string>
+    <string name="server_lab_mux_max_inner_conns">Maksimum daxili TCP bağlantısı</string>
+    <string name="server_lab_mux_max_reuse_times">Maksimum TCP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">Maksimum daxili XUDP bağlantısı</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">Maksimum XUDP təkrar istifadə sayı</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Mux tunelində UDP/443 idarə edilməsi</string>
     <string-array name="mux_xudp_quic_entries">
         <item>rədd et</item>
         <item>icazə ver</item>
@@ -259,7 +266,6 @@
     <string name="summary_dns_parallel_query">Bir neçə DNS serverini paralel sorğulayın və ən sürətli cavabdan istifadə edin.</string>
     <string name="title_dns_serve_stale">Köhnəlmiş DNS cavablarını təqdim et</string>
     <string name="summary_dns_serve_stale">Aktivləşdirildikdə DNS axtarış gözləmələrini azaldır; ən son nəticə əldə edilənə qədər vaxtı bitmiş nəticələrdən istifadə olunur.</string>
-
 
     <string name="title_pref_dns_hosts">DNS host mənsubiyyətləri (format: domen:ünvan,…)</string>
     <string name="summary_pref_dns_hosts">domen:ünvan,…</string>
@@ -346,6 +352,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Kopyala</string>
     <string name="logcat_clear">Təmizlə</string>
+    <string name="logcat_update">Yenilə</string>
     <string name="logcat_share">Jurnalı paylaş</string>
     <string name="title_service_restart">Xidməti yenidən başlat</string>
     <string name="title_del_all_config">Konfiqurasiyaları sil</string>
@@ -353,6 +360,9 @@
     <string name="title_del_invalid_config">Yararsız konfiqurasiyaları sil</string>
     <string name="title_export_all">Konfiqurasiyaları mübadilə buferinə ixrac et</string>
     <string name="title_sub_setting">Abunəliklər</string>
+    <string name="action_add_subscription">Abunəlik əlavə et</string>
+    <string name="action_share">Paylaş</string>
+    <string name="action_update_subscriptions">Abunəlikləri yenilə</string>
     <string name="sub_setting_remarks">Qeydlər</string>
     <string name="sub_setting_url">İstəyə bağlı URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -411,6 +421,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">QR koddan qayda dəstini idxal et</string>
     <string name="routing_settings_export_rulesets_to_clipboard">Qayda dəstini mübadilə buferinə ixrac et</string>
     <string name="routing_settings_locked">Kilidlənib; hazır tənzimləmələri idxal edərkən bu qaydanı saxlayın</string>
+    <string name="routing_settings_enable_rule">Qaydanı aktivləşdir</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">proses (Paket Adı — yalnız Xray TUN istifadə edildikdə, routeOnly aktiv olduqda və Android 10+ versiyasında dəstəklənir)</string>
@@ -558,6 +569,7 @@
     <string name="acc_stop">Xidməti dayandır</string>
     <string name="acc_back">Geri</string>
     <string name="acc_search">Axtar</string>
+    <string name="acc_invalid_field_value">Yanlış dəyər</string>
     <string name="acc_add">Konfiqurasiya əlavə et</string>
     <string name="acc_more">Əlavə seçimlər</string>
     <string name="acc_selected_server">Seçildi</string>

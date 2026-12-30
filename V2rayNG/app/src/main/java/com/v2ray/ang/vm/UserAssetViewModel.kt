@@ -1,9 +1,12 @@
 package com.v2ray.ang.vm
 
 import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.viewModelScope
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
+import com.v2ray.ang.dto.GitHubRelease
 import com.v2ray.ang.dto.UrlContentRequest
 import com.v2ray.ang.dto.entities.AssetUrlCache
 import com.v2ray.ang.dto.entities.AssetUrlItem
@@ -11,7 +14,11 @@ import com.v2ray.ang.extension.concatUrl
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.util.HttpUtil
+import com.v2ray.ang.util.HttpUtil.DownloadResult
+import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
+import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -21,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 internal data class AssetFileMetadata(val length: Long, val lastModified: Long)
 
@@ -70,18 +78,69 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         }.also { reloadJob = it }
     }
 
-    fun initAssets(extDir: File) {
-        viewModelScope.launch(Dispatchers.Default) {
+    fun initAssets(extDir: File): Job {
+        return viewModelScope.launch(Dispatchers.IO) {
             SettingsManager.initAssets(app, app.assets)
-            reload(_geoFilesSource.value, extDir)
+            reload(_geoFilesSource.value, extDir).join()
         }
     }
 
-    fun removeAsset(guid: String, name: String, extDir: File) {
-        viewModelScope.launch(Dispatchers.IO) {
+    fun removeAsset(guid: String, name: String, extDir: File): Job {
+        return viewModelScope.launch(Dispatchers.IO) {
             extDir.listFiles()?.find { it.name == name }?.delete()
             MmkvManager.removeAssetUrl(guid)
-            initAssets(extDir)
+            initAssets(extDir).join()
+        }
+    }
+
+    fun importLocalAsset(uri: Uri, extDir: File) {
+        if (isLoading.value) return
+        launchLoading {
+            val error = withContext(Dispatchers.IO) {
+                try {
+                    val resolver = app.contentResolver
+                    val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                        if (it.moveToFirst()) it.getString(0) else null
+                    }?.takeIf(::isLocalAssetFileName) ?: return@withContext R.string.toast_asset_copy_failed
+                    if (MmkvManager.decodeAssetUrls().any { it.assetUrl.remarks == name }) {
+                        return@withContext R.string.msg_remark_is_duplicate
+                    }
+
+                    val temp = File.createTempFile("asset-", ".tmp", extDir)
+                    try {
+                        val input = resolver.openInputStream(uri) ?: throw IOException("No asset input stream")
+                        input.use { stream -> temp.outputStream().use { stream.copyTo(it) } }
+                        ensureActive()
+
+                        val id = Utils.getUuid()
+                        val item = AssetUrlItem(name, "file")
+                        var installed = false
+                        try {
+                            MmkvManager.encodeAsset(id, item)
+                            installed = MmkvManager.decodeAsset(id) == item && replaceAssetFile(temp, extDir.resolve(name))
+                            if (!installed) throw IOException("Unable to install local asset")
+                        } finally {
+                            if (!installed) MmkvManager.removeAssetUrl(id)
+                        }
+                    } finally {
+                        temp.delete()
+                    }
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    LogUtil.e(AppConfig.TAG, "Failed to import local asset", e)
+                    R.string.toast_asset_copy_failed
+                }
+            }
+            when (error) {
+                null -> {
+                    reload(extDir).join()
+                    toastSuccess(R.string.toast_success)
+                }
+                R.string.msg_remark_is_duplicate -> toast(error)
+                else -> toastError(error)
+            }
         }
     }
 
@@ -155,6 +214,21 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         onProgress: (suspend (String) -> Unit)? = null
     ): GeoDownloadResult {
         val snapshot = uiState.value.assets
+        val source = geoFilesSource.value
+        val latest = String.format(AppConfig.GITHUB_DOWNLOAD_URL, source)
+        val ports = if (httpPort == 0) listOf(0) else listOf(httpPort, 0)
+        fun requests(url: String) = ports.map {
+            UrlContentRequest(url, httpPort = it, proxyUsername = proxyUsername, proxyPassword = proxyPassword)
+        }
+
+        // A published release can be missing its assets. Look up the previous release only once per update.
+        val previousRelease by lazy(LazyThreadSafetyMode.NONE) {
+            val api = "https://api.github.com/repos/$source/releases?per_page=5"
+            requests(api).firstNotNullOfOrNull { request ->
+                val json = HttpUtil.getUrlContent(request) ?: return@firstNotNullOfOrNull null
+                JsonUtil.fromJsonSafe(json, Array<GitHubRelease>::class.java)
+            }?.filterNot { it.prerelease }?.getOrNull(1)
+        }
         var successCount = 0
         val failures = mutableListOf<String>()
 
@@ -163,8 +237,14 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                 val item = cache.assetUrl
                 _uiState.value = _uiState.value.copy(downloadingItem = item.remarks)
                 onProgress?.invoke(item.remarks)
-                val portsToTry = if (httpPort == 0) listOf(0) else listOf(httpPort, 0)
-                if (portsToTry.any { tryDownload(item, extDir, it, proxyUsername, proxyPassword) }) {
+                var result = tryDownload(item.remarks, extDir, requests(item.url))
+                if (result == DownloadResult.NotFound && item.locked == true &&
+                    item.url == latest.concatUrl(item.remarks)
+                ) {
+                    val url = previousRelease?.assets?.firstOrNull { it.name == item.remarks }?.browserDownloadUrl
+                    if (url != null) result = tryDownload(item.remarks, extDir, requests(url))
+                }
+                if (result == DownloadResult.Success) {
                     successCount++
                 } else {
                     failures.add(item.remarks)
@@ -177,38 +257,25 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         return GeoDownloadResult(successCount, failures.size, failures)
     }
 
-    private fun tryDownload(
-        item: AssetUrlItem,
-        extDir: File,
-        httpPort: Int,
-        proxyUsername: String? = null,
-        proxyPassword: String? = null
-    ): Boolean {
-        val targetTemp = File(extDir, item.remarks + "_temp")
-        val target = File(extDir, item.remarks)
+    private fun tryDownload(name: String, extDir: File, requests: List<UrlContentRequest>): DownloadResult {
+        val temp = File(extDir, name + "_temp")
+        var result = DownloadResult.Failure
         try {
-            if (
-                HttpUtil.downloadToFile(
-                    UrlContentRequest(
-                        url = item.url,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    targetTemp
-                )
-            ) {
-                if (!replaceAssetFile(targetTemp, target)) {
-                    LogUtil.e(AppConfig.TAG, "Failed to replace geo file: ${item.remarks}")
-                    return false
+            for (request in requests) {
+                when (HttpUtil.downloadToFile(request, temp)) {
+                    DownloadResult.Success -> {
+                        if (replaceAssetFile(temp, File(extDir, name))) return DownloadResult.Success
+                        LogUtil.e(AppConfig.TAG, "Failed to replace geo file: $name")
+                        return DownloadResult.Failure
+                    }
+                    DownloadResult.NotFound -> result = DownloadResult.NotFound
+                    DownloadResult.Failure -> Unit
                 }
-                return true
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to download geo file: ${item.remarks}", e)
+            LogUtil.e(AppConfig.TAG, "Failed to download geo file: $name", e)
         }
-        return false
+        return result
     }
 
     internal fun replaceAssetFile(temp: File, target: File): Boolean {
@@ -225,3 +292,6 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         val failedAssets: List<String>
     )
 }
+
+internal fun isLocalAssetFileName(name: String): Boolean =
+    name.isNotBlank() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == '\u0000' }

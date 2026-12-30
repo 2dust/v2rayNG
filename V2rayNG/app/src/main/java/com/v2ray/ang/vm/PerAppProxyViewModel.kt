@@ -76,19 +76,23 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
         MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_PROXY_SET, newBlacklist.toMutableSet())
     }
 
-    // Per‑app proxy switch
     fun setPerAppProxyEnabled(enabled: Boolean) {
-        if (_perAppProxyEnabled.value != enabled) {
-            _perAppProxyEnabled.value = enabled
-            MmkvManager.encodeSettings(AppConfig.PREF_PER_APP_PROXY, enabled)
-        }
+        saveRoutingSwitch(AppConfig.PREF_PER_APP_PROXY, _perAppProxyEnabled, enabled)
     }
 
     fun setBypassAppsEnabled(enabled: Boolean) {
-        if (_bypassApps.value != enabled) {
-            _bypassApps.value = enabled
-            MmkvManager.encodeSettings(AppConfig.PREF_BYPASS_APPS, enabled)
+        saveRoutingSwitch(AppConfig.PREF_BYPASS_APPS, _bypassApps, enabled)
+    }
+
+    private fun saveRoutingSwitch(key: String, state: MutableStateFlow<Boolean>, enabled: Boolean) {
+        if (state.value == enabled) return
+        if (!MmkvManager.encodeSettings(key, enabled)) {
+            LogUtil.e(AppConfig.TAG, "Failed to save per-app routing setting: $key")
+            toastError(R.string.toast_failure)
+            return
         }
+        state.value = enabled
+        SettingsChangeManager.makeRestartService()
     }
 
     // Load and filter apps
@@ -149,6 +153,7 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     // Bulk actions
     fun selectAll() {
         val displayedApps = _displayedApps.value
+        if (displayedApps.isEmpty()) return
         val currentSelection = _blacklist.value
         val allSelected = displayedApps.all { it.packageName in currentSelection }
         val newSelection = currentSelection.toMutableSet().apply {
@@ -161,8 +166,9 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     }
 
     fun invertSelection() {
-        val packageNames = _displayedApps.value.map { it.packageName }
-        replaceBlacklist(AppSelection.invert(_blacklist.value, packageNames))
+        val displayedApps = _displayedApps.value
+        if (displayedApps.isEmpty()) return
+        replaceBlacklist(AppSelection.invert(_blacklist.value, displayedApps.map { it.packageName }))
         enablePerAppProxyAndRestart()
     }
 
@@ -261,7 +267,10 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
     }
 
     private fun enablePerAppProxyAndRestart() {
-        setPerAppProxyEnabled(true)
-        SettingsChangeManager.makeRestartService()
+        if (_perAppProxyEnabled.value) {
+            SettingsChangeManager.makeRestartService()
+        } else {
+            setPerAppProxyEnabled(true)
+        }
     }
 }

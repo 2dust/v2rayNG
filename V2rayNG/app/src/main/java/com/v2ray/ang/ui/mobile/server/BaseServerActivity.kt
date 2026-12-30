@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.REALITY
 import com.v2ray.ang.AppConfig.TLS
 import com.v2ray.ang.R
@@ -103,7 +104,13 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         val uTlsOptions: List<String>,
         val alpnOptions: List<String>,
         val browserDialerOptions: List<String>
-    )
+    ) {
+        fun headerOptionsFor(network: String): List<String>? = when (network) {
+            NetworkType.TCP.type -> tcpHeaderOptions
+            NetworkType.KCP.type -> kcpHeaderOptions
+            else -> null
+        }
+    }
 
     @Composable
     protected fun CommonBasicFields(
@@ -133,6 +140,58 @@ abstract class BaseServerActivity : BaseComponentActivity() {
     }
 
     @Composable
+    protected fun CommonMuxFields(
+        state: ServerUiState
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsSwitchItem(
+                title = stringResource(R.string.server_lab_mux_enabled),
+                summary = stringResource(R.string.server_lab_summary_mux_enabled),
+                checked = state.muxEnabled,
+                onCheckedChange = { state.muxEnabled = it }
+            )
+            if (state.muxEnabled) {
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_max_inner_conns),
+                    value = state.muxMaxInnerConns.toString(),
+                    onValueChange = {
+                        state.muxMaxInnerConns = it.toIntOrNull()
+                            ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt()
+                    },
+                    keyboardType = KeyboardType.Number
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_max_reuse_times),
+                    value = state.muxMaxReuseTimes?.toString().orEmpty(),
+                    onValueChange = { state.muxMaxReuseTimes = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_xudp_max_inner_conns),
+                    value = state.muxXudpMaxInnerConns.toString(),
+                    onValueChange = {
+                        state.muxXudpMaxInnerConns = it.toIntOrNull()
+                            ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt()
+                    },
+                    keyboardType = KeyboardType.Number
+                )
+                FormTextField(
+                    label = stringResource(R.string.server_lab_mux_xudp_max_reuse_times),
+                    value = state.muxXudpMaxReuseTimes?.toString().orEmpty(),
+                    onValueChange = { state.muxXudpMaxReuseTimes = it.toIntOrNull() },
+                    keyboardType = KeyboardType.Number
+                )
+                FormDropdownField(
+                    stringResource(R.string.server_lab_mux_xudp_proxy_udp443),
+                    state.muxXudpProxyUDP443,
+                    listOf("reject", "allow", "skip"),
+                    { state.muxXudpProxyUDP443 = it }
+                )
+            }
+        }
+    }
+
+    @Composable
     protected fun CommonNetworkFields(
         state: ServerUiState,
         options: FieldOptions
@@ -142,16 +201,20 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                 stringResource(R.string.server_lab_network),
                 state.network,
                 options.networkOptions,
-                { state.network = it }
+                { network ->
+                    if (network != state.network) {
+                        val headers = options.headerOptionsFor(network)
+                        if (headers != null && state.headerType !in headers) state.headerType = "none"
+                        state.network = network
+                    }
+                }
             )
 
             val headerOptions = when (state.network) {
-                NetworkType.TCP.type -> options.tcpHeaderOptions
-                NetworkType.KCP.type -> options.kcpHeaderOptions
                 NetworkType.GRPC.type -> options.grpcModeOptions
                 NetworkType.XHTTP.type -> options.xhttpModeOptions
                 NetworkType.XDRIVE.type -> options.xdriveServiceOptions
-                else -> listOf("---")
+                else -> options.headerOptionsFor(state.network).orEmpty()
             }
             if (headerOptions.size > 1) {
                 FormDropdownField(

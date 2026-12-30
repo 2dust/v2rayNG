@@ -1,7 +1,10 @@
 package com.v2ray.ang.ui.mobile
 
+import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.Camera
@@ -68,6 +71,7 @@ import com.google.zxing.common.HybridBinarizer
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.enums.PermissionType
+import com.v2ray.ang.extension.toast
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.util.LogUtil
@@ -82,7 +86,14 @@ private val qrReader = MultiFormatReader()
 
 class ScannerActivity : HelperBaseComponentActivity() {
 
+    companion object {
+        internal const val SCAN_RESULT = "SCAN_RESULT"
+    }
+
     private val viewModel: ScannerViewModel by viewModels()
+    private val imagePicker = registerForActivityResult(ImagePicker()) { uri ->
+        if (uri != null) viewModel.decodeQrCodeFromUri(uri, contentResolver)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -125,17 +136,23 @@ class ScannerActivity : HelperBaseComponentActivity() {
 
     private fun finished(text: String) {
         val intent = Intent()
-        intent.putExtra("SCAN_RESULT", text)
+        intent.putExtra(SCAN_RESULT, text)
         setResult(RESULT_OK, intent)
         finish()
     }
 
     private fun showFileChooser() {
-        launchFileChooser("image/*") { uri ->
-            if (uri != null) {
-                viewModel.decodeQrCodeFromUri(uri, contentResolver)
-            }
+        try {
+            imagePicker.launch("image/*")
+        } catch (e: ActivityNotFoundException) {
+            LogUtil.e(AppConfig.TAG, "QR image picker not found", e)
+            toast(R.string.toast_require_file_manager)
         }
+    }
+
+    private class ImagePicker : ActivityResultContracts.GetContent() {
+        override fun createIntent(context: Context, input: String): Intent =
+            Intent.createChooser(super.createIntent(context, input), context.getString(R.string.title_file_chooser))
     }
 }
 

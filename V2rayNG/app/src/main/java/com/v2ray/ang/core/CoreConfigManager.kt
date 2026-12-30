@@ -463,10 +463,10 @@ object CoreConfigManager {
         v2rayConfig.fakedns = null
         v2rayConfig.stats = null
         v2rayConfig.policy = null
-        // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.Cool.
+        // xdrive outbounds keep their mux: Xray-core refuses to load them without Mux.
         v2rayConfig.outbounds
             .filter { it.streamSettings?.network != NetworkType.XDRIVE.type }
-            .forEach { key -> key.mux = null }
+            .forEach { key -> key.settings?.multiplex = null }
     }
 
     /**
@@ -604,7 +604,7 @@ object CoreConfigManager {
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
         rulesetItems?.forEach { key ->
-            if (key.enabled && key.outboundTag == tag && !key.domain.isNullOrEmpty()) {
+            if (key.appliesToAllApps && key.outboundTag == tag && !key.domain.isNullOrEmpty()) {
                 key.domain?.forEach {
                     domain.add(it)
                 }
@@ -622,7 +622,7 @@ object CoreConfigManager {
 
         val rulesetItems = MmkvManager.decodeRoutingRulesets()
         rulesetItems?.forEach { key ->
-            if (key.enabled && !AppConfig.BUILTIN_OUTBOUND_TAGS.contains(key.outboundTag)
+            if (key.appliesToAllApps && !AppConfig.BUILTIN_OUTBOUND_TAGS.contains(key.outboundTag)
                 && !key.domain.isNullOrEmpty()
             ) {
                 key.domain?.forEach {
@@ -688,7 +688,6 @@ object CoreConfigManager {
                     tag = "dns-out",
                     settings = null,
                     streamSettings = null,
-                    mux = null
                 )
             )
         }
@@ -701,10 +700,15 @@ object CoreConfigManager {
      * proxy instead of leaking to (or being mis-resolved by) the local network resolver.
      * Independent of the local-DNS toggle, which is not exposed for root mode.
      */
-    private fun configureRootModeDns(v2rayConfig: V2rayConfig) {
-        if (!SettingsManager.isRootMode()) return
+    internal fun configureRootModeDns(
+        v2rayConfig: V2rayConfig,
+        rootMode: Boolean = SettingsManager.isRootMode(),
+    ) {
+        if (!rootMode) return
 
-        if (v2rayConfig.routing.rules.none { it.outboundTag == "dns-out" && it.port == "53" }) {
+        if (v2rayConfig.routing.rules.none {
+                it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains("socks") == true
+            }) {
             v2rayConfig.routing.rules.add(
                 0,
                 V2rayConfig.RoutingBean.RulesBean(
@@ -721,7 +725,6 @@ object CoreConfigManager {
                     tag = "dns-out",
                     settings = null,
                     streamSettings = null,
-                    mux = null
                 )
             )
         }
@@ -1223,6 +1226,14 @@ object CoreConfigManager {
         }
     }
 
+    internal fun buildUserRule(item: RulesetItem, resolveUids: (List<String>) -> List<String>): V2rayConfig.RoutingBean.RulesBean? {
+        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return null
+        val packages = item.process.orEmpty()
+        // Dropping only the process condition would apply the remaining conditions to every app.
+        if (packages.isNotEmpty()) rule.process = resolveUids(packages).ifEmpty { return null }
+        return rule
+    }
+
     /**
      * Convert one rule item and append it to routing rules.
      */
@@ -1232,12 +1243,14 @@ object CoreConfigManager {
         v2rayConfig: V2rayConfig,
         policyGroupBalancerTags: Map<String, String>
     ) {
-        val context = configContext.context
         if (item == null || !item.enabled) {
             return
         }
 
-        val rule = JsonUtil.fromJson(JsonUtil.toJson(item), V2rayConfig.RoutingBean.RulesBean::class.java) ?: return
+        val rule = buildUserRule(item) { packages ->
+            if (SettingsManager.canUseProcessRouting()) PackageUidResolver.packageNamesToUids(configContext.context, packages)
+            else emptyList()
+        } ?: return
 
         // Replace specific geoip rules with ext versions
         rule.ip?.let { ipList ->
@@ -1250,18 +1263,6 @@ object CoreConfigManager {
                 }
             }
             rule.ip = updatedIpList
-        }
-
-        if (SettingsManager.canUseProcessRouting()) {
-            // Convert process package names to UIDs
-            rule.process?.let { processList ->
-                if (processList.isNotEmpty()) {
-                    val uids = PackageUidResolver.packageNamesToUids(context, processList)
-                    rule.process = uids.ifEmpty { null }
-                }
-            }
-        } else {
-            rule.process = null
         }
 
         val outboundTag = rule.outboundTag

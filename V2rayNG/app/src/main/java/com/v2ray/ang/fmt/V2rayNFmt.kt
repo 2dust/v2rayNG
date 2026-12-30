@@ -4,9 +4,9 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.V2rayNShareItem
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
 
 object V2rayNFmt : FmtBase() {
     /**
@@ -29,6 +29,7 @@ object V2rayNFmt : FmtBase() {
         return entries.mapNotNull { (item, profile) ->
             val proto = item.ProtoExtraObj
             val isSelfSub = proto?.SubChildItems == "self"
+            profile.subscriptionId = subId
             profile.policyGroupSubscriptionId = if (isSelfSub) subId else null
 
             val childIds = proto?.ChildItems?.takeIf { it.isNotNullEmpty() }?.split(",").orEmpty()
@@ -51,7 +52,7 @@ object V2rayNFmt : FmtBase() {
     }
 
     private fun parseShareItem(str: String): V2rayNShareItem? = try {
-        JsonUtil.fromJson(Utils.decode(str.substringAfterLast('/')), V2rayNShareItem::class.java)
+        JsonUtil.fromJson(Base64Util.decode(str.substringAfterLast('/')), V2rayNShareItem::class.java)
     } catch (e: Exception) {
         LogUtil.e(AppConfig.TAG, "Failed to parse V2rayN share item", e)
         null

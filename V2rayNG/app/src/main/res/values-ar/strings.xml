@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">إضافة ملفات</string>
     <string name="menu_item_add_url">إضافة URL</string>
     <string name="menu_item_scan_qrcode">مسح رمز QR</string>
+    <string name="action_start_scan">بدء المسح</string>
+    <string name="action_stop_scan">إيقاف المسح</string>
+    <string name="action_torch">مصباح</string>
+    <string name="action_select_image">اختيار صورة</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">تنزيل الملفات</string>
     <string name="title_user_asset_add_url">إضافة عنوان URL للأصل</string>
@@ -190,6 +194,7 @@
     <string name="title_core_settings">إعدادات النواة</string>
     <string name="title_vpn_settings">إعدادات VPN</string>
     <string name="title_pref_per_app_proxy">الوكيل لكل تطبيق</string>
+    <string name="action_info">معلومات</string>
     <string name="summary_pref_per_app_proxy">عام: تستخدم التطبيقات المحددة الوكيل، وتتصل التطبيقات غير المحددة مباشرة؛\nوضع التجاوز: تتصل التطبيقات المحددة مباشرة، وتستخدم التطبيقات غير المحددة الوكيل.\nيتوفر في القائمة خيار لتحديد التطبيقات التي ستستخدم الوكيل تلقائيًا.</string>
     <string name="title_pref_is_booted">الاتصال بعد إقلاع الجهاز</string>
     <string name="summary_pref_is_booted">الاتصال تلقائياً بالخادم المحدد بعد إقلاع الجهاز. قد يقيّد Android بدء التشغيل في الخلفية.</string>
@@ -207,11 +212,13 @@
     <string name="summary_pref_auto_sort_after_test">قد لا تكون نتائج الاختبار دقيقة؛</string>
 
     <string name="title_mux_settings">إعدادات Mux</string>
-    <string name="title_pref_mux_enabled">تمكين Mux</string>
-    <string name="summary_pref_mux_enabled">أسرع، لكن قد يتسبب في اتصال غير مستقر\nتخصيص كيفية التعامل مع TCP و UDP و QUIC أدناه</string>
-    <string name="title_pref_mux_concurrency">اتصالات TCP（النطاق من -1 إلى 1024）</string>
-    <string name="title_pref_mux_xudp_concurrency">اتصالات XUDP（النطاق من -1 إلى 1024）</string>
-    <string name="title_pref_mux_xudp_quic">التعامل مع QUIC في نفق mux</string>
+    <string name="server_lab_mux_enabled">تمكين Mux</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">الحد الأقصى للاتصالات الداخلية TCP</string>
+    <string name="server_lab_mux_max_reuse_times">الحد الأقصى لمرات إعادة استخدام TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">الحد الأقصى للاتصالات الداخلية XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">الحد الأقصى لمرات إعادة استخدام XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">التعامل مع UDP/443 في نفق mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رفض</item>
         <item>سماح</item>
@@ -345,6 +352,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">نسخ</string>
     <string name="logcat_clear">مسح</string>
+    <string name="logcat_update">تحديث</string>
     <string name="logcat_share">مشاركة السجل</string>
     <string name="title_service_restart">إعادة تشغيل الخدمة</string>
     <string name="title_del_all_config">حذف جميع الإعدادات</string>
@@ -352,6 +360,9 @@
     <string name="title_del_invalid_config">حذف الإعدادات غير الصالحة</string>
     <string name="title_export_all">تصدير التكوينات إلى الحافظة</string>
     <string name="title_sub_setting">الاشتراكات</string>
+    <string name="action_add_subscription">إضافة اشتراك</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_update_subscriptions">تحديث الاشتراكات</string>
     <string name="sub_setting_remarks">ملاحظات</string>
     <string name="sub_setting_url">عنوان URL اختياري</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -418,6 +429,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">استيراد مجموعة قواعد من رمز الاستجابة السريعة</string>
     <string name="routing_settings_export_rulesets_to_clipboard">تصدير مجموعة القواعد إلى الحافظة</string>
     <string name="routing_settings_locked">مقفلة؛ احتفظ بهذه القاعدة عند استيراد الإعدادات المسبقة</string>
+    <string name="routing_settings_enable_rule">تمكين القاعدة</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (اسم الحزمة — مدعوم فقط عند استخدام Xray TUN وتمكين routeOnly وعلى Android 10+)</string>
@@ -627,6 +639,7 @@
     <string name="acc_stop">إيقاف الخدمة</string>
     <string name="acc_back">رجوع</string>
     <string name="acc_search">بحث</string>
+    <string name="acc_invalid_field_value">قيمة غير صالحة</string>
     <string name="acc_add">إضافة تكوين</string>
     <string name="acc_more">المزيد من الخيارات</string>
     <string name="acc_selected_server">Selected</string>

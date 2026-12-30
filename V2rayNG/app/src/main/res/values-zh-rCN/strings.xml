@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">添加文件</string>
     <string name="menu_item_add_url">添加 URL</string>
     <string name="menu_item_scan_qrcode">扫描二维码</string>
+    <string name="action_start_scan">开始扫描</string>
+    <string name="action_stop_scan">停止扫描</string>
+    <string name="action_torch">手电筒</string>
+    <string name="action_select_image">选择图片</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">下载文件</string>
     <string name="title_user_asset_add_url">添加资源 URL</string>
@@ -190,6 +194,7 @@
     <string name="title_core_settings">核心设置</string>
     <string name="title_vpn_settings">VPN 设置</string>
     <string name="title_pref_per_app_proxy">分应用代理</string>
+    <string name="action_info">信息</string>
     <string name="summary_pref_per_app_proxy">常规：勾选的应用使用代理，未勾选的应用直连；\n绕行模式：勾选的应用直连，未勾选的应用使用代理。\n菜单中可自动选择需要使用代理的应用。</string>
     <string name="title_pref_is_booted">设备启动后自动连接</string>
     <string name="summary_pref_is_booted">设备启动后自动连接到所选服务器。Android 可能会限制后台启动。</string>
@@ -207,11 +212,13 @@
     <string name="summary_pref_auto_sort_after_test">测试结果可能不准确</string>
 
     <string name="title_mux_settings">Mux 多路复用设置</string>
-    <string name="title_pref_mux_enabled">启用 Mux 多路复用</string>
-    <string name="summary_pref_mux_enabled">速度更快，但可能导致连接不稳定。\n可在下方自定义 TCP、UDP 和 QUIC 的处理方式。</string>
-    <string name="title_pref_mux_concurrency">TCP 复用子连接数（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_concurrency">XUDP 复用子连接数（可填 -1 至 1024）</string>
-    <string name="title_pref_mux_xudp_quic">QUIC 流量处理方式</string>
+    <string name="server_lab_mux_enabled">启用 Mux 多路复用</string>
+    <string name="server_lab_summary_mux_enabled">降低握手延迟，但可能影响视频、下载及测速吞吐</string>
+    <string name="server_lab_mux_max_inner_conns">TCP 最大内部连接数</string>
+    <string name="server_lab_mux_max_reuse_times">TCP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">XUDP 最大内部连接数</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">XUDP 最大复用次数</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">UDP/443 流量处理方式</string>
     <string-array name="mux_xudp_quic_entries">
         <item>拒绝</item>
         <item>允许</item>
@@ -345,6 +352,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">复制</string>
     <string name="logcat_clear">清除</string>
+    <string name="logcat_update">更新</string>
     <string name="logcat_share">分享日志</string>
     <string name="title_service_restart">服务重启</string>
     <string name="title_del_all_config">删除配置</string>
@@ -352,6 +360,9 @@
     <string name="title_del_invalid_config">删除无效配置</string>
     <string name="title_export_all">将配置导出至剪贴板</string>
     <string name="title_sub_setting">订阅分组</string>
+    <string name="action_add_subscription">添加订阅</string>
+    <string name="action_share">分享</string>
+    <string name="action_update_subscriptions">更新订阅</string>
     <string name="sub_setting_remarks">备注</string>
     <string name="sub_setting_url">URL（可选）</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -408,6 +419,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">从二维码导入规则集</string>
     <string name="routing_settings_export_rulesets_to_clipboard">导出规则集至剪贴板</string>
     <string name="routing_settings_locked">锁定中，导入预设时不删除此规则</string>
+    <string name="routing_settings_enable_rule">启用规则</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (包名 — 仅在使用 Xray TUN、开启 routeOnly 且 Android 10+ 时可用)</string>
@@ -617,6 +629,7 @@
     <string name="acc_stop">停止服务</string>
     <string name="acc_back">返回</string>
     <string name="acc_search">搜索</string>
+    <string name="acc_invalid_field_value">值无效</string>
     <string name="acc_add">添加配置</string>
     <string name="acc_more">更多选项</string>
     <string name="acc_selected_server">Selected</string>

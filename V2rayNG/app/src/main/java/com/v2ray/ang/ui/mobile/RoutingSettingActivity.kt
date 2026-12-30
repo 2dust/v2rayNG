@@ -43,7 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.RulesetItem
 import com.v2ray.ang.enums.RoutingType
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.helper.QRCodeScanContract
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppDropdownMenuItems
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.ItemDivider
@@ -72,8 +73,11 @@ private enum class RoutingPreset(val type: RoutingType, @StringRes val labelRes:
     RussiaWhitelist(RoutingType.WHITE_RUSSIA, R.string.routing_preset_russia_whitelist)
 }
 
-class RoutingSettingActivity : HelperBaseComponentActivity() {
+class RoutingSettingActivity : BaseComponentActivity() {
     private val viewModel: RoutingSettingsViewModel by viewModels()
+    private val qrScanner = registerForActivityResult(QRCodeScanContract()) { text ->
+        if (text != null) viewModel.importRulesets(text)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,7 +95,7 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
             onDomainStrategySelected = { value -> viewModel.setDomainStrategy(value) },
             onImportPredefined = { type -> viewModel.importPredefined(type) },
             onImportClipboard = { viewModel.importFromClipboard() },
-            onImportQRcode = { importQRcode() },
+            onImportQRcode = { qrScanner.launch(Unit) },
             onExportClipboard = { viewModel.exportToClipboard() }
         )
     }
@@ -99,14 +103,6 @@ class RoutingSettingActivity : HelperBaseComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.reload()
-    }
-
-    private fun importQRcode() {
-        launchQRCodeScanner { scanResult ->
-            if (scanResult != null) {
-                viewModel.importRulesets(scanResult)
-            }
-        }
     }
 }
 
@@ -145,14 +141,14 @@ fun RoutingSettingScreen(
                 onBackClick = onBackClick,
                 isLoading = isLoading,
                 actions = {
-                    IconButton(onClick = onAddRule) {
+                    IconButton(onClick = onAddRule, enabled = !isLoading) {
                         Icon(
                             painterResource(R.drawable.ic_add_24dp),
                             contentDescription = stringResource(R.string.acc_add_rule)
                         )
                     }
                     Box {
-                        IconButton(onClick = { showMenu = true }) {
+                        IconButton(onClick = { showMenu = true }, enabled = !isLoading) {
                             Icon(
                                 painterResource(R.drawable.ic_more_vert_24dp),
                                 contentDescription = stringResource(R.string.acc_more)
@@ -207,13 +203,15 @@ fun RoutingSettingScreen(
                 items = rulesets,
                 key = { _, ruleset -> ruleset.id }
             ) { index, ruleset ->
-                ReorderableItem(reorderableState, key = ruleset.id) { isDragging ->
+                ReorderableItem(reorderableState, key = ruleset.id, enabled = !isLoading) { isDragging ->
                     ReorderableListItem(
                         scope = this,
-                        isDragging = isDragging
+                        isDragging = isDragging,
+                        dragEnabled = !isLoading
                     ) {
                         RoutingRulesetItem(
                             ruleset = ruleset,
+                            enabled = !isLoading,
                             onEdit = { onEditRule(index) },
                             onEnabledChange = { checked ->
                                 val updated = ruleset.copy(enabled = checked)
@@ -245,6 +243,7 @@ fun RoutingSettingScreen(
 @Composable
 private fun RoutingRulesetItem(
     ruleset: RulesetItem,
+    enabled: Boolean,
     onEdit: () -> Unit,
     onEnabledChange: (Boolean) -> Unit
 ) {
@@ -297,7 +296,7 @@ private fun RoutingRulesetItem(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.padding(start = 8.dp)
         ) {
-            IconButton(onClick = onEdit) {
+            IconButton(onClick = onEdit, enabled = enabled) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit_24dp),
                     contentDescription = stringResource(R.string.acc_edit)
@@ -307,6 +306,7 @@ private fun RoutingRulesetItem(
             Switch(
                 checked = ruleset.enabled ?: false,
                 onCheckedChange = onEnabledChange,
+                enabled = enabled,
                 modifier = Modifier.scale(0.7f),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onSecondary,

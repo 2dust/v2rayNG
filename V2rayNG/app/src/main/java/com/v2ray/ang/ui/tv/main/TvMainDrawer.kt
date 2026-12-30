@@ -28,7 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -125,11 +128,14 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
 ) {
     val focusRequesters = remember { List(drawerItems.size) { FocusRequester() } }
     val drawerScrollState = rememberScrollState()
-    var focusedIndex by remember { mutableIntStateOf(0) }
+    var focusedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var restoring by remember { mutableStateOf(true) }
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
 
-    LaunchedEffect(drawerValue, focusGeneration) {
-        if (drawerValue == TvDrawerValue.Open) {
+    LaunchedEffect(drawerValue, focusGeneration, windowFocused) {
+        if (drawerValue == TvDrawerValue.Open && windowFocused) {
             requestFocusWhenReady(focusRequesters[focusedIndex], focusRequesters.first())
+            restoring = false
         }
     }
 
@@ -219,7 +225,7 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     modifier = Modifier
                         .focusProperties { canFocus = drawerValue == TvDrawerValue.Open }
                         .focusRequester(focusRequesters[index])
-                        .onFocusChanged { if (it.isFocused) focusedIndex = index }
+                        .onFocusChanged { if (it.isFocused && windowFocused && !restoring) focusedIndex = index }
                         .dpadLogicalHorizontalNavigation(onMovePrevious = {}, onMoveNext = onClose)
                         .dpadVerticalFocusNavigation(
                             onMoveUp = {

@@ -162,6 +162,10 @@
     <string name="menu_item_add_file">ٱووردن فایل</string>
     <string name="menu_item_add_url">ٱووردن لینگ</string>
     <string name="menu_item_scan_qrcode">اسکن کود QR</string>
+    <string name="action_start_scan">شروع اسکن</string>
+    <string name="action_stop_scan">توقف اسکن</string>
+    <string name="action_torch">چراغ‌قوه</string>
+    <string name="action_select_image">انتخاب عکس</string>
     <string name="title_url" translatable="false">URL</string>
     <string name="menu_item_download_file">دانلود فایلا</string>
     <string name="title_user_asset_add_url">نشۊوی اینترنتی بونچک ن ازاف کۊنین</string>
@@ -190,6 +194,7 @@
     <string name="title_core_settings">سامووا هسته</string>
     <string name="title_vpn_settings">سامووا VPN</string>
     <string name="title_pref_per_app_proxy">پروکسی و ری برنومه</string>
+    <string name="action_info">دونستنی</string>
     <string name="summary_pref_per_app_proxy">هالت عادی: برنومه یل پسند وابیڌه پروکسی ن و کار اگرن وو برنومه یل پسند نوابیڌه موستقیمن منپیز ابۊن؛\nهالت دور زیڌن: برنومه یل پسند وابیڌه موستقیمن منپیز ابۊن وو برنومه یل پسند نوابیڌه پروکسی و کار اگرن.\nگۊزینه پسند خوتکار برنومه یلی ک وا پروکسی ن و کار بگرن من نومگه هڌسووݩ.</string>
     <string name="title_pref_is_booted">منپیز بئڌ ره وندن دسگا</string>
     <string name="summary_pref_is_booted">بئڌ ره وندن دسگا، خوساخوس و سرور پسند بیڌه منپیز ابۊ. Android گاشڌ ره وندن من پس زمینه ن مئدۊد کونه.</string>
@@ -207,11 +212,13 @@
     <string name="summary_pref_auto_sort_after_test">نتیجه یل پینگ گاشڌ دییق نبۊن.</string>
 
     <string name="title_mux_settings">سامووا Mux</string>
-    <string name="title_pref_mux_enabled">ره وندن Mux</string>
-    <string name="summary_pref_mux_enabled">زل تر، ٱما گاشڌ منپیز زی قت بۊ\nدؽوۉداری TCP ،UDP وو QUIC ن ای لم سفارشی کۊنین.</string>
-    <string name="title_pref_mux_concurrency">منپیزا TCP (تلایه منجا -1 تا 1024)</string>
-    <string name="title_pref_mux_xudp_concurrency">منپیزا XUDP (تلایه منجا -1 تا 1024)</string>
-    <string name="title_pref_mux_xudp_quic">دؽوۉداری QUIC من تۊنل mux</string>
+    <string name="server_lab_mux_enabled">ره وندن Mux</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">بیشترین منپیزا درونی TCP</string>
+    <string name="server_lab_mux_max_reuse_times">بیشترین وارۊن استفاده TCP</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">بیشترین منپیزا درونی XUDP</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">بیشترین وارۊن استفاده XUDP</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">دؽوۉداری UDP/443 من تۊنل mux</string>
     <string-array name="mux_xudp_quic_entries">
         <item>رڌ کردن</item>
         <item>موجاز</item>
@@ -345,6 +352,7 @@
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">لف گیری</string>
     <string name="logcat_clear">روفتن</string>
+    <string name="logcat_update">ورۊ کردن</string>
     <string name="logcat_share">یک رسۊوی گوزارش</string>
     <string name="title_service_restart">ره وندن دووارته سرویس</string>
     <string name="title_del_all_config">پاک کردن پوی کانفیگا بونکۊ سکویی</string>
@@ -352,6 +360,9 @@
     <string name="title_del_invalid_config">پاک کردن کانفیگا نا موئتبر بونکۊ سکویی</string>
     <string name="title_export_all">و در کشیڌن کانفیگا من کلیپ بورد</string>
     <string name="title_sub_setting">اشتراکا</string>
+    <string name="action_add_subscription">ٱووردن اشتراک</string>
+    <string name="action_share">همرسانی</string>
+    <string name="action_update_subscriptions">ورۊ کردن اشتراکا</string>
     <string name="sub_setting_remarks">نیشتنا</string>
     <string name="sub_setting_url">نشۊوی اینترنتی اختیاری</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -410,6 +421,7 @@
     <string name="routing_settings_import_rulesets_from_qrcode">و من ٱووردن قانووا ز کود QR</string>
     <string name="routing_settings_export_rulesets_to_clipboard">و در کشیڌن قانووا وو زفت کردن من کلیپ بورد</string>
     <string name="routing_settings_locked">چفت هڌ، ای قانووݩ ن مجال و من ٱووردن ز پؽش سامووا زفت کۊنین</string>
+    <string name="routing_settings_enable_rule">فعال کردن قاعده</string>
     <string name="routing_settings_domain" translatable="false">domain</string>
     <string name="routing_settings_ip" translatable="false">ip</string>
     <string name="routing_settings_process">process (نوم بسته — تینا مجال و کار گرؽڌن Xray TUN، ره وسته بیڌن routeOnly وو ٱندروید 10+ لادراری ابۊ)</string>
@@ -619,6 +631,7 @@
     <string name="acc_stop">واڌاشتن سرویس</string>
     <string name="acc_back">وورگشتن</string>
     <string name="acc_search">پیتینیڌن</string>
+    <string name="acc_invalid_field_value">مقدار نا موئتبر هڌ</string>
     <string name="acc_add">ٱووردن کانفیگ</string>
     <string name="acc_more">گۊزینه یل قلوه</string>
     <string name="acc_selected_server">پسند وابیڌه</string>

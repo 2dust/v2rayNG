@@ -11,9 +11,23 @@ import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+internal enum class SubscriptionEditError { Url, Interval }
+
+internal fun SubscriptionItem.invalidSettings(): SubscriptionEditError? = when {
+    url.isNotEmpty() && (!Utils.isValidUrl(url) || (!allowInsecureUrl && !Utils.isValidSubUrl(url))) -> SubscriptionEditError.Url
+    autoUpdate && updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES -> SubscriptionEditError.Interval
+    else -> null
+}
+
+internal fun SubscriptionItem.withSubscriptionMetadata(current: SubscriptionItem): SubscriptionItem =
+    copy(addedTime = current.addedTime, lastUpdated = current.lastUpdated, usageInfo = current.usageInfo)
 
 class SubEditViewModel(application: Application) : BaseViewModel(application) {
 
@@ -38,17 +52,7 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
     }
 
     fun saveSubscription(editSubId: String, subItem: SubscriptionItem) {
-        if (TextUtils.isEmpty(subItem.remarks)) {
-            return
-        }
-        if (subItem.url.isNotEmpty()) {
-            if (!Utils.isValidUrl(subItem.url) || (!Utils.isValidSubUrl(subItem.url) && !subItem.allowInsecureUrl)) {
-                return
-            }
-        }
-        if (subItem.autoUpdate && subItem.updateInterval < AppConfig.SUBSCRIPTION_MIN_INTERVAL_MINUTES) {
-            return
-        }
+        if (TextUtils.isEmpty(subItem.remarks) || subItem.invalidSettings() != null) return
 
         MmkvManager.encodeSubscription(editSubId, subItem)
         SubscriptionUpdater.syncOne(subId = editSubId)
@@ -65,6 +69,24 @@ class SubEditViewModel(application: Application) : BaseViewModel(application) {
                 SettingsManager.removeSubscriptionWithDefault(editSubId)
                 SettingsChangeManager.makeSetupGroupTab()
                 _viewModelEvent.send(SubEditViewModelEvent.DeleteSuccess)
+            }
+        }
+    }
+
+    internal fun saveSubscriptionWithCurrentMetadata(id: String, item: SubscriptionItem) {
+        if (isLoading.value) return
+        launchLoading {
+            try {
+                withContext(Dispatchers.IO) {
+                    // A refresh can finish after the editor was opened.
+                    val current = loadSubscription(id)
+                    saveSubscription(id.ifEmpty { Utils.getUuid() }, item.withSubscriptionMetadata(current))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Subscription save failed (group=$id)", e)
+                toastError(R.string.toast_failure)
             }
         }
     }

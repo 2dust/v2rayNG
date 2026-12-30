@@ -21,6 +21,13 @@ data class ProfileItem(
     var flow: String? = null,
     var username: String? = null,
 
+    var muxEnabled: Boolean? = null,
+    var muxMaxInnerConns: Int? = null,
+    var muxXudpMaxInnerConns: Int? = null,
+    var muxXudpProxyUDP443: String? = null,
+    var muxMaxReuseTimes: Int? = null,
+    var muxXudpMaxReuseTimes: Int? = null,
+
     var network: String? = null,
     var headerType: String? = null,
     var host: String? = null,

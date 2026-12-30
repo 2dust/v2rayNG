@@ -32,7 +32,6 @@ import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
-import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.UserAssetUrlViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -44,7 +43,6 @@ class UserAssetUrlActivity : BaseComponentActivity() {
 
     private val viewModel: UserAssetUrlViewModel by viewModels()
 
-    private val extDir by lazy { File(Utils.userAssetPath(this)) }
     private val editAssetId by lazy { intent.getStringExtra("assetId").orEmpty() }
     private lateinit var initialRemarks: String
     private lateinit var initialUrl: String
@@ -97,7 +95,7 @@ class UserAssetUrlActivity : BaseComponentActivity() {
             initialRemarks = initialRemarks,
             initialUrl = initialUrl,
             onBackClick = { finish() },
-            onSave = { r, u -> viewModel.saveAssetUrl(editAssetId, r, u, extDir) },
+            onSave = { r, u -> viewModel.saveAssetUrl(editAssetId, r, u) },
             onDelete = { viewModel.deleteAssetUrl(editAssetId) }
         )
     }

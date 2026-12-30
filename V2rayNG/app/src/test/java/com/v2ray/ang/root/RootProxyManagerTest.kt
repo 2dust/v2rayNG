@@ -60,4 +60,80 @@ class RootProxyManagerTest {
         assertTrue(off.indexOf(tether) in 0 until off.indexOf("--dport 53"))
         assertFalse(on.contains(tether))
     }
+
+    @Test
+    fun `IPv4 DNS DNAT rewrites all marked port 53 traffic including public carrier DNS`() {
+        val script = RootProxyManager.buildDnsDnat(
+            "iptables",
+            listOf("https://cloudflare-dns.com/dns-query"),
+        )
+
+        assertTrue(script.contains("iptables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p udp --dport 53 -j DNAT --to-destination 1.1.1.1"))
+        assertTrue(script.contains("iptables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p tcp --dport 53 -j DNAT --to-destination 1.1.1.1"))
+        assertFalse(script.contains(" -d "))
+    }
+
+    @Test
+    fun `IPv4 DNS DNAT uses first configured plain IPv4 remote DNS`() {
+        val script = RootProxyManager.buildDnsDnat(
+            "iptables",
+            listOf("https://dns.google/dns-query", "2606:4700:4700::1111", "8.8.8.8", "1.0.0.1"),
+        )
+
+        assertTrue(script.contains("--to-destination 8.8.8.8"))
+        assertFalse(script.contains("--to-destination 1.1.1.1"))
+        assertFalse(script.contains(" -d "))
+    }
+
+    @Test
+    fun `IPv6 DNS DNAT falls back when no plain IPv6 remote DNS is configured`() {
+        val script = RootProxyManager.buildDnsDnat(
+            "ip6tables",
+            listOf("https://cloudflare-dns.com/dns-query", "1.1.1.1"),
+        )
+
+        assertTrue(script.contains("if ip6tables -t nat -S OUTPUT >/dev/null 2>&1; then"))
+        assertTrue(script.contains("ip6tables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p udp --dport 53 -j DNAT --to-destination 2606:4700:4700::1111"))
+        assertTrue(script.contains("ip6tables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p tcp --dport 53 -j DNAT --to-destination 2606:4700:4700::1111"))
+        assertFalse(script.contains(" -d "))
+    }
+
+    @Test
+    fun `IPv6 DNS DNAT uses first configured plain IPv6 remote DNS without CIDR filter`() {
+        val script = RootProxyManager.buildDnsDnat(
+            "ip6tables",
+            listOf("8.8.8.8", "2001:4860:4860::8888"),
+        )
+
+        assertTrue(script.contains("ip6tables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p udp --dport 53 -j DNAT --to-destination 2001:4860:4860::8888"))
+        assertTrue(script.contains("ip6tables -t nat -A CORE_DNS_OUT -m mark --mark 1 -p tcp --dport 53 -j DNAT --to-destination 2001:4860:4860::8888"))
+        assertFalse(script.contains(" -d "))
+    }
+
+    @Test
+    fun `empty remote DNS list falls back to default IPv4 and IPv6 resolvers`() {
+        val v4 = RootProxyManager.buildDnsDnat("iptables", emptyList())
+        val v6 = RootProxyManager.buildDnsDnat("ip6tables", emptyList())
+
+        assertTrue(v4.contains("--to-destination 1.1.1.1"))
+        assertTrue(v6.contains("--to-destination 2606:4700:4700::1111"))
+    }
+
+    @Test
+    fun `unmarked core and bypassed app DNS stays untouched by mark-scoped DNAT`() {
+        val mangle = RootProxyManager.buildMangleMarking(
+            cmd = "iptables",
+            appUid = 10100,
+            perAppEnabled = true,
+            bypassApps = true,
+            selectedUids = listOf("10200"),
+            lanShare = false,
+        )
+        val dnat = RootProxyManager.buildDnsDnat("iptables", listOf("1.1.1.1"))
+
+        assertTrue(mangle.indexOf("-m owner --uid-owner 10100 -j RETURN") in 0 until mangle.indexOf("--dport 53"))
+        assertTrue(mangle.indexOf("-m owner --uid-owner 10200 -j RETURN") in 0 until mangle.indexOf("--dport 53"))
+        assertTrue(dnat.contains("-A CORE_DNS_OUT -m mark --mark 1 -p udp --dport 53 -j DNAT"))
+        assertTrue(dnat.contains("-A CORE_DNS_OUT -m mark --mark 1 -p tcp --dport 53 -j DNAT"))
+    }
 }

@@ -21,9 +21,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
@@ -73,11 +76,13 @@ internal fun TvDialogButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: @Composable (() -> Unit)? = null,
-    focusRequester: FocusRequester? = null
+    focusRequester: FocusRequester? = null,
+    enabled: Boolean = true
 ) {
     val shape = RoundedCornerShape(24.dp)
     Button(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier
             .height(48.dp)
             .widthIn(min = 96.dp)
@@ -85,7 +90,8 @@ internal fun TvDialogButton(
         shape = shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = Color.Transparent
         ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
     ) {
@@ -121,16 +127,24 @@ internal fun TvQRCodeDialog(bitmap: Bitmap, onDismiss: () -> Unit) {
 }
 
 @Composable
-internal fun <T> TvActionDialog(
+internal fun <T : Enum<T>> TvActionDialog(
     options: List<T>,
     optionText: @Composable (T) -> String,
     onSelected: (T) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    title: String? = null
 ) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(first) { if (options.isNotEmpty()) requestFocusWhenReady(first) }
+    val targets = remember(options) { options.associateWith { FocusRequester() } }
+    val cancel = remember { FocusRequester() }
+    val focused = rememberSaveable { mutableStateOf(options.firstOrNull()) }
+    // Capture the saved action before the dialog can focus its first button. Null means Cancel.
+    val initialFocus = remember { targets[focused.value] ?: cancel }
+    fun Modifier.trackFocus(option: T?) = onFocusChanged { if (it.isFocused) focused.value = option }
+
+    LaunchedEffect(initialFocus) { requestFocusWhenReady(initialFocus) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        title = title?.let { { Text(it) } },
         text = {
             LazyColumn(
                 modifier = Modifier.dpadPopupHorizontalNavigation(onMovePrevious = onDismiss),
@@ -141,14 +155,16 @@ internal fun <T> TvActionDialog(
                     TvDialogButton(
                         text = optionText(option),
                         onClick = { onSelected(option) },
-                        modifier = Modifier.fillMaxWidth(),
-                        focusRequester = first.takeIf { index == 0 }
+                        modifier = Modifier.fillMaxWidth().trackFocus(option),
+                        focusRequester = targets.getValue(option)
                     )
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TvDialogButton(stringResource(R.string.action_cancel), onDismiss) },
+        dismissButton = {
+            TvDialogButton(stringResource(R.string.action_cancel), onDismiss, Modifier.trackFocus(null), focusRequester = cancel)
+        },
         containerColor = MaterialTheme.colorScheme.surface
     )
 }

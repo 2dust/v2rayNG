@@ -1,6 +1,5 @@
 package com.v2ray.ang.fmt
 
-import android.util.Base64
 import android.util.Log
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.dto.entities.ProfileItem
@@ -33,7 +32,6 @@ class ShadowsocksFmtTest {
         private const val SS_SCHEME = "ss://"
     }
 
-    private lateinit var mockBase64: MockedStatic<Base64>
     private lateinit var mockLog: MockedStatic<Log>
 
     /**
@@ -70,53 +68,11 @@ class ShadowsocksFmtTest {
     @BeforeEach
     fun setUp() {
         mockLog = mockStatic(Log::class.java, Mockito.RETURNS_DEFAULTS)
-
-        mockBase64 = mockStatic(Base64::class.java)
-        // Mock decode with proper flag handling and exception propagation
-        mockBase64.`when`<ByteArray> {
-            Base64.decode(Mockito.anyString(), Mockito.anyInt())
-        }.thenAnswer { invocation ->
-            val input = invocation.arguments[0] as String
-            val flags = invocation.arguments[1] as Int
-            val isUrlSafe = (flags and Base64.URL_SAFE) != 0
-
-            val decoder = if (isUrlSafe) {
-                JavaBase64.getUrlDecoder()
-            } else {
-                JavaBase64.getDecoder()
-            }
-
-            // Propagate exception on invalid input (matches Android behavior)
-            decoder.decode(input)
-        }
-        // Mock encode with proper flag handling
-        mockBase64.`when`<String> {
-            Base64.encodeToString(Mockito.any(ByteArray::class.java), Mockito.anyInt())
-        }.thenAnswer { invocation ->
-            val input = invocation.arguments[0] as ByteArray
-            val flags = invocation.arguments[1] as Int
-
-            val isUrlSafe = (flags and Base64.URL_SAFE) != 0
-            val noPadding = (flags and Base64.NO_PADDING) != 0
-
-            var encoder = if (isUrlSafe) {
-                JavaBase64.getUrlEncoder()
-            } else {
-                JavaBase64.getEncoder()
-            }
-
-            if (noPadding) {
-                encoder = encoder.withoutPadding()
-            }
-
-            encoder.encodeToString(input)
-        }
     }
 
     @AfterEach
     fun tearDown() {
         mockLog.close()
-        mockBase64.close()
     }
 
     // ==================== SIP002 Format Tests ====================

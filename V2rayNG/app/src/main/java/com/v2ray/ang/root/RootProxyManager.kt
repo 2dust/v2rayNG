@@ -173,11 +173,9 @@ object RootProxyManager {
             // mark the device's own packets into the tun (Root mode only)
             if (captureDeviceTraffic) {
                 append(buildMangleMarking("iptables", appUid, perAppEnabled, bypassApps, selectedUids, lanShare))
-                // DNS DNAT: rewrite DNS queries destined for LAN/private resolvers to a
-                // public IP so the core's routing engine can resolve them via the configured
-                // remote DNS (dns-out) instead of falling through to a geoip:private → direct
-                // rule that sends the query back to the LAN resolver (ISP DNS poisoning /
-                // CDN mis-resolution). Mirrors the tethered-client DNAT in buildLanShareSetup.
+                // DNS DNAT: rewrite marked DNS queries (both LAN/private resolvers and public
+                // carrier/ISP resolvers) to a configured remote DNS IP (or public fallback) so
+                // geoip:private / geoip:cn -> direct rules cannot hijack them before dns-out.
                 append(buildDnsDnat("iptables"))
             }
             // optionally route hotspot / USB-tethered clients through the tun too
@@ -328,30 +326,29 @@ object RootProxyManager {
     }
 
     /**
-     * DNAT DNS queries (port 53) destined for LAN/private resolvers to a public IP.
+     * DNAT marked DNS queries (port 53) to a configured remote DNS IP (or public fallback).
      *
-     * In root mode, DNS is marked into the tun and reaches the core's SOCKS inbound as a
-     * UDP relay to the original resolver address (e.g. 192.168.1.1:53). The core's routing
-     * rule `{inboundTag=socks, port=53, outboundTag=dns-out}` should intercept it, but when
-     * the resolver is a private IP the query also matches a user's `geoip:private → direct`
-     * routing rule, which sends it straight to the LAN resolver (ISP DNS) — causing DNS
-     * poisoning, CDN mis-resolution, and the "some sites work, some don't" symptom.
+     * In root mode, captured DNS is marked into the tun and reaches the core's SOCKS inbound as
+     * a relay to the original resolver address (private LAN routers such as `192.168.1.1`, or
+     * public cellular/ISP DNS such as carrier IPv4/IPv6 resolvers). Without rewriting the
+     * destination IP, queries destined for private or domestic ISP resolvers match user routing
+     * rules like `geoip:private -> direct` or `geoip:cn -> direct` and bypass `dns-out`, causing
+     * DNS poisoning and CDN mis-resolution.
      *
-     * Rewriting the destination to a public IP (the configured remote DNS or 1.1.1.1
-     * fallback) prevents `geoip:private` from matching, so `dns-out` can resolve via the
-     * configured remote DNS servers (e.g. Cloudflare DoH) through the proxy.
-     *
-     * Uses the same resolver-selection logic as [buildLanShareSetup].
+     * Because [buildMangleMarking] has already exempted unmarked traffic (the core's own
+     * direct/domestic DNS, bypassed apps, and non-shared tether DNS), matching solely on
+     * `-m mark --mark $MARK` safely rewrites both private and public carrier resolvers without
+     * affecting unmarked queries.
      */
-    private fun buildDnsDnat(cmd: String): String {
+    internal fun buildDnsDnat(
+        cmd: String,
+        remoteDnsServers: List<String> = SettingsManager.getRemoteDnsServers(),
+    ): String {
         val dnsChain = AppConfig.ROOT_DNS_OUT_CHAIN
         val v6 = cmd == "ip6tables"
-        // DNAT needs a target of the same family. There is no v6 fallback, so without a v6
-        // remote DNS the v6 chain is skipped.
-        val dns = SettingsManager.getRemoteDnsServers()
+        val dns = remoteDnsServers
             .firstOrNull { Utils.isPureIpAddress(it) && it.contains(":") == v6 }
-            ?: if (v6) return "" else AppConfig.ROOT_LAN_DNS
-        val lanCidrs = if (v6) bypassCidrsV6 else bypassCidrs
+            ?: if (v6) AppConfig.ROOT_LAN_DNS_V6 else AppConfig.ROOT_LAN_DNS
         return buildString {
             // Most stock kernels have no ip6tables nat table: skip cleanly instead of failing.
             if (v6) appendLine("if $cmd -t nat -S OUTPUT >/dev/null 2>&1; then")
@@ -359,10 +356,8 @@ object RootProxyManager {
             appendLine("$cmd -t nat -F $dnsChain")
             // Only rewrite queries already marked into the tun. Unmarked ones (the core's own
             // direct/domestic DNS, bypassed apps) must still reach the resolver they asked for.
-            lanCidrs.forEach {
-                appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -d $it -p udp --dport 53 -j DNAT --to-destination $dns")
-                appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -d $it -p tcp --dport 53 -j DNAT --to-destination $dns")
-            }
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p udp --dport 53 -j DNAT --to-destination $dns")
+            appendLine("$cmd -t nat -A $dnsChain -m mark --mark $MARK -p tcp --dport 53 -j DNAT --to-destination $dns")
             appendLine("$cmd -t nat -D OUTPUT -j $dnsChain 2>/dev/null || true")
             appendLine("$cmd -t nat -A OUTPUT -j $dnsChain")
             if (v6) appendLine("fi")

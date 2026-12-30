@@ -2,8 +2,9 @@ package com.v2ray.ang.ui.mobile.server
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.DEFAULT_PORT
 import com.v2ray.ang.AppConfig.MASQUE_LOCAL_ADDRESS_V4
 import com.v2ray.ang.AppConfig.MASQUE_LOCAL_ADDRESS_V6
@@ -30,6 +31,12 @@ class ServerUiState(
     flow: String = "",
     encryption: String = "",
     username: String = "",
+    muxEnabled: Boolean = false,
+    muxMaxInnerConns: Int = AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+    muxXudpMaxInnerConns: Int = AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+    muxXudpProxyUDP443: String = "",
+    muxMaxReuseTimes: Int? = null,
+    muxXudpMaxReuseTimes: Int? = null,
     secretKey: String = "",
     publicKey: String = "",
     preSharedKey: String = "",
@@ -86,6 +93,12 @@ class ServerUiState(
     var flow by mutableStateOf(flow)
     var encryption by mutableStateOf(encryption)
     var username by mutableStateOf(username)
+    var muxEnabled by mutableStateOf(muxEnabled)
+    var muxMaxInnerConns by mutableStateOf(muxMaxInnerConns)
+    var muxXudpMaxInnerConns by mutableStateOf(muxXudpMaxInnerConns)
+    var muxXudpProxyUDP443 by mutableStateOf(muxXudpProxyUDP443)
+    var muxMaxReuseTimes by mutableStateOf(muxMaxReuseTimes)
+    var muxXudpMaxReuseTimes by mutableStateOf(muxXudpMaxReuseTimes)
     var secretKey by mutableStateOf(secretKey)
     var publicKey by mutableStateOf(publicKey)
     var preSharedKey by mutableStateOf(preSharedKey)
@@ -161,6 +174,12 @@ class ServerUiState(
             },
             flow = if (isVless) flow else null,
             username = if (isSocksOrHttp) username else null,
+            muxEnabled = muxEnabled,
+            muxMaxInnerConns = muxMaxInnerConns,
+            muxXudpMaxInnerConns = muxXudpMaxInnerConns,
+            muxXudpProxyUDP443 = muxXudpProxyUDP443,
+            muxMaxReuseTimes = muxMaxReuseTimes,
+            muxXudpMaxReuseTimes = muxXudpMaxReuseTimes,
             secretKey = if (isWireguard || isMasque) secretKey else null,
             publicKey = when {
                 isWireguard || isMasque -> publicKey
@@ -189,7 +208,7 @@ class ServerUiState(
             host = host,
             path = path,
             headers = if (isMasque) headers.nullIfBlank() else null,
-            xhttpExtra = xhttpExtra.nullIfBlank(),
+            xhttpExtra = if (network == NetworkType.XHTTP.type) xhttpExtra.nullIfBlank() else null,
             xdriveService = if (isXdrive) xdriveService.ifBlank { XDRIVE_SERVICE_GOOGLE_DRIVE } else null,
             xdriveSecrets = if (isXdrive) xdriveSecrets.nullIfBlank() else null,
             xdriveExtra = if (isXdrive) xdriveExtra.nullIfBlank() else null,
@@ -216,6 +235,16 @@ class ServerUiState(
         )
     }
 
+    // Preserve temporarily hidden fields without changing what a permanent save writes.
+    private fun draftSnapshot() = toProfileItem(ProfileItem.create(configType)).also { draft ->
+        if (draft.publicKey == null) draft.publicKey = publicKeyReality
+        draft.xhttpExtra = xhttpExtra
+        draft.xdriveService = xdriveService
+        draft.xdriveSecrets = xdriveSecrets
+        draft.xdriveExtra = xdriveExtra
+        draft.browserDialerMode = browserDialerMode
+    }
+
     companion object {
         fun fromProfileItem(
             initialConfig: ProfileItem
@@ -230,6 +259,13 @@ class ServerUiState(
                 flow = initialConfig.flow ?: "",
                 encryption = initialConfig.method ?: "",
                 username = initialConfig.username ?: "",
+                muxEnabled = initialConfig.muxEnabled == true,
+                muxMaxInnerConns = initialConfig.muxMaxInnerConns ?: AppConfig.DEFAULT_MUX_MAX_INNER_CONNS.toInt(),
+                muxXudpMaxInnerConns = initialConfig.muxXudpMaxInnerConns ?: AppConfig.DEFAULT_MUX_XUDP_MAX_INNER_CONNS.toInt(),
+                muxXudpProxyUDP443 = initialConfig.muxXudpProxyUDP443
+                    ?.takeIf { it == "reject" || it == "allow" || it == "skip" }.orEmpty(),
+                muxMaxReuseTimes = initialConfig.muxMaxReuseTimes,
+                muxXudpMaxReuseTimes = initialConfig.muxXudpMaxReuseTimes,
                 secretKey = initialConfig.secretKey ?: "",
                 publicKey = initialConfig.publicKey ?: "",
                 preSharedKey = initialConfig.preSharedKey ?: "",
@@ -281,11 +317,16 @@ class ServerUiState(
             initialConfig: ProfileItem
         ): ServerUiState = fromProfileItem(initialConfig)
 
-        val Saver: Saver<ServerUiState, String> = Saver(
-            save = { JsonUtil.toJson(it.toProfileItem(ProfileItem.create(it.configType))) },
-            restore = { saved ->
-                JsonUtil.fromJsonSafe(saved, ProfileItem::class.java)?.let {
-                    fromProfileItem(it)
+        // ProfileItem stores these three text inputs as integers, losing empty or unfinished values.
+        val Saver = listSaver<ServerUiState, String>(
+            save = { listOf(JsonUtil.toJson(it.draftSnapshot()), it.mtu, it.kcpMtu, it.kcpTti) },
+            restore = { (json, mtuText, kcpMtuText, kcpTtiText) ->
+                JsonUtil.fromJsonSafe(json, ProfileItem::class.java)?.let { profile ->
+                    fromProfileItem(profile).apply {
+                        mtu = mtuText
+                        kcpMtu = kcpMtuText
+                        kcpTti = kcpTtiText
+                    }
                 }
             }
         )
