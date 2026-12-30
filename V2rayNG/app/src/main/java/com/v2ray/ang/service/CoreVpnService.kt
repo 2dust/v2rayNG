@@ -76,25 +76,22 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationManager.ensureForeground()
-        // Always-on VPN restarts from OS deliver intent.action == SERVICE_INTERFACE or null intent.
-        // Reset any stuck start lock left by a killed process to allow setupVpnService() to run.
+        // A system restart can supply a null intent or SERVICE_INTERFACE. A new instance
+        // already starts unlocked; a system command must not unlock an existing VPN.
         val isSystemVpnStart = intent == null || intent.action == SERVICE_INTERFACE
-        if (isSystemVpnStart) {
-            unlockStart()
-        }
         if (!tryLockStart()) {
             LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start already in progress")
-            return START_NOT_STICKY
+            return if (isRunning && CoreServiceManager.isRunning()) START_STICKY else START_NOT_STICKY
         }
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
-        if (!setupVpnService()) {
+        if (prepare(this) != null) {
+            LogUtil.e(AppConfig.TAG, "StartCore-VPN: Permission not granted")
             unlockStart()
-            // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
             stopSelf()
             return START_NOT_STICKY
         }
         startService()
-        return START_STICKY
+        return if (isRunning && CoreServiceManager.isRunning()) START_STICKY else START_NOT_STICKY
     }
 
     override fun getService(): Service {
@@ -102,13 +99,20 @@ class CoreVpnService : VpnService(), ServiceControl {
     }
 
     override fun startService() {
-        if (!::mInterface.isInitialized) {
-            LogUtil.e(AppConfig.TAG, "StartCore-VPN: Interface not initialized")
-            return
+        var preparationStarted = false
+        val started = CoreServiceManager.startCoreLoop {
+            preparationStarted = true
+            check(configureVpnService()) { "Failed to configure VPN interface" }
+            runTun2socks()
+            mInterface
         }
-        if (!CoreServiceManager.startCoreLoop(mInterface)) {
+        if (!started) {
             LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to start core loop")
-            stopAllService()
+            if (preparationStarted) stopAllService() else {
+                // A rejected attempt owns no resources and must not stop the existing core.
+                unlockStart()
+                stopSelf()
+            }
             return
         }
 
@@ -131,26 +135,6 @@ class CoreVpnService : VpnService(), ServiceControl {
     override fun attachBaseContext(newBase: Context?) {
         val context = newBase?.let(AppLocaleManager::localizedContext)
         super.attachBaseContext(context)
-    }
-
-    /**
-     * Sets up the VPN service.
-     * Prepares the VPN and configures it if preparation is successful.
-     */
-    private fun setupVpnService(): Boolean {
-        val prepare = prepare(this)
-        if (prepare != null) {
-            LogUtil.e(AppConfig.TAG, "StartCore-VPN: Permission not granted")
-            return false
-        }
-
-        if (configureVpnService() != true) {
-            LogUtil.e(AppConfig.TAG, "StartCore-VPN: Configuration failed")
-            return false
-        }
-
-        runTun2socks()
-        return true
     }
 
     /**
@@ -185,7 +169,6 @@ class CoreVpnService : VpnService(), ServiceControl {
             return true
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to establish VPN interface", e)
-            stopAllService()
         }
         return false
     }

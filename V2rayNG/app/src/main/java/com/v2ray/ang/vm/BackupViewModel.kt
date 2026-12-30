@@ -10,6 +10,7 @@ import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.WebDavManager
+import com.v2ray.ang.shizuku.TetheringSyncIntent
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.ZipUtil
 import kotlinx.coroutines.CancellationException
@@ -215,6 +216,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
         val snapshot = File(cacheDir, "backup_${System.nanoTime()}")
         try {
             if (MMKV.backupAllToDirectory(snapshot.absolutePath) > 0) {
+                MmkvManager.setBackupTetheringToken(snapshot.absolutePath, null)
                 val archive = if (forShare) {
                     File(cacheDir, generateBackupFileName(appName))
                 } else {
@@ -238,7 +240,12 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
                     return@withContext false
                 }
 
-                if (MMKV.restoreAllFromDirectory(backupDir.absolutePath) <= 0) {
+                val count = synchronized(TetheringSyncIntent.operationLock) {
+                    val token = MmkvManager.decodeSettingsString(AppConfig.PREF_SHIZUKU_SYNC_TOKEN)
+                    MmkvManager.setBackupTetheringToken(backupDir.absolutePath, token)
+                    MMKV.restoreAllFromDirectory(backupDir.absolutePath)
+                }
+                if (count <= 0) {
                     return@withContext false
                 }
 
