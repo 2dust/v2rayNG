@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,9 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -98,6 +102,7 @@ internal fun AppBrandTitle(
 fun TvMainNavigationDrawer(
     drawerState: TvDrawerState,
     focusGeneration: Int,
+    onOpen: () -> Unit,
     onClose: () -> Unit,
     onNavigate: (MainDestination) -> Unit,
     content: @Composable () -> Unit
@@ -108,7 +113,7 @@ fun TvMainNavigationDrawer(
         TvModalNavigationDrawer(
             drawerState = drawerState,
             drawerContent = { drawerValue ->
-                TvMainDrawerContent(drawerValue, focusGeneration, onClose, onNavigate)
+                TvMainDrawerContent(drawerValue, focusGeneration, onOpen, onClose, onNavigate)
             },
             content = {
                 Box(modifier = Modifier
@@ -123,6 +128,7 @@ fun TvMainNavigationDrawer(
 private fun NavigationDrawerScope.TvMainDrawerContent(
     drawerValue: TvDrawerValue,
     focusGeneration: Int,
+    onOpen: () -> Unit,
     onClose: () -> Unit,
     onNavigate: (MainDestination) -> Unit
 ) {
@@ -186,9 +192,16 @@ private fun NavigationDrawerScope.TvMainDrawerContent(
                     }
                 }
             } else {
-                Box(modifier = Modifier
-                    .width(64.dp)
-                    .height(48.dp), contentAlignment = Alignment.Center) {
+                val openMenuLabel = stringResource(R.string.acc_open_menu)
+                Box(
+                    modifier = Modifier
+                        .width(64.dp)
+                        .height(48.dp)
+                        .focusProperties { canFocus = false }
+                        .clickable(role = Role.Button, onClick = onOpen)
+                        .semantics { contentDescription = openMenuLabel },
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_menu_24dp),
                         contentDescription = null,
