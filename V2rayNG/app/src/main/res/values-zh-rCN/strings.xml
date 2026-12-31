@@ -273,6 +273,7 @@
     <string name="title_pref_delay_test_url">真连接延迟测试 URL</string>
     <string name="summary_pref_delay_test_url" translatable="false">URL</string>
     <string name="title_pref_real_ping_concurrency">真连接延迟并发测试数</string>
+    <string name="title_pref_real_ping_timeout">真连接延迟测试超时（秒，默认值 12）</string>
 
     <string name="title_pref_ip_api_url">当前连接信息测试网址</string>
     <string name="summary_pref_ip_api_url" translatable="false">URL</string>

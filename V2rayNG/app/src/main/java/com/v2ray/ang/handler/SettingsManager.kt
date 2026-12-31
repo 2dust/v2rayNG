@@ -403,6 +403,15 @@ object SettingsManager {
     }
 
     /**
+     * Get real ping timeout in seconds.
+     * @return The timeout in seconds (0 means default in core).
+     */
+    fun getRealPingTimeout(): Long {
+        val value = MmkvManager.decodeSettingsString(AppConfig.PREF_REAL_PING_TIMEOUT)?.toLongOrNull() ?: 0L
+        return value.coerceAtLeast(0L)
+    }
+
+    /**
      * Retrieves the currently selected VPN interface address configuration.
      * This method reads the user's preference for VPN interface addressing and returns
      * the corresponding configuration containing IPv4 and IPv6 addresses.

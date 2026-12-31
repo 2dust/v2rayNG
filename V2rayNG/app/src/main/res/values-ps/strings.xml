@@ -233,6 +233,7 @@
     <string name="summary_pref_dns_hosts">domain:address,…</string>
     <string name="title_pref_delay_test_url">د ریښتیني ځنډ د ازموینې URL</string>
     <string name="title_pref_real_ping_concurrency">د ریښتیني ځنډ همزمانې ازموینې</string>
+    <string name="title_pref_real_ping_timeout">د ریښتیني ځنډ ازموینې وخت پای (ثانیې، ډیفالټ: 12)</string>
     <string name="title_pref_ip_api_url">د اوسني اتصال د معلوماتو د ازموینې URL</string>
     <string name="title_pref_proxy_sharing_enabled">له LAN څخه اتصال ته اجازه ورکول</string>
     <string name="summary_pref_proxy_sharing_enabled">نورې وسیلې کولی شي ستاسو د IP پتې له لارې محلي پراکسي ته وصل شي. د غیرمجاز اتصالونو د مخنیوي لپاره یوازې په باوري شبکو کې یې فعال کړئ</string>
