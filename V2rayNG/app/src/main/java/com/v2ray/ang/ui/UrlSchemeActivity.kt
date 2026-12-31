@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
@@ -9,7 +8,6 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
-import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.vm.UrlSchemeViewModel
 import kotlinx.coroutines.launch
 
@@ -29,7 +27,7 @@ class UrlSchemeActivity : BaseComponentActivity() {
                 viewModel.viewModelEvent.collect { event ->
                     when (event) {
                         is UrlSchemeViewModel.UrlSchemeViewModelEvent.ImportFinished -> {
-                            startActivity(Intent(this@UrlSchemeActivity, MainActivity::class.java).apply {
+                            startActivity(mainActivityIntent().apply {
                                 if (event.imported) putExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, true)
                             })
                             finish()

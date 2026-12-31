@@ -1,6 +1,5 @@
 package com.v2ray.ang.ui.shortcut
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -8,8 +7,8 @@ import com.v2ray.ang.R
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.extension.toastSuccess
 import com.v2ray.ang.handler.AngConfigManager
+import com.v2ray.ang.ui.mainActivityIntent
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
-import com.v2ray.ang.ui.mobile.main.MainActivity
 
 class ScScannerActivity : HelperBaseComponentActivity() {
 
@@ -35,7 +34,7 @@ class ScScannerActivity : HelperBaseComponentActivity() {
                     toastError(R.string.toast_failure)
                 }
 
-                startActivity(Intent(this, MainActivity::class.java))
+                startActivity(mainActivityIntent())
             }
             finish()
         }
