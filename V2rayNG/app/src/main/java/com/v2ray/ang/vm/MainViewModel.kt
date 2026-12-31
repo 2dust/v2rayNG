@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -393,7 +394,7 @@ class MainViewModel(
             is MainAction.SelectServer -> updateSelectedGuid(action.guid)
             is MainAction.RemoveServer -> removeServerAndRefresh(action.guid)
             is MainAction.Search -> filterConfig(action.query)
-            is MainAction.ImportBatchConfig -> importBatchConfig(action.configText)
+            is MainAction.ImportBatchConfig -> importBatchConfig { action.configText }
             MainAction.ImportClipboard -> importClipboardAsync()
             is MainAction.ShareClipboard -> {
                 AngConfigManager.share2Clipboard(app, action.guid)
@@ -621,7 +622,7 @@ class MainViewModel(
     private fun importClipboardAsync() {
         try {
             val text = Utils.getClipboard(app)
-            importBatchConfig(text)
+            importBatchConfig { text }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to import config from clipboard", e)
             toastError(R.string.toast_failure)
@@ -638,13 +639,16 @@ class MainViewModel(
         }
     }
 
-    private fun importBatchConfig(configText: String) {
+    internal fun importConfigFile(uri: Uri) {
+        importBatchConfig { app.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }
+    }
+
+    private fun importBatchConfig(readText: () -> String?) {
+        val groupId = uiState.value.selectedGroupId
         launchLoading {
             withContext(ioDispatcher) {
                 try {
-                    val (count, countSub) = importBatchConfigFromText(
-                        configText, uiState.value.selectedGroupId, true
-                    )
+                    val (count, countSub) = importBatchConfigFromText(readText(), groupId, true)
                     when {
                         count > 0 -> {
                             toast(getString(R.string.title_import_config_count, count))

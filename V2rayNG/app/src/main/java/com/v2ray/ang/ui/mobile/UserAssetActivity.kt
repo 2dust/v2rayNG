@@ -1,9 +1,6 @@
 package com.v2ray.ang.ui.mobile
 
 import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import android.provider.OpenableColumns
 import android.text.format.DateFormat
 import android.text.format.Formatter
 import androidx.activity.viewModels
@@ -49,13 +46,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.AssetUrlCache
-import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.extension.toastError
-import com.v2ray.ang.extension.toastSuccess
-import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.helper.FileChooserHelper
 import com.v2ray.ang.helper.QRCodeScanContract
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppDropdownMenuItems
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
@@ -87,16 +81,13 @@ private data class AssetDeleteTarget(val guid: String, val name: String) {
     }
 }
 
-class UserAssetActivity : HelperBaseComponentActivity() {
+class UserAssetActivity : BaseComponentActivity() {
 
     private val viewModel: UserAssetViewModel by viewModels()
     private val extDir by lazy { File(Utils.userAssetPath(this)) }
+    private val files = FileChooserHelper(this, onFileSelected = { viewModel.importLocalAsset(it, extDir) })
     private val qrScanner = registerForActivityResult(QRCodeScanContract()) { url ->
         if (url != null) importAsset(url)
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
     }
 
     @Composable
@@ -111,7 +102,7 @@ class UserAssetActivity : HelperBaseComponentActivity() {
             geoFilesSourcesList = AppConfig.GEO_FILES_SOURCES.toList(),
             onBackClick = { finish() },
             onGeoSourceSelected = { value -> viewModel.setGeoFilesSource(value, extDir) },
-            onAddFileClick = { showFileChooser() },
+            onAddFileClick = files::launch,
             onAddUrlClick = { startActivity(Intent(this, UserAssetUrlActivity::class.java)) },
             onAddQrcodeClick = { qrScanner.launch(Unit) },
             onDownloadClick = { viewModel.downloadGeoFilesAndRefresh(extDir) },
@@ -127,57 +118,6 @@ class UserAssetActivity : HelperBaseComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.reload(extDir)
-    }
-
-    private fun showFileChooser() {
-        launchFileChooser { uri ->
-            if (uri == null) {
-                return@launchFileChooser
-            }
-
-            val assetId = Utils.getUuid()
-            runCatching {
-                val assetItem = AssetUrlItem(
-                    getCursorName(uri) ?: uri.toString(),
-                    "file"
-                )
-
-                val assetList = MmkvManager.decodeAssetUrls()
-                if (assetList.any { it.assetUrl.remarks == assetItem.remarks && it.guid != assetId }) {
-                    toast(R.string.msg_remark_is_duplicate)
-                } else {
-                    MmkvManager.encodeAsset(assetId, assetItem)
-                    copyFile(uri)
-                }
-            }.onFailure {
-                toastError(R.string.toast_asset_copy_failed)
-                MmkvManager.removeAssetUrl(assetId)
-            }
-        }
-    }
-
-    private fun copyFile(uri: Uri): String {
-        val targetFile = File(extDir, getCursorName(uri) ?: uri.toString())
-        contentResolver.openInputStream(uri).use { inputStream ->
-            targetFile.outputStream().use { fileOut ->
-                inputStream?.copyTo(fileOut)
-                toastSuccess(R.string.toast_success)
-                viewModel.reload(extDir)
-            }
-        }
-        return targetFile.path
-    }
-
-    private fun getCursorName(uri: Uri): String? = try {
-        contentResolver.query(uri, null, null, null, null)?.let { cursor ->
-            cursor.run {
-                if (moveToFirst()) getString(getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME))
-                else null
-            }.also { cursor.close() }
-        }
-    } catch (e: Exception) {
-        LogUtil.e(AppConfig.TAG, "Failed to get cursor name", e)
-        null
     }
 
     private fun importAsset(url: String?): Boolean {
