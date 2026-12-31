@@ -197,17 +197,18 @@ fun LogcatScreen(
     }
 }
 
+internal fun splitLogcatLine(log: String): Pair<String, String> {
+    val delimiter = log.indexOf("):")
+    if (delimiter < 0) return log to ""
+
+    val tag = log.substring(0, delimiter).substringBefore('(').trim()
+    return tag to log.substring(delimiter + 2).trim()
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LogcatItem(log: String, onLongClick: () -> Unit) {
-    val (tag, content) = if (log.isEmpty()) {
-        "" to ""
-    } else {
-        val parts = log.split("):", limit = 2)
-        val tagPart = parts.first().split("(", limit = 2).first().trim()
-        val contentPart = if (parts.size > 1) parts.last().trim() else ""
-        tagPart to contentPart
-    }
+    val (tag, content) = splitLogcatLine(log)
 
     Column(
         modifier = Modifier
