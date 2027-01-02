@@ -3,7 +3,6 @@ package com.v2ray.ang.ui.mobile
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -13,6 +12,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +32,7 @@ import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
+import com.v2ray.ang.ui.mobile.compose.horizontalInsets
 import com.v2ray.ang.vm.UserAssetUrlViewModel
 import kotlinx.coroutines.launch
 import java.io.File
@@ -117,7 +118,7 @@ fun UserAssetUrlScreen(
     var showDeleteConfirm by rememberSaveable(editAssetId) { mutableStateOf(false) }
 
     Scaffold(
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = ScaffoldDefaults.horizontalInsets,
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.title_user_asset_add_url),

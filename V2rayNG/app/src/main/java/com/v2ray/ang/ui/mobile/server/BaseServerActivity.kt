@@ -6,7 +6,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
@@ -17,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -46,6 +46,7 @@ import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.LocalEditorFocus
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SettingsSwitchItem
+import com.v2ray.ang.ui.mobile.compose.horizontalInsets
 import com.v2ray.ang.ui.mobile.compose.rememberEditorFocus
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.server.ProfileEditorResult.finishDeleted
@@ -474,7 +475,7 @@ abstract class BaseServerActivity : BaseComponentActivity() {
         val scrollState = rememberScrollState()
         val focus = rememberEditorFocus()
         Scaffold(
-            contentWindowInsets = WindowInsets(0),
+            contentWindowInsets = ScaffoldDefaults.horizontalInsets,
             topBar = {
                 AppTopBar(
                     title = title,
