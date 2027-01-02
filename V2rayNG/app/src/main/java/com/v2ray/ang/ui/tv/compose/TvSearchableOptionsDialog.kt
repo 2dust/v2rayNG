@@ -62,6 +62,7 @@ internal fun TvSearchableOptionsDialog(title: String, choices: List<String>, sel
         if (!searchEditor.isEditing && targets[initial]?.let(request) != true) requestFocusWhenReady(search)
     }
 
+    val searchNavigation = Modifier.dpadVerticalFocusNavigation({ false }, { focusChoice(0) || cancel.requestFocus() })
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -74,9 +75,8 @@ internal fun TvSearchableOptionsDialog(title: String, choices: List<String>, sel
                         TvFormTextField(
                             stringResource(R.string.menu_item_search), query, searchEditor,
                             modifier = Modifier.onFocusChanged { if (it.isFocused) lastChoice = null },
-                            passiveModifier = Modifier.focusProperties {
+                            passiveModifier = searchNavigation.focusProperties {
                                 end = if (input.isNotEmpty()) clear else FocusRequester.Cancel
-                                down = targets[visible.firstOrNull()] ?: cancel
                             },
                             singleLine = true
                         )
@@ -85,7 +85,7 @@ internal fun TvSearchableOptionsDialog(title: String, choices: List<String>, sel
                         TvIconButton(
                             painterResource(android.R.drawable.ic_menu_close_clear_cancel), stringResource(R.string.action_clear),
                             { query.clearText(); search.requestFocus() },
-                            modifier = Modifier.focusProperties { start = search; down = targets[visible.firstOrNull()] ?: cancel },
+                            modifier = searchNavigation.focusProperties { start = search },
                             focusRequester = clear
                         )
                     }

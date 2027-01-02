@@ -478,6 +478,7 @@
     <string name="title_policy_group_fallback">Ehtiyat çıxışı (istəyə bağlı)</string>
 
     <string name="server_proxy_chain_members">Proksi zənciri üzvləri</string>
+    <string name="tv_add_chain_member">Proksi zənciri üzvü əlavə et</string>
     <string name="server_proxy_chain_pick_members">Üzv seçmək üçün bura toxunun</string>
     <string name="server_proxy_chain_member_unselected">Üzv seçin</string>
     <string name="server_proxy_chain_members_unselected">Zəhmət olmasa hər zəncir sətri üçün bir üzv seçin</string>
