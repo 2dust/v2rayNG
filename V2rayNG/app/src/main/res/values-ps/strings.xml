@@ -2,6 +2,7 @@
 <resources>
     <string name="app_widget_name">بدلول</string>
     <string name="app_tile_name">بدلول</string>
+    <string name="app_tile_lan_share_name">VPN شریکول</string>
     <string name="app_tile_first_use">د دې ځانګړتیا تر کارولو مخکې په اپ کې یو پروفایل زیات کړئ.</string>
     <string name="navigation_drawer_open">د لارښود مینو پرانیستل</string>
     <string name="navigation_drawer_close">د لارښود مینو بندول</string>

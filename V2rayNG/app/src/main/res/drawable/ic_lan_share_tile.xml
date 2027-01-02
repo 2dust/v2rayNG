@@ -1,0 +1,21 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24.0"
+    android:viewportHeight="24.0">
+    <!-- app V mark -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.5,10.5L5.92,10.5L5.92,15.18L10.96,10.5L14.74,10.5L3.94,21.84L3.94,11.76L2.5,11.76Z" />
+    <!-- sharing waves -->
+    <path
+        android:pathData="M15.5,6A3.5,3.5 0,0 1,19 9.5"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M15.5,2.5A7,7 0,0 1,22.5 9.5"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+</vector>
