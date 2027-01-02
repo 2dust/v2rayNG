@@ -15,6 +15,7 @@ abstract class HelperBaseComponentActivity : BaseComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishing) return
         permissionRequester = PermissionHelper(this)
         qrCodeScanner = QRCodeScannerHelper(this)
     }

@@ -9,6 +9,7 @@ import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.compose.ThemeManager
+import com.v2ray.ang.ui.tv.main.TvMainActivity
 
 class AngApplication : Application() {
     companion object {
@@ -47,5 +48,7 @@ class AngApplication : Application() {
 
         // Initialize theme state from MMKV
         ThemeManager.refresh()
+
+        TvMainActivity.registerLauncherRedirect(this)
     }
 }

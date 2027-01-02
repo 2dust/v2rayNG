@@ -1,5 +1,6 @@
 package com.v2ray.ang.ui.tv.main
 
+import android.content.res.Configuration
 import androidx.compose.runtime.saveable.SaverScope
 import com.v2ray.ang.ui.tv.compose.DpadReorderActivation
 import com.v2ray.ang.ui.tv.compose.DpadReorderDirection
@@ -9,7 +10,9 @@ import com.v2ray.ang.ui.tv.compose.dpadRepeatReleaseGuardMillis
 import com.v2ray.ang.ui.tv.compose.tvTextFieldRecoveryAction
 import com.v2ray.ang.ui.tv.compose.twoColumnDpadReorderTarget
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class TvMainInteractionTest {
@@ -124,5 +127,23 @@ class TvMainInteractionTest {
         assertEquals(1f, pixelAlignedScrollDistance(1.4f))
         assertEquals(-1f, pixelAlignedScrollDistance(-1.4f))
         assertEquals(0f, pixelAlignedScrollDistance(0.2f))
+    }
+
+    @Test
+    fun televisionUiModeMatchesOnlyTelevisionTypeMask() {
+        assertTrue(TvMainActivity.isTelevisionUiMode(Configuration.UI_MODE_TYPE_TELEVISION))
+        assertTrue(
+            TvMainActivity.isTelevisionUiMode(
+                Configuration.UI_MODE_TYPE_TELEVISION or Configuration.UI_MODE_NIGHT_YES
+            )
+        )
+        assertFalse(TvMainActivity.isTelevisionUiMode(Configuration.UI_MODE_TYPE_NORMAL))
+        assertFalse(
+            TvMainActivity.isTelevisionUiMode(
+                Configuration.UI_MODE_TYPE_NORMAL or Configuration.UI_MODE_NIGHT_YES
+            )
+        )
+        assertFalse(TvMainActivity.isTelevisionUiMode(Configuration.UI_MODE_TYPE_DESK))
+        assertFalse(TvMainActivity.isTelevisionUiMode(Configuration.UI_MODE_TYPE_UNDEFINED))
     }
 }

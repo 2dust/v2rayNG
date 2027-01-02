@@ -51,6 +51,10 @@ import com.v2ray.ang.vm.MainViewModel
 
 open class MainActivity : HelperBaseComponentActivity() {
 
+    companion object {
+        internal var launchInterceptor: ((MainActivity) -> Boolean)? = null
+    }
+
     protected val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(application)
     }
@@ -93,8 +97,11 @@ open class MainActivity : HelperBaseComponentActivity() {
             if (restartService) LauncherManager.restartService(this)
         }
 
+    override fun interceptOnCreate(): Boolean = launchInterceptor?.invoke(this) == true
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isFinishing) return
         mainViewModel.onAction(MainAction.Initialize)
 
         checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}

@@ -1,6 +1,8 @@
 package com.v2ray.ang.ui.tv.main
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -8,6 +10,7 @@ import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import com.v2ray.ang.AppConfig
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.ui.mobile.main.MainAction
@@ -74,6 +77,28 @@ class TvMainActivity : MainActivity() {
                     else -> return@TvMainScreen onNavigate(destination)
                 }
                 settingsActivityLauncher.launch(Intent(this, activityClass))
+            }
+        }
+    }
+
+    companion object {
+        internal fun isTelevisionUiMode(uiMode: Int): Boolean =
+            (uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+
+        fun registerLauncherRedirect(context: Context) {
+            if (!isTelevisionUiMode(context.resources.configuration.uiMode)) return
+            MainActivity.launchInterceptor = { activity ->
+                if (activity is TvMainActivity) {
+                    false
+                } else {
+                    activity.startActivity(Intent(activity, TvMainActivity::class.java).apply {
+                        if (activity.intent?.getBooleanExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, false) == true) {
+                            putExtra(AppConfig.EXTRA_REFRESH_AFTER_IMPORT, true)
+                        }
+                    })
+                    activity.finish()
+                    true
+                }
             }
         }
     }
