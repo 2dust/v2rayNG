@@ -67,7 +67,7 @@
       }
     },
     {
-      "protocol": "freedom",
+      "protocol": "direct",
       "streamSettings": {
         "sockopt": {
           "domainStrategy": "UseIP",
@@ -80,7 +80,7 @@
       "tag": "direct"
     },
     {
-      "protocol": "freedom",
+      "protocol": "direct",
       "settings": {
         "firewall": [
           {

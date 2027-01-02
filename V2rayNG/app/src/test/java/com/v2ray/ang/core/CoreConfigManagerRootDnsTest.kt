@@ -14,7 +14,7 @@ class CoreConfigManagerRootDnsTest {
             inbounds = arrayListOf(V2rayConfig.InboundBean(tag = "socks", port = 10808, protocol = "socks")),
             outbounds = arrayListOf(
                 V2rayConfig.OutboundBean(tag = AppConfig.TAG_PROXY, protocol = "vmess"),
-                V2rayConfig.OutboundBean(tag = AppConfig.TAG_DIRECT, protocol = "freedom"),
+                V2rayConfig.OutboundBean(tag = AppConfig.TAG_DIRECT, protocol = AppConfig.PROTOCOL_DIRECT),
             ),
             routing = V2rayConfig.RoutingBean(domainStrategy = "AsIs", rules = rules),
         )
