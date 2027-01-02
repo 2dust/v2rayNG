@@ -1,0 +1,6 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_launcher_dark_background" />
+    <item android:drawable="@drawable/ic_launcher_dark_foreground"
+        android:left="-12dp" android:top="-12dp"
+        android:right="-12dp" android:bottom="-12dp" />
+</layer-list>

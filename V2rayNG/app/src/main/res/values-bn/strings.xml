@@ -337,6 +337,10 @@
     <string name="title_language">ভাষা</string>
     <string name="title_ui_settings">ইউআই সেটিংস</string>
     <string name="title_pref_ui_mode_night">ইউআই মোড সেটিংস</string>
+    <string name="title_app_icon">অ্যাপের আইকন</string>
+    <string name="app_icon_default">ডিফল্ট</string>
+    <string name="app_icon_dark">ডার্ক</string>
+    <string name="toast_app_icon_failed">অ্যাপের আইকন পরিবর্তন করা যায়নি</string>
     <string name="title_pref_dynamic_color">ডায়নামিক রঙ চালু করুন</string>
     <string name="summary_pref_dynamic_color">শুধুমাত্র Android 12+ ডিভাইসে কাজ করে</string>
     <string name="title_pref_use_hev_tunnel">Hev TUN সুবিধা চালু করুন</string>

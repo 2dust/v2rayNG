@@ -1,6 +1,13 @@
 package com.v2ray.ang.ui.mobile.compose
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,11 +16,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,14 +32,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.v2ray.ang.R
+import com.v2ray.ang.enums.LauncherIcon
 
 @Composable
 fun PreferenceGroupHeader(title: String, modifier: Modifier = Modifier) {
@@ -211,6 +228,101 @@ fun SettingsListItem(
             },
             onDismiss = { showDialog = false },
             showRadio = true
+        )
+    }
+}
+
+@Composable
+fun SettingsAppIconItem(
+    title: String,
+    selectedIcon: LauncherIcon?,
+    onSelected: (LauncherIcon) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            for (icon in LauncherIcon.entries) {
+                AppIconOption(
+                    icon = icon,
+                    selected = selectedIcon == icon,
+                    enabled = selectedIcon != null,
+                    onClick = { onSelected(icon) },
+                    modifier = Modifier.width(96.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppIconOption(
+    icon: LauncherIcon,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val iconShape = MaterialTheme.shapes.large
+    val interactions = remember { MutableInteractionSource() }
+    val colorSpec = tween<Color>(durationMillis = 150)
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.outlineVariant,
+        animationSpec = colorSpec
+    )
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+        animationSpec = colorSpec
+    )
+    Column(
+        modifier = modifier
+            .selectable(
+                selected = selected,
+                interactionSource = interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AsyncImage(
+            model = icon.iconRes,
+            contentDescription = null,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(iconShape)
+                .background(colors.surfaceContainerHighest)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = borderColor,
+                    shape = iconShape
+                )
+                .indication(interactions, ripple(bounded = false))
+                .padding(6.dp)
+                .clip(CircleShape)
+        )
+        Text(
+            text = stringResource(icon.labelRes),
+            style = MaterialTheme.typography.bodyMedium,
+            color = labelColor,
+            textAlign = TextAlign.Center
         )
     }
 }

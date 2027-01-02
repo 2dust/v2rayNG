@@ -330,6 +330,10 @@
     <string name="title_language">Idioma</string>
     <string name="title_ui_settings">Definições da interface</string>
     <string name="title_pref_ui_mode_night">Definições do modo da interface</string>
+    <string name="title_app_icon">Ícone da aplicação</string>
+    <string name="app_icon_default">Predefinido</string>
+    <string name="app_icon_dark">Escuro</string>
+    <string name="toast_app_icon_failed">Não foi possível alterar o ícone da aplicação</string>
     <string name="title_pref_dynamic_color">Ativar cor dinâmica</string>
     <string name="summary_pref_dynamic_color">Funciona apenas em dispositivos com Android 12+</string>
     <string name="title_pref_use_hev_tunnel">Usar Hev TUN</string>

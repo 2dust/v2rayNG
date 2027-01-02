@@ -281,6 +281,10 @@
     <string name="title_language">ژبه</string>
     <string name="title_ui_settings">د UI تنظیمات</string>
     <string name="title_pref_ui_mode_night">د UI حالت تنظیمات</string>
+    <string name="title_app_icon">د اپلېکېشن نښه</string>
+    <string name="app_icon_default">ډیفالټ</string>
+    <string name="app_icon_dark">تیاره</string>
+    <string name="toast_app_icon_failed">د اپلېکېشن نښه بدله نه شوه</string>
     <string name="title_pref_dynamic_color">ډینامیک رنګ فعالول</string>
     <string name="summary_pref_dynamic_color">یوازې په Android 12+ وسیلو کار کوي</string>
     <string name="title_pref_use_hev_tunnel">Hev TUN کارول</string>
