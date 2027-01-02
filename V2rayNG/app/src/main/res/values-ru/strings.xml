@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS для прямых подключений (необязательно)</string>
+    <string name="title_pref_network_dns">Использовать DNS сети</string>
+    <string name="summary_pref_network_dns">Для прямых подключений используется DNS сети Wi-Fi или мобильного оператора. Если сеть не передаёт DNS, применяется настройка выше.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Проверять регион</string>

@@ -1,9 +1,11 @@
 package com.v2ray.ang.service
 
 import android.net.ConnectivityManager
+import android.net.LinkProperties
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.Build
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.util.LogUtil
@@ -26,14 +28,21 @@ import kotlinx.coroutines.launch
 class NetworkMonitor(
     private val connectivity: ConnectivityManager,
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
-    private val onHandover: () -> Unit,
+    initialDns: List<String>,
+    private val onHandover: (NetworkMonitor, List<String>) -> Unit,
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
     }
 
+    private val trackDns = PhysicalDns.enabled()
+    @Volatile
+    private var dns = initialDns
+    @Volatile
     private var upstream: Network? = null
+    private var awaitingReconnect = false
     private var handoverJob: Job? = null
+    @Volatile
     private var registered = false
 
     /**
@@ -48,6 +57,7 @@ class NetworkMonitor(
      */
     private val request by lazy {
         NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED)
             .build()
@@ -55,20 +65,41 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            if (!registered) return
             val previous = upstream
             upstream = network
             onUnderlyingNetworksChanged(arrayOf(network))
-            if (previous != null && previous != network) {
+            if (awaitingReconnect || (previous != null && previous != network)) {
+                awaitingReconnect = false
+                dns = emptyList()
                 scheduleHandover(network)
+            }
+            // API 24–25 do not guarantee a link properties callback after onAvailable.
+            if (trackDns && Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                connectivity.getLinkProperties(network)?.let { onLinkPropertiesChanged(network, it) }
             }
         }
 
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+            if (!registered || !trackDns || network != upstream) return
+            val updated = networkDnsAddresses(linkProperties.dnsServers)
+            if (updated == dns) return
+            dns = updated
+            scheduleHandover(network)
+        }
+
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            if (!registered || network != upstream) return
             // it's a good idea to refresh capabilities
             onUnderlyingNetworksChanged(arrayOf(network))
         }
 
         override fun onLost(network: Network) {
+            if (!registered || network != upstream) return
+            upstream = null
+            awaitingReconnect = true
+            handoverJob?.cancel()
+            dns = emptyList()
             onUnderlyingNetworksChanged(null)
         }
     }
@@ -76,12 +107,14 @@ class NetworkMonitor(
     /**
      * Starts watching. Safe to call more than once, only the first call registers.
      */
+    @Synchronized
     fun register() {
         if (registered) return
         try {
-            connectivity.requestNetwork(request, callback)
             registered = true
+            connectivity.requestNetwork(request, callback)
         } catch (e: Exception) {
+            registered = false
             LogUtil.e(AppConfig.TAG, "NetworkMonitor: Failed to request network", e)
         }
     }
@@ -89,12 +122,13 @@ class NetworkMonitor(
     /**
      * Stops watching and drops the tracked state. Safe to call more than once.
      */
+    @Synchronized
     fun unregister() {
+        if (!registered) return
+        registered = false
         handoverJob?.cancel()
         handoverJob = null
         upstream = null
-        if (!registered) return
-        registered = false
         try {
             connectivity.unregisterNetworkCallback(callback)
         } catch (e: Exception) {
@@ -102,13 +136,19 @@ class NetworkMonitor(
         }
     }
 
+    @Synchronized
     private fun scheduleHandover(network: Network) {
+        if (!registered || network != upstream) return
         LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
         handoverJob?.cancel()
         handoverJob = CoroutineScope(Dispatchers.IO).launch {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
-                onHandover()
+                synchronized(this@NetworkMonitor) {
+                    if (registered && network == upstream && handoverJob === coroutineContext[Job]) {
+                        onHandover(this@NetworkMonitor, dns)
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">DNS المباشر (اختياري)</string>
+    <string name="title_pref_network_dns">استخدام DNS الشبكة</string>
+    <string name="summary_pref_network_dns">تستخدم الاتصالات المباشرة DNS شبكة Wi-Fi أو مشغّل الهاتف. إذا لم توفره الشبكة، يُستخدم الإعداد أعلاه.</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">Validate Region</string>

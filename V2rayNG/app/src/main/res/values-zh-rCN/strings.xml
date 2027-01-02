@@ -257,6 +257,8 @@
 
 
     <string name="title_pref_domestic_dns">直连 DNS（可选）</string>
+    <string name="title_pref_network_dns">使用网络 DNS</string>
+    <string name="summary_pref_network_dns">直连时使用 Wi-Fi 或移动运营商提供的 DNS。如果网络未提供 DNS，则使用上方的设置。</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
 
     <string name="title_pref_dns_validate_region">校验地区</string>
