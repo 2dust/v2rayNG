@@ -446,7 +446,6 @@ data class V2rayConfig(
     ) {
 
         data class RulesBean(
-            var type: String = "field",
             var ip: List<String>? = null,
             var domain: List<String>? = null,
             var process: List<String>? = null,
