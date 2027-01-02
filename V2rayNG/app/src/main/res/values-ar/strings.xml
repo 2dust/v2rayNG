@@ -337,6 +337,10 @@
     <string name="title_language">اللغة</string>
     <string name="title_ui_settings">إعدادات واجهة المستخدم</string>
     <string name="title_pref_ui_mode_night">إعدادات وضع واجهة المستخدم ليلاً</string>
+    <string name="title_app_icon">أيقونة التطبيق</string>
+    <string name="app_icon_default">افتراضية</string>
+    <string name="app_icon_dark">داكنة</string>
+    <string name="toast_app_icon_failed">تعذّر تغيير أيقونة التطبيق</string>
     <string name="title_pref_dynamic_color">تفعيل الألوان الديناميكية</string>
     <string name="summary_pref_dynamic_color">يعمل فقط على أندرويد 12+</string>
     <string name="title_pref_use_hev_tunnel">تمكين ميزة Hev TUN</string>

@@ -337,6 +337,10 @@
     <string name="title_language">Язык</string>
     <string name="title_ui_settings">Настройки интерфейса</string>
     <string name="title_pref_ui_mode_night">Тема интерфейса</string>
+    <string name="title_app_icon">Иконка приложения</string>
+    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_dark">Тёмная</string>
+    <string name="toast_app_icon_failed">Не удалось изменить иконку приложения</string>
     <string name="title_pref_dynamic_color">Динамические цвета</string>
     <string name="summary_pref_dynamic_color">Работает только на Android 12+</string>
     <string name="title_pref_use_hev_tunnel">Использовать Hev TUN</string>
